@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { EvidenceButton } from '../components/EvidenceButton';
 import { EvidenceDrawer } from '../components/EvidenceDrawer';
 import { ExploreLauncher } from '../components/ExploreLauncher';
+import { Icon } from '../components/Icon';
 import { BriefingPreview } from '../components/BriefingPreview';
 import { ReplayRadar } from '../components/ReplayRadar';
 import { StateBlock } from '../components/StateBlock';
@@ -18,6 +19,10 @@ import { formatSessionDate, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 
 const NUM_CELL = 'inline-block w-16 shrink-0 text-right tabular-nums';
+
+type BriefLayer =
+  | { kind: 'preview'; trigger: HTMLButtonElement | null }
+  | { kind: 'evidence'; factId: string; trigger: HTMLButtonElement | null; fallback: HTMLElement | null };
 
 export function BriefScreen() {
   const { t, locale } = useTranslation();
@@ -82,25 +87,32 @@ export function BriefScreen() {
   }, [factsContext, state]);
   const changed = stockView?.changed ?? null;
 
-  const [evidenceRequest, setEvidenceRequest] = useState<{
-    factId: string;
-    trigger: HTMLButtonElement | null;
-  } | null>(null);
-  const [previewTrigger, setPreviewTrigger] = useState<HTMLButtonElement | null>(null);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  // One stack, topmost layer mounted: opening evidence from the preview swaps
+  // the preview out instead of stacking two focus traps, and closing the drawer
+  // brings the preview back with focus on its own close control.
+  const [layers, setLayers] = useState<BriefLayer[]>([]);
+  const top = layers.length > 0 ? (layers[layers.length - 1] ?? null) : null;
+  const previewLayer = top?.kind === 'preview' ? top : null;
+  const evidenceLayer = top?.kind === 'evidence' ? top : null;
 
   useEffect(() => {
-    setEvidenceRequest(null);
-    setPreviewOpen(false);
+    setLayers([]);
   }, [selectedMorning, scenario]);
 
+  const evidenceFactId = evidenceLayer?.factId ?? null;
   const evidenceView: EvidenceView | null = useMemo(
     () =>
-      evidenceRequest !== null && factsContext !== null && state.status === 'ready'
-        ? buildEvidenceView(evidenceRequest.factId, factsContext, state.data, locale)
+      evidenceFactId !== null && factsContext !== null && state.status === 'ready'
+        ? buildEvidenceView(evidenceFactId, factsContext, state.data, locale)
         : null,
-    [evidenceRequest, factsContext, state, locale],
+    [evidenceFactId, factsContext, state, locale],
   );
+
+  const popLayer = () => setLayers((prev) => prev.slice(0, -1));
+  const openEvidence = (factId: string, trigger: HTMLButtonElement, fallback: HTMLElement | null = null) =>
+    setLayers((prev) => [...prev, { kind: 'evidence', factId, trigger, fallback }]);
+  const openPreview = (trigger: HTMLButtonElement) =>
+    setLayers((prev) => [...prev, { kind: 'preview', trigger }]);
 
   const openStock = () => {
     if (resolution?.snapshot == null) return;
@@ -195,14 +207,11 @@ export function BriefScreen() {
           </button>
           <button
             type="button"
-            onClick={(event) => {
-              setPreviewTrigger(event.currentTarget);
-              setPreviewOpen(true);
-            }}
+            onClick={(event) => openPreview(event.currentTarget)}
             disabled={resolution.snapshot === null || stockView === null}
             className="btn btn-quiet"
           >
-            <span aria-hidden="true">✉</span>
+            <Icon name="mail" className="h-3.5 w-3.5" />
             {t('preview.button')}
           </button>
           <Link to="/method" className="btn btn-quiet">
@@ -225,7 +234,7 @@ export function BriefScreen() {
           {resolution.snapshot === null ? (
             <p className="mt-3 text-sm text-muted">{t('brief.noSnapshot')}</p>
           ) : (
-            <ChangedSummary strip={changed} onOpenEvidence={(factId, trigger) => setEvidenceRequest({ factId, trigger })} />
+            <ChangedSummary strip={changed} onOpenEvidence={openEvidence} />
           )}
         </article>
 
@@ -248,14 +257,10 @@ export function BriefScreen() {
       <ExploreLauncher />
 
       {stockView ? (
-        <ReplayRadar
-          approved={stockView.approved}
-          variant="brief"
-          onOpenEvidence={(factId, trigger) => setEvidenceRequest({ factId, trigger })}
-        />
+        <ReplayRadar approved={stockView.approved} variant="brief" onOpenEvidence={openEvidence} />
       ) : null}
 
-      {previewOpen && stockView && resolution.snapshot !== null && selectedMorning !== null ? (
+      {previewLayer && stockView && resolution.snapshot !== null && selectedMorning !== null ? (
         <BriefingPreview
           ticker={ticker}
           morning={selectedMorning}
@@ -264,21 +269,19 @@ export function BriefScreen() {
           gaps={resolution.gaps}
           changed={changed}
           approved={stockView.approved}
-          trigger={previewTrigger}
-          onClose={() => setPreviewOpen(false)}
-          onOpenEvidence={(factId, trigger) => {
-            setPreviewOpen(false);
-            setEvidenceRequest({ factId, trigger });
-          }}
+          trigger={previewLayer.trigger}
+          onClose={popLayer}
+          onOpenEvidence={(factId, trigger) => openEvidence(factId, trigger, previewLayer.trigger)}
         />
       ) : null}
 
-      {evidenceView && evidenceRequest ? (
+      {evidenceLayer && evidenceView ? (
         <EvidenceDrawer
           view={evidenceView}
           cutoffAt={factsContext !== null ? factsContext.cutoffAt : ''}
-          trigger={evidenceRequest.trigger}
-          onClose={() => setEvidenceRequest(null)}
+          trigger={evidenceLayer.trigger}
+          fallbackTrigger={evidenceLayer.fallback}
+          onClose={popLayer}
           onAssumeBroker={(code) => setScenario(`${WHAT_IF_PREFIX}${code}`)}
         />
       ) : null}

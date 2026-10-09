@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { EvidenceButton } from './EvidenceButton';
+import { Icon } from './Icon';
 import type { BrokerGroup } from '../data/schemas';
 import type { TradeContextView } from '../engine/tradeContext';
 import { formatSessionDate, formatShortDate, useTranslation } from '../i18n';
@@ -111,7 +112,7 @@ export function TradeContextSheet({ kind, view, trigger, onClose, onOpenEvidence
             aria-label={t('trade.close')}
             className="btn btn-quiet px-2.5"
           >
-            <span aria-hidden="true">✕</span>
+            <Icon name="close" className="h-3.5 w-3.5" />
           </button>
         </header>
 

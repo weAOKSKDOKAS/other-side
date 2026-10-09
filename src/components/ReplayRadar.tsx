@@ -3,7 +3,7 @@ import type { ApprovedClaimsDocument } from '../ai/claims';
 import { buildRadarItems, type RadarCategory, type RadarItem } from '../engine/radar';
 import { useTranslation, type MessageKey } from '../i18n';
 import { EvidenceButton } from './EvidenceButton';
-import { CaveatList, ClaimSentence, FactPeriodLabel, FactReason, StatusChip, StreakComparison } from './ClaimStatus';
+import { CaveatList, FactCoverage, FactPeriodLabel, StatusChip, StreakComparison } from './ClaimStatus';
 
 type Filter = 'all' | RadarCategory;
 
@@ -66,7 +66,7 @@ export function ReplayRadar({ approved, onOpenEvidence, variant = 'stock' }: Rep
       ) : (
         <ol key={filter} className="mt-4 animate-fade-in space-y-4">
           {visible.map((item) => (
-            <RadarRow key={item.key} item={item} approved={approved} onOpenEvidence={onOpenEvidence} />
+            <RadarRow key={item.key} item={item} onOpenEvidence={onOpenEvidence} />
           ))}
         </ol>
       )}
@@ -82,16 +82,12 @@ export function ReplayRadar({ approved, onOpenEvidence, variant = 'stock' }: Rep
 
 function RadarRow({
   item,
-  approved,
   onOpenEvidence,
 }: {
   item: RadarItem;
-  approved: ApprovedClaimsDocument;
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
 }) {
   const { t, locale } = useTranslation();
-  const claim = approved.claims.find((entry) => entry.claim_id === item.claimId) ?? null;
-  const parts = claim?.available ? claim.parts.explained[locale] : null;
 
   return (
     <li className="relative border-l-2 border-line pl-4">
@@ -104,36 +100,15 @@ function RadarRow({
         <StatusChip status={item.status} />
       </div>
       <p className="mt-1 text-sm font-semibold text-ink">{t(`radar.item.${item.key}` as MessageKey)}</p>
-      <div className="mt-0.5 text-sm leading-relaxed text-ink">
-        {claim?.available && parts ? (
-          <ClaimSentence claim={claim} onOpenEvidence={onOpenEvidence} />
-        ) : (
-          <FactBody item={item} locale={locale} onOpenEvidence={onOpenEvidence} />
-        )}
-      </div>
+      {item.fact.value?.kind === 'coverage' ? (
+        <p className="mt-0.5">
+          <EvidenceButton factId={item.fact.fact_id} className="text-sm font-semibold" onActivate={onOpenEvidence}>
+            {item.fact.approximate[locale]}
+          </EvidenceButton>
+        </p>
+      ) : null}
+      <FactCoverage fact={item.fact} />
       <StreakComparison fact={item.fact} onOpenEvidence={onOpenEvidence} />
     </li>
   );
-}
-
-function FactBody({
-  item,
-  locale,
-  onOpenEvidence,
-}: {
-  item: RadarItem;
-  locale: 'en' | 'id';
-  onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
-}) {
-  if (item.fact.value?.kind === 'coverage') {
-    return (
-      <>
-        <EvidenceButton factId={item.fact.fact_id} className="font-semibold" onActivate={onOpenEvidence}>
-          {item.fact.approximate[locale]}
-        </EvidenceButton>
-        <FactReason fact={item.fact} />
-      </>
-    );
-  }
-  return <FactReason fact={item.fact} />;
 }

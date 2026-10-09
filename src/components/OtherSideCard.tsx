@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { CardClaimView, CardSection } from '../engine/stockView';
 import { useTranslation } from '../i18n';
 import { EvidenceButton } from './EvidenceButton';
+import { Icon } from './Icon';
 
 interface OtherSideCardProps {
   card: Record<CardSection, CardClaimView[]>;
@@ -55,7 +56,7 @@ export function OtherSideCard({
   const footerCaveats = [...new Set(sections.flatMap((entry) => entry.visible.flatMap((claim) => claim.caveats)))];
 
   return (
-    <article aria-labelledby="otherside-card-title" className="card card-pad">
+    <article aria-labelledby={titleId} className="card px-4 py-3.5 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id={titleId} className="text-base font-semibold tracking-tight">
           {t('stock.cardTitle')}
@@ -70,7 +71,7 @@ export function OtherSideCard({
               title={t('focus.expand')}
               className="btn btn-quiet px-2 py-1 text-xs"
             >
-              <span aria-hidden="true">⤢</span>
+              <Icon name="expand" className="h-3.5 w-3.5" />
             </button>
           ) : null}
         </div>
@@ -78,9 +79,9 @@ export function OtherSideCard({
       {total === 0 ? (
         <p className="mt-4 text-sm text-muted">{t('stock.cardEmpty')}</p>
       ) : (
-        <div className="relative mt-5">
+        <div className="relative mt-4">
           <span aria-hidden="true" className="absolute bottom-4 left-3 top-4 w-px bg-line" />
-          <ol className="space-y-6">
+          <ol className="space-y-5">
             {sections.map(({ section, claims, visible, hiddenCount }) =>
               claims.length === 0 ? null : (
                 <li key={section} className="relative grid grid-cols-[1.5rem_minmax(0,1fr)] gap-x-3">
@@ -96,7 +97,7 @@ export function OtherSideCard({
                     </h3>
                     <ul className="mt-2 divide-y divide-line">
                       {visible.map((claim) => (
-                        <li key={claim.claimId} className="py-2.5 first:pt-0">
+                        <li key={claim.claimId} className="py-2 first:pt-0">
                           <p className="text-sm leading-relaxed text-ink">
                             {claim.parts.map((part, index) =>
                               part.kind === 'value' ? (

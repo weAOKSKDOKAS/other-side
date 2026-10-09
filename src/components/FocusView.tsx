@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { useTranslation } from '../i18n';
+import { Icon } from './Icon';
 import { useDialogTrap } from './useDialogTrap';
 
 interface FocusViewProps {
@@ -7,17 +8,26 @@ interface FocusViewProps {
   meta?: ReactNode;
   caveats?: readonly string[];
   trigger: HTMLButtonElement | null;
+  fallbackTrigger?: HTMLElement | null;
   onClose: () => void;
   children: ReactNode;
 }
 
 // Presentation size for content that already exists on screen: same components,
 // same context, no replay advance and no model call.
-export function FocusView({ title, meta, caveats, trigger, onClose, children }: FocusViewProps) {
+export function FocusView({
+  title,
+  meta,
+  caveats,
+  trigger,
+  fallbackTrigger = null,
+  onClose,
+  children,
+}: FocusViewProps) {
   const { t } = useTranslation();
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  useDialogTrap(panelRef, closeRef, onClose, trigger);
+  useDialogTrap(panelRef, closeRef, onClose, trigger, fallbackTrigger);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 md:p-6" role="presentation">
@@ -41,7 +51,7 @@ export function FocusView({ title, meta, caveats, trigger, onClose, children }: 
             {meta ? <div className="mt-1.5 text-xs leading-relaxed text-muted">{meta}</div> : null}
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t('focus.close')} className="btn btn-quiet px-2.5">
-            <span aria-hidden="true">✕</span>
+            <Icon name="close" className="h-3.5 w-3.5" />
           </button>
         </header>
 

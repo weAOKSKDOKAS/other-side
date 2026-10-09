@@ -24,7 +24,11 @@ const RADAR_SOURCES: readonly { key: FactKey; claimId: string; category: RadarCa
 ];
 
 export function radarStatus(fact: Fact): RadarStatus {
-  if (!fact.available) return 'unavailable';
+  // A withheld fact reports why through its typed code, so "the five sessions
+  // are not all captured" reads as Not enough data rather than Not available.
+  if (!fact.available) {
+    return fact.unavailable_code === 'insufficient-captured-sessions' ? 'not-enough-data' : 'unavailable';
+  }
   const value = fact.value;
   if (value?.kind === 'streak') {
     if (value.status === 'passes') return 'observed';

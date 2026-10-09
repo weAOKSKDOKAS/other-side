@@ -8,6 +8,7 @@ import { useTranslation, type MessageKey } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 import { toWireScenario } from '../engine/whatIf';
 import { EvidenceButton } from './EvidenceButton';
+import { Icon } from './Icon';
 
 function thesisLabelKey(thesisId: string): MessageKey {
   return `thesis.theses.${thesisId}` as MessageKey;
@@ -52,6 +53,9 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
   const [typedAnswer, setTypedAnswer] = useState<TypedAnswer | null>(null);
   const [plans, setPlans] = useState<Record<string, PlanState>>({});
   const [live, setLive] = useState<LiveState>({ status: 'idle' });
+  // Endpoint and token are evaluator plumbing: they stay out of the way until
+  // asked for, and the tour step that mentions Ask live opens them.
+  const [settingsOpen, setSettingsOpen] = useState(liveEndpoint !== '' || demoToken !== '');
   const liveCall = useRef(0);
 
   const sessionDate = approved.context.sessionDate;
@@ -71,6 +75,7 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
       setSelected('T-HP-SMART');
       const curated = approved.questions['Q-THESIS-HP'];
       setQuestion(curated ? curated.text[locale] : '');
+      setSettingsOpen(true);
     } else {
       setSelected(null);
       setQuestion('');
@@ -143,30 +148,53 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
       <h2 className="text-base font-semibold tracking-tight">{t('thesis.title')}</h2>
       <p className="mt-1 text-sm text-muted">{t('thesis.intro')}</p>
 
-      <div className="mt-4 grid gap-3 sm:grid-cols-2">
-        <label className="block">
-          <span className="eyebrow">{t('thesis.liveEndpoint')}</span>
-          <input
-            type="text"
-            value={liveEndpoint}
-            onChange={(event) => setLiveEndpoint(event.target.value)}
-            aria-label={t('thesis.liveEndpoint')}
-            className="field mt-1.5 py-1.5"
-          />
-        </label>
-        <label className="block">
-          <span className="eyebrow">{t('thesis.liveToken')}</span>
-          <input
-            type="password"
-            value={demoToken}
-            onChange={(event) => setDemoToken(event.target.value)}
-            aria-label={t('thesis.liveToken')}
-            autoComplete="off"
-            className="field mt-1.5 py-1.5"
-          />
-        </label>
+      <div className="mt-4">
+        <button
+          type="button"
+          onClick={() => setSettingsOpen((open) => !open)}
+          aria-expanded={settingsOpen}
+          aria-controls="evaluator-settings"
+          className="btn btn-quiet px-2.5 py-1 text-xs"
+        >
+          <Icon name="assumption" className="h-3.5 w-3.5 text-brandDeep" />
+          {t('thesis.evaluatorSettings')}
+          <span aria-hidden="true" className="text-muted">
+            {settingsOpen ? '▴' : '▾'}
+          </span>
+        </button>
+        <div
+          id="evaluator-settings"
+          hidden={!settingsOpen}
+          className={settingsOpen ? 'card-inset mt-2 animate-panel-in p-3' : undefined}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="eyebrow">{t('thesis.liveEndpoint')}</span>
+              <input
+                type="text"
+                value={liveEndpoint}
+                onChange={(event) => setLiveEndpoint(event.target.value)}
+                aria-label={t('thesis.liveEndpoint')}
+                className="field mt-1.5 py-1.5"
+              />
+            </label>
+            <label className="block">
+              <span className="eyebrow">{t('thesis.liveToken')}</span>
+              <input
+                type="password"
+                value={demoToken}
+                onChange={(event) => setDemoToken(event.target.value)}
+                aria-label={t('thesis.liveToken')}
+                autoComplete="off"
+                className="field mt-1.5 py-1.5"
+              />
+            </label>
+          </div>
+          <p className="note mt-2">
+            {t('thesis.evaluatorHint')} {t('thesis.liveNote')}
+          </p>
+        </div>
       </div>
-      <p className="note mt-2">{t('thesis.liveNote')}</p>
 
       <form onSubmit={submitQuestion} className="mt-4 flex flex-wrap items-center gap-2">
         <input

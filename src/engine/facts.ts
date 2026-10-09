@@ -164,7 +164,12 @@ export interface Fact {
   versions: FactVersions;
   available: boolean;
   unavailable_reason?: BilingualText;
+  // Typed reason a fact is withheld, so the UI can separate "the inputs are not
+  // all captured yet" from other unavailable states without reading prose.
+  unavailable_code?: FactUnavailableCode;
 }
+
+export type FactUnavailableCode = 'insufficient-captured-sessions';
 
 export interface FactsContext {
   ticker: string;
@@ -297,8 +302,9 @@ function grouped(value: number, locale: 'en' | 'id'): string {
 }
 
 function unavailable(
-  base: Omit<Fact, 'value' | 'approximate' | 'available' | 'unavailable_reason' | 'coverage_note' | 'evidence'>,
+  base: Omit<Fact, 'value' | 'approximate' | 'available' | 'unavailable_reason' | 'unavailable_code' | 'coverage_note' | 'evidence'>,
   reason: BilingualText,
+  code?: FactUnavailableCode,
 ): Fact {
   return {
     ...base,
@@ -306,6 +312,7 @@ function unavailable(
     approximate: bilingual(() => 'unavailable'),
     available: false,
     unavailable_reason: reason,
+    ...(code ? { unavailable_code: code } : {}),
     coverage_note: {
       en: 'This statement is not supported at the current cutoff.',
       id: 'Pernyataan ini tidak didukung pada titik potong saat ini.',
@@ -875,10 +882,14 @@ function buildStreak(
     versions,
   };
   if (streakSessions.length < 5 || streakSessions.some((session) => session.status !== 'captured')) {
-    return unavailable(base, {
-      en: 'Five consecutive actual market sessions are not all captured at this cutoff.',
-      id: 'Lima sesi pasar aktif berurutan tidak semuanya tertangkap pada titik potong ini.',
-    });
+    return unavailable(
+      base,
+      {
+        en: 'Five consecutive actual market sessions are not all captured at this cutoff.',
+        id: 'Lima sesi pasar aktif berurutan tidak semuanya tertangkap pada titik potong ini.',
+      },
+      'insufficient-captured-sessions',
+    );
   }
   const result =
     flavour === 'positive'
@@ -897,15 +908,17 @@ function buildStreak(
       ...(comparison ? { comparison } : {}),
     },
     approximate: bilingual(() => (result.status === 'passes' ? 'yes' : result.status === 'fails' ? 'no' : 'not enough data')),
+    // Describes the check, never its outcome: the same note renders whether the
+    // streak passes, fails or runs out of sessions.
     coverage_note: {
       en:
         flavour === 'positive'
-          ? 'Institution-facing net lots are positive in each of the last five actual market sessions.'
-          : 'Institution-facing brokers are the strictly largest visible net-buying group in each of the last five actual market sessions.',
+          ? 'Checks whether institution-facing net lots are positive in each of the last five actual market sessions.'
+          : 'Checks whether institution-facing brokers are the strictly largest visible net-buying group in each of the last five actual market sessions.',
       id:
         flavour === 'positive'
-          ? 'Lot bersih institution-facing positif di masing-masing dari lima sesi pasar aktif terakhir.'
-          : 'Broker institution-facing adalah grup pembeli bersih terlihat yang terbesar secara ketat di masing-masing dari lima sesi pasar aktif terakhir.',
+          ? 'Memeriksa apakah lot bersih institution-facing positif di masing-masing dari lima sesi pasar aktif terakhir.'
+          : 'Memeriksa apakah broker institution-facing adalah grup pembeli bersih terlihat yang terbesar secara ketat di masing-masing dari lima sesi pasar aktif terakhir.',
     },
     evidence: {
       strength: 'Moderate',

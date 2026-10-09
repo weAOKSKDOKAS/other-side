@@ -1,7 +1,7 @@
 import type { BrokerGroup, EvidenceStrength, SiniEvent } from '../data/schemas';
 import { isEventAvailableAtCutoff } from '../data/events';
 import { buildApprovedClaims, type ApprovedClaim, type ApprovedClaimsDocument, type RenderedPart } from '../ai/claims';
-import { dailyGroupNet, impliedPriceReference, type GroupNet } from './flows';
+import { dailyGroupNet, impliedPriceReference, type FlowScenario, type GroupNet } from './flows';
 import { buildFacts, factByKey, type Fact, type FactsContext, type FactsData, type FactPeriod, type FactsDocument } from './facts';
 
 export interface ProxyPoint {
@@ -97,6 +97,12 @@ export function buildStockView(context: FactsContext, data: FactsData): StockVie
   const document = buildFacts(context, data);
   const approved = buildApprovedClaims(context, document);
   const window = effectiveWindow(context, data);
+  // The charts read the same assumed-classification scenario the facts do, so a
+  // what-if move shifts the cumulative line and the group table together.
+  const scenario: FlowScenario | undefined =
+    context.unknownBrokerCodes && context.unknownBrokerCodes.length > 0
+      ? { unknownBrokerCodes: context.unknownBrokerCodes }
+      : undefined;
 
   const c11 = factByKey(document, 'C11');
   const headerProxy =
@@ -107,7 +113,7 @@ export function buildStockView(context: FactsContext, data: FactsData): StockVie
   const proxyPoints: ProxyPoint[] = [];
   const cumulativePoints: CumulativePoint[] = [];
   if (window) {
-    const days = dailyGroupNet(data.rows, data.brokers, window);
+    const days = dailyGroupNet(data.rows, data.brokers, window, scenario);
     const dayByDate = new Map(days.map((day) => [day.date, day]));
     const totals: GroupNet = { app_facing: 0, institution_facing: 0, other_mixed: 0, unknown: 0, residual: 0 };
     for (const session of data.sessions) {

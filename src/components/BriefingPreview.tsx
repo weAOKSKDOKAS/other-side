@@ -1,12 +1,19 @@
 import { useMemo, useRef, useState } from 'react';
-import type { ApprovedClaimsDocument } from '../ai/claims';
+import type { ApprovedClaimsDocument, RenderedPart } from '../ai/claims';
 import type { BrokerGroup } from '../data/schemas';
 import type { ChangedStripView } from '../engine/stockView';
 import { formatSessionDate, useTranslation } from '../i18n';
 import { EvidenceButton } from './EvidenceButton';
+import { Icon } from './Icon';
 import { useDialogTrap } from './useDialogTrap';
 
 const OBSERVATION_LIMIT = 4;
+
+const TONE_CLASS: Record<string, string> = {
+  buy: 'font-semibold text-buy',
+  sell: 'font-semibold text-sell',
+  neutral: '',
+};
 
 interface BriefingPreviewProps {
   ticker: string;
@@ -17,6 +24,7 @@ interface BriefingPreviewProps {
   changed: ChangedStripView | null;
   approved: ApprovedClaimsDocument;
   trigger: HTMLButtonElement | null;
+  fallbackTrigger?: HTMLElement | null;
   onClose: () => void;
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
 }
@@ -31,7 +39,11 @@ interface PreviewRow {
 }
 
 interface PreviewObservation {
+  claimId: string;
+  // wording.explained is the join of these same parts, so the sentence on screen,
+  // the copied text and the .eml body are one canonical rendering.
   text: string;
+  parts: RenderedPart[];
   factIds: string[];
 }
 
@@ -46,6 +58,7 @@ interface PreviewModel {
   notices: string[];
   changedTitle: string;
   changedRange: string | null;
+  changedFactId: string | null;
   rows: PreviewRow[];
   noChange: string | null;
   observedTitle: string;
@@ -70,6 +83,7 @@ export function BriefingPreview({
   changed,
   approved,
   trigger,
+  fallbackTrigger = null,
   onClose,
   onOpenEvidence,
 }: BriefingPreviewProps) {
@@ -77,7 +91,7 @@ export function BriefingPreview({
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [status, setStatus] = useState<Status>('idle');
-  useDialogTrap(panelRef, closeRef, onClose, trigger);
+  useDialogTrap(panelRef, closeRef, onClose, trigger, fallbackTrigger);
 
   const model = useMemo<PreviewModel>(() => {
     const groupLabel = (group: BrokerGroup): string =>
@@ -100,16 +114,18 @@ export function BriefingPreview({
         }),
       );
     }
-    const observations: PreviewObservation[] = approved.claims
+    const observedClaims = approved.claims
       .filter((claim) => claim.available && claim.section === 'observed')
-      .slice(0, OBSERVATION_LIMIT)
-      .map((claim) => ({
-        text: claim.wording.explained[locale],
-        factIds: claim.facts.flatMap((key) => {
-          const fact = approved.facts.find((entry) => entry.key === key);
-          return fact ? [fact.fact_id] : [];
-        }),
-      }));
+      .slice(0, OBSERVATION_LIMIT);
+    const observations: PreviewObservation[] = observedClaims.map((claim) => ({
+      claimId: claim.claim_id,
+      text: claim.wording.explained[locale],
+      parts: claim.parts.explained[locale] ?? [{ kind: 'text', text: claim.wording.explained[locale] }],
+      factIds: claim.facts.flatMap((key) => {
+        const fact = approved.facts.find((entry) => entry.key === key);
+        return fact ? [fact.fact_id] : [];
+      }),
+    }));
     return {
       subject: t('preview.subject', { ticker, date: formatSessionDate(morning, locale) }),
       previewOnly: t('preview.previewOnly'),
@@ -126,6 +142,7 @@ export function BriefingPreview({
             to: formatSessionDate(changed.toDate, locale),
           })
         : null,
+      changedFactId: changed?.factId ?? null,
       rows: changed
         ? changed.moves.map((move) => ({
             group: groupLabel(move.group),
@@ -142,14 +159,7 @@ export function BriefingPreview({
       noObservations: t('preview.noObservations'),
       evidenceLabel: t('preview.evidenceLabel'),
       caveatsTitle: t('preview.caveatsTitle'),
-      caveats: [
-        ...new Set(
-          approved.claims
-            .filter((claim) => claim.available && claim.section === 'observed')
-            .slice(0, OBSERVATION_LIMIT)
-            .flatMap((claim) => claim.caveats.map((caveat) => caveat[locale])),
-        ),
-      ],
+      caveats: [...new Set(observedClaims.flatMap((claim) => claim.caveats.map((caveat) => caveat[locale])))],
       footer: [t('footer.line')],
       contextLabel: t('preview.contextLabel'),
       context: approved.contextKey,
@@ -215,7 +225,7 @@ export function BriefingPreview({
               </div>
               <p className="mt-1.5 inline-flex">
                 <span className="chip chip-brand">
-                  <span aria-hidden="true">✉</span>
+                  <Icon name="mail" className="h-3.5 w-3.5" />
                   {model.previewOnly}
                 </span>
               </p>
@@ -227,7 +237,7 @@ export function BriefingPreview({
               aria-label={t('preview.close')}
               className="btn btn-quiet shrink-0 px-2.5"
             >
-              <span aria-hidden="true">✕</span>
+              <Icon name="close" className="h-3.5 w-3.5" />
             </button>
           </div>
           <p className="mt-3 text-sm text-muted">
@@ -262,6 +272,18 @@ export function BriefingPreview({
             <section className="mt-5 border-t border-line pt-4" aria-label={model.changedTitle}>
               <h3 className="text-sm font-semibold text-ink">{model.changedTitle}</h3>
               {model.changedRange ? <p className="mt-0.5 text-xs text-muted">{model.changedRange}</p> : null}
+              {model.changedFactId ? (
+                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+                  <span className="eyebrow">{model.evidenceLabel}</span>
+                  <EvidenceButton
+                    factId={model.changedFactId}
+                    className="break-all text-muted"
+                    onActivate={onOpenEvidence}
+                  >
+                    {model.changedFactId}
+                  </EvidenceButton>
+                </p>
+              ) : null}
               {model.rows.length > 0 ? (
                 <ul className="mt-3 space-y-2">
                   {model.rows.map((row) => (
@@ -292,8 +314,23 @@ export function BriefingPreview({
               ) : (
                 <ul className="mt-3 space-y-3">
                   {model.observations.map((observation) => (
-                    <li key={observation.text}>
-                      <p className="text-sm leading-relaxed text-ink">{observation.text}</p>
+                    <li key={observation.claimId}>
+                      <p className="text-sm leading-relaxed text-ink">
+                        {observation.parts.map((part, index) =>
+                          part.kind === 'value' && part.factId ? (
+                            <EvidenceButton
+                              key={index}
+                              factId={part.factId}
+                              className={TONE_CLASS[part.tone ?? 'neutral']}
+                              onActivate={onOpenEvidence}
+                            >
+                              {part.text}
+                            </EvidenceButton>
+                          ) : (
+                            <span key={index}>{part.text}</span>
+                          ),
+                        )}
+                      </p>
                       {observation.factIds.length > 0 ? (
                         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
                           <span className="eyebrow">{t('preview.evidenceLabel')}</span>
@@ -343,11 +380,11 @@ export function BriefingPreview({
 
         <footer className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-3">
           <button type="button" onClick={copy} className="btn btn-primary">
-            <span aria-hidden="true">⧉</span>
+            <Icon name="copy" className="h-3.5 w-3.5" />
             {t('preview.copy')}
           </button>
           <button type="button" onClick={download} className="btn btn-quiet">
-            <span aria-hidden="true">↓</span>
+            <Icon name="download" className="h-3.5 w-3.5" />
             {t('preview.download')}
           </button>
           <p role="status" aria-live="polite" className="ml-auto text-xs text-muted">
@@ -373,9 +410,14 @@ function toPlainText(model: PreviewModel): string {
   ];
   for (const notice of model.notices) lines.push(notice);
   lines.push('', model.changedTitle + (model.changedRange ? ` (${model.changedRange})` : ''));
+  if (model.changedFactId !== null) {
+    lines.push(
+      `${model.evidenceLabel}: ${model.changedFactId}${model.changedRange ? ` · ${model.changedRange}` : ''}`,
+    );
+  }
   if (model.rows.length > 0) {
     for (const row of model.rows) {
-      lines.push(`${row.group}: ${row.from} → ${row.to} ${row.unit}`);
+      lines.push(`${row.group}: ${row.from} → ${row.to} ${row.unit} [${row.factId}]`);
     }
   } else if (model.noChange) {
     lines.push(model.noChange);

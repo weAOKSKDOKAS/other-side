@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { EvidenceStrength } from '../data/schemas';
 import type { EvidenceView } from '../engine/evidence';
 import { formatSessionDate, useTranslation } from '../i18n';
+import { Icon } from './Icon';
+import { restoreFocus } from './useDialogTrap';
 
 interface EvidenceDrawerProps {
   view: EvidenceView;
@@ -10,6 +12,9 @@ interface EvidenceDrawerProps {
   onClose: () => void;
   initialTab?: TabKey;
   onAssumeBroker?: (code: string) => void;
+  // Launcher that stays mounted when the dialog holding `trigger` is unmounted
+  // to open this drawer, so closing still lands on a real control.
+  fallbackTrigger?: HTMLElement | null;
 }
 
 type TabKey = 'summary' | 'rows' | 'method';
@@ -21,6 +26,7 @@ export function EvidenceDrawer({
   onClose,
   initialTab = 'summary',
   onAssumeBroker,
+  fallbackTrigger = null,
 }: EvidenceDrawerProps) {
   const { t, locale } = useTranslation();
   const [tab, setTab] = useState<TabKey>(initialTab);
@@ -72,9 +78,9 @@ export function EvidenceDrawer({
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      if (trigger && document.contains(trigger)) trigger.focus();
+      restoreFocus(trigger, fallbackTrigger);
     };
-  }, [onClose, trigger]);
+  }, [onClose, trigger, fallbackTrigger]);
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: 'summary', label: t('evidence.tabSummary') },
@@ -113,7 +119,7 @@ export function EvidenceDrawer({
             aria-label={t('evidence.close')}
             className="btn btn-quiet px-2.5"
           >
-            <span aria-hidden="true">✕</span>
+            <Icon name="close" className="h-3.5 w-3.5" />
           </button>
         </header>
 

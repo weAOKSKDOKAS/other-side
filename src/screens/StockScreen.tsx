@@ -5,6 +5,7 @@ import { EvidenceButton } from '../components/EvidenceButton';
 import { EvidenceDrawer } from '../components/EvidenceDrawer';
 import { ExploreLauncher } from '../components/ExploreLauncher';
 import { FocusView } from '../components/FocusView';
+import { Icon } from '../components/Icon';
 import { OtherSideCard } from '../components/OtherSideCard';
 import { ReplayRadar } from '../components/ReplayRadar';
 import { SessionScrubber } from '../components/SessionScrubber';
@@ -44,6 +45,11 @@ const GroupNetChart = import.meta.env.SSR
 type PanelKey = 'story' | 'health' | 'flow';
 type FlowGroupKey = StockView['flow']['groups'][number]['group'];
 type FocusKind = 'card' | 'proxy' | 'group';
+
+type DialogLayer =
+  | { kind: 'evidence'; factId: string; trigger: HTMLButtonElement | null; fallback: HTMLElement | null }
+  | { kind: 'simulate'; action: 'sell' | 'buy'; trigger: HTMLButtonElement | null }
+  | { kind: 'focus'; view: FocusKind; trigger: HTMLButtonElement | null };
 
 const NUM_CELL = 'inline-block w-16 shrink-0 text-right tabular-nums';
 
@@ -128,47 +134,38 @@ export function StockScreen() {
     [factsContext, state],
   );
 
-  const [evidenceRequest, setEvidenceRequest] = useState<{
-    factId: string;
-    trigger: HTMLButtonElement | null;
-  } | null>(null);
-
-  const [simulate, setSimulate] = useState<{
-    kind: 'sell' | 'buy';
-    trigger: HTMLButtonElement | null;
-  } | null>(null);
-
-  const [focus, setFocus] = useState<{ kind: FocusKind; trigger: HTMLButtonElement | null } | null>(null);
+  // One stack of overlay layers, of which only the topmost is mounted. That
+  // keeps a single focus trap live at a time, and closing a drawer re-mounts the
+  // dialog that opened it, so focus lands on a real control again.
+  const [layers, setLayers] = useState<DialogLayer[]>([]);
+  const top = layers.length > 0 ? (layers[layers.length - 1] ?? null) : null;
+  const evidenceLayer = top?.kind === 'evidence' ? top : null;
+  const simulateLayer = top?.kind === 'simulate' ? top : null;
+  const focusLayer = top?.kind === 'focus' ? top : null;
 
   useEffect(() => {
-    setEvidenceRequest(null);
-    setSimulate(null);
-    setFocus(null);
+    setLayers([]);
   }, [selectedSessionDate, scenario]);
 
   useEffect(() => {
     if (!demoMode) return;
     if (coachStep === 2 || coachStep === 7) {
-      setSimulate({ kind: coachStep === 2 ? 'sell' : 'buy', trigger: null });
-      setEvidenceRequest(null);
+      setLayers([{ kind: 'simulate', action: coachStep === 2 ? 'sell' : 'buy', trigger: null }]);
       return;
     }
     if (coachStep === 5) {
-      setSimulate(null);
       const fact = view?.approved.facts.find((entry) => entry.key === 'C09' && entry.available === true);
-      setEvidenceRequest(fact?.fact_id ? { factId: fact.fact_id, trigger: null } : null);
+      setLayers(fact ? [{ kind: 'evidence', factId: fact.fact_id, trigger: null, fallback: null }] : []);
       return;
     }
-    setSimulate(null);
-    setEvidenceRequest(null);
+    setLayers([]);
   }, [demoMode, coachStep, view]);
 
   // An Explore shortcut hands over a control to focus; the target can be a
   // render or two away because the session change rebuilds the view first.
   useEffect(() => {
     if (focusRequest === null) return;
-    setEvidenceRequest(null);
-    setSimulate(null);
+    setLayers([]);
     if (focusRequest.panel === 'flow') setRequestedPanel('flow');
     let attempts = 0;
     const timer = window.setInterval(() => {
@@ -194,22 +191,30 @@ export function StockScreen() {
     return buildWhatIfView(whatIfCode, { ...factsContext, unknownBrokerCodes: [] }, state.data);
   }, [whatIfCode, factsContext, state]);
 
+  const evidenceFactId = evidenceLayer?.factId ?? null;
   const evidenceView: EvidenceView | null = useMemo(
     () =>
-      evidenceRequest !== null && factsContext !== null && state.status === 'ready'
-        ? buildEvidenceView(evidenceRequest.factId, factsContext, state.data, locale)
+      evidenceFactId !== null && factsContext !== null && state.status === 'ready'
+        ? buildEvidenceView(evidenceFactId, factsContext, state.data, locale)
         : null,
-    [evidenceRequest, factsContext, state, locale],
+    [evidenceFactId, factsContext, state, locale],
   );
 
+  const simulateKind = simulateLayer?.action ?? null;
   const tradeView: TradeContextView | null = useMemo(() => {
-    if (simulate === null || factsContext === null || state.status !== 'ready') return null;
-    return buildTradeContext(simulate.kind, factsContext, state.data);
-  }, [simulate, factsContext, state]);
+    if (simulateKind === null || factsContext === null || state.status !== 'ready') return null;
+    return buildTradeContext(simulateKind, factsContext, state.data);
+  }, [simulateKind, factsContext, state]);
 
-  const closeEvidence = () => setEvidenceRequest(null);
-  const openEvidence = (factId: string, trigger: HTMLButtonElement) => setEvidenceRequest({ factId, trigger });
-  const openSimulation = (kind: 'sell' | 'buy', trigger: HTMLButtonElement) => setSimulate({ kind, trigger });
+  const popLayer = () => setLayers((prev) => prev.slice(0, -1));
+  // `fallback` is the launcher of the dialog that opened this drawer; it stays
+  // mounted while that dialog is unmounted to make room for the drawer.
+  const openEvidence = (factId: string, trigger: HTMLButtonElement, fallback: HTMLElement | null = null) =>
+    setLayers((prev) => [...prev, { kind: 'evidence', factId, trigger, fallback }]);
+  const openSimulation = (action: 'sell' | 'buy', trigger: HTMLButtonElement) =>
+    setLayers((prev) => [...prev, { kind: 'simulate', action, trigger }]);
+  const openFocus = (kind: FocusKind, trigger: HTMLButtonElement) =>
+    setLayers((prev) => [...prev, { kind: 'focus', view: kind, trigger }]);
   const assumeBroker = (code: string) => setScenario(`${WHAT_IF_PREFIX}${code}`);
   const resetWhatIf = () => setScenario('default');
 
@@ -240,15 +245,14 @@ export function StockScreen() {
   }
 
   return (
-    <section aria-labelledby="stock-title" className="space-y-4">
-      <header id="stock-header" className="card card-pad">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <section aria-labelledby="stock-title" className="space-y-3">
+      <header id="stock-header" className="card px-4 py-3 sm:px-5">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            <p className="eyebrow">{t('stock.title')}</p>
-            <h1 id="stock-title" className="mt-1 text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
+            <h1 id="stock-title" className="text-lg font-semibold tracking-tight lg:text-xl">
               {view.ticker} · {t('stock.companyName')}
             </h1>
-            <p className="mt-2 text-sm text-muted">
+            <p className="mt-1 text-sm text-muted">
               {view.headerProxy.display !== null && view.headerProxy.date !== null && view.headerProxy.factId ? (
                 <EvidenceButton factId={view.headerProxy.factId} className="font-semibold text-ink" onActivate={openEvidence}>
                   ≈Rp{formatInt(view.headerProxy.display, locale)} · {formatShortDate(view.headerProxy.date, locale)}
@@ -258,7 +262,7 @@ export function StockScreen() {
               )}{' '}
               <span className="text-xs">· {t('stock.proxyDisclaimer')}</span>
             </p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-0.5 text-xs text-muted">
               {t('stock.periodLabel')}: {formatSessionDate(view.effectiveWindow.start, locale)} →{' '}
               {formatSessionDate(view.effectiveWindow.end, locale)}
             </p>
@@ -271,45 +275,48 @@ export function StockScreen() {
         <SessionScrubber timeline={timeline} selectedDate={view.selectedSessionDate} onSelect={selectSession} />
       ) : null}
 
-      <ChangedStrip strip={view.changed} onOpenEvidence={openEvidence} />
-
       {whatIfView && whatIfCode ? <WhatIfPanel view={whatIfView} onReset={resetWhatIf} /> : null}
 
-      <ExploreLauncher />
-
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
-          <Panel
-            title={t('stock.proxyChartTitle')}
-            onExpand={view.proxyPoints.length > 0 ? (trigger) => setFocus({ kind: 'proxy', trigger }) : undefined}
-          >
-            {view.proxyPoints.length > 0 ? (
-              <Suspense fallback={<div className="h-48 w-full" aria-hidden="true" />}>
-                <ProxyChart points={view.proxyPoints} selectedSessionDate={view.selectedSessionDate} locale={locale} />
-              </Suspense>
-            ) : (
-              <StateBlock title={t('states.empty')} />
-            )}
-          </Panel>
-          <Panel
-            title={t('stock.groupNetChartTitle')}
-            onExpand={view.cumulativePoints.length > 0 ? (trigger) => setFocus({ kind: 'group', trigger }) : undefined}
-          >
-            {view.cumulativePoints.length > 0 ? (
-              <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
-                <GroupNetChart points={view.cumulativePoints} locale={locale} />
-              </Suspense>
-            ) : (
-              <StateBlock title={t('states.empty')} />
-            )}
-          </Panel>
-        </div>
+      {/* First screen: the explanation and the main chart, side by side on
+          desktop, explanation first on mobile. */}
+      <div className="grid items-start gap-3 lg:grid-cols-2">
         <OtherSideCard
           card={view.card}
           onOpenEvidence={openEvidence}
-          onExpand={(trigger) => setFocus({ kind: 'card', trigger })}
+          onExpand={(trigger) => openFocus('card', trigger)}
         />
+        <Panel
+          title={t('stock.groupNetChartTitle')}
+          onExpand={view.cumulativePoints.length > 0 ? (trigger) => openFocus('group', trigger) : undefined}
+        >
+          {view.cumulativePoints.length > 0 ? (
+            <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
+              <GroupNetChart points={view.cumulativePoints} locale={locale} />
+            </Suspense>
+          ) : (
+            <StateBlock title={t('states.empty')} />
+          )}
+        </Panel>
       </div>
+
+      <div className="grid items-start gap-3 lg:grid-cols-2">
+        <Panel
+          title={t('stock.proxyChartTitle')}
+          onExpand={view.proxyPoints.length > 0 ? (trigger) => openFocus('proxy', trigger) : undefined}
+        >
+          {view.proxyPoints.length > 0 ? (
+            <Suspense fallback={<div className="h-48 w-full" aria-hidden="true" />}>
+              <ProxyChart points={view.proxyPoints} selectedSessionDate={view.selectedSessionDate} locale={locale} />
+            </Suspense>
+          ) : (
+            <StateBlock title={t('states.empty')} />
+          )}
+        </Panel>
+
+        <ChangedStrip strip={view.changed} onOpenEvidence={openEvidence} />
+      </div>
+
+      <ExploreLauncher variant="compact" />
 
       <ReplayRadar approved={view.approved} onOpenEvidence={openEvidence} />
 
@@ -324,32 +331,33 @@ export function StockScreen() {
         onAssumeBroker={assumeBroker}
       />
 
-      {evidenceView && evidenceRequest ? (
+      {evidenceLayer && evidenceView ? (
         <EvidenceDrawer
           view={evidenceView}
           cutoffAt={sessionAvailableAt(view.selectedSessionDate)}
-          trigger={evidenceRequest.trigger}
-          onClose={closeEvidence}
+          trigger={evidenceLayer.trigger}
+          fallbackTrigger={evidenceLayer.fallback}
+          onClose={popLayer}
           onAssumeBroker={assumeBroker}
         />
       ) : null}
 
-      {simulate && tradeView ? (
+      {simulateLayer && tradeView ? (
         <TradeContextSheet
-          kind={simulate.kind}
+          kind={simulateLayer.action}
           view={tradeView}
-          trigger={simulate.trigger}
-          onClose={() => setSimulate(null)}
-          onOpenEvidence={openEvidence}
+          trigger={simulateLayer.trigger}
+          onClose={popLayer}
+          onOpenEvidence={(factId, trigger) => openEvidence(factId, trigger, simulateLayer.trigger)}
         />
       ) : null}
 
-      {focus ? (
+      {focusLayer ? (
         <FocusView
           title={
-            focus.kind === 'card'
+            focusLayer.view === 'card'
               ? t('stock.cardTitle')
-              : focus.kind === 'proxy'
+              : focusLayer.view === 'proxy'
                 ? t('stock.proxyChartTitle')
                 : t('stock.groupNetChartTitle')
           }
@@ -357,33 +365,30 @@ export function StockScreen() {
             <>
               {t('stock.periodLabel')}: {formatSessionDate(view.effectiveWindow.start, locale)} →{' '}
               {formatSessionDate(view.effectiveWindow.end, locale)}
-              {focus.kind === 'proxy'
+              {focusLayer.view === 'proxy'
                 ? ' · ≈Rp'
-                : focus.kind === 'group'
+                : focusLayer.view === 'group'
                   ? ` · ${t('stock.flowLotsUnit')}`
                   : ''}
             </>
           }
           caveats={
-            focus.kind === 'proxy'
+            focusLayer.view === 'proxy'
               ? [t('stock.proxyDisclaimer')]
-              : focus.kind === 'group'
+              : focusLayer.view === 'group'
                 ? [t('stock.flowLotsNote')]
                 : undefined
           }
-          trigger={focus.trigger}
-          onClose={() => setFocus(null)}
+          trigger={focusLayer.trigger}
+          onClose={popLayer}
         >
-          {focus.kind === 'card' ? (
+          {focusLayer.view === 'card' ? (
             <OtherSideCard
               card={view.card}
               titleId="otherside-card-title-focus"
-              onOpenEvidence={(factId, trigger) => {
-                setFocus(null);
-                openEvidence(factId, trigger);
-              }}
+              onOpenEvidence={(factId, trigger) => openEvidence(factId, trigger, focusLayer.trigger)}
             />
-          ) : focus.kind === 'proxy' ? (
+          ) : focusLayer.view === 'proxy' ? (
             <Suspense fallback={<div className="h-[45vh] w-full" aria-hidden="true" />}>
               <ProxyChart
                 points={view.proxyPoints}
@@ -411,39 +416,55 @@ function ChangedStrip({
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
 }) {
   const { t, locale } = useTranslation();
+  // Compact summary up front, per-group moves one disclosure away.
+  const [open, setOpen] = useState(false);
 
   return (
-    <section aria-label={t('changed.title')} className="card card-pad">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-base font-semibold tracking-tight">{t('changed.title')}</h2>
+    <section aria-label={t('changed.title')} className="card px-4 py-3 sm:px-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 className="text-sm font-semibold tracking-tight">{t('changed.title')}</h2>
         {strip ? (
-          <p className="text-xs text-muted">
-            {t('changed.range', {
-              from: formatSessionDate(strip.fromDate, locale),
-              to: formatSessionDate(strip.toDate, locale),
-            })}
-          </p>
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            aria-controls="changed-details"
+            className="btn btn-quiet shrink-0 px-2.5 py-1 text-xs"
+          >
+            {open ? t('changed.hideDetails') : t('changed.showDetails')}
+          </button>
         ) : null}
       </div>
       {strip ? (
-        <ul className="mt-3 divide-y divide-line">
-          {strip.moves.map((move) => (
-            <li key={move.group} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
-              <GroupLabel group={move.group} />
-              <EvidenceButton factId={strip.factId} onActivate={onOpenEvidence}>
-                <span className={`${NUM_CELL} ${signedClass(move.fromLots)}`}>{formatSigned(move.fromLots, locale)}</span>
-                <span aria-hidden="true" className="mx-1.5 shrink-0 text-xs text-muted">
-                  {move.toLots > move.fromLots ? '▲' : '▼'}
-                </span>
-                <span className={`${NUM_CELL} ${signedClass(move.toLots)}`}>{formatSigned(move.toLots, locale)}</span>
-                <span className="ml-1.5 shrink-0 text-xs text-muted">{t('stock.flowLotsUnit')}</span>
-              </EvidenceButton>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-2 text-sm text-muted">{t('changed.noPrevious')}</p>
-      )}
+        <p className="mt-1 text-xs text-muted">
+          {t('changed.range', {
+            from: formatSessionDate(strip.fromDate, locale),
+            to: formatSessionDate(strip.toDate, locale),
+          })}{' '}
+          · {t('changed.summary', { count: String(strip.moves.length) })}
+        </p>
+      ) : null}
+      <div id="changed-details" hidden={!open}>
+        {strip ? (
+          <ul className="mt-2 divide-y divide-line">
+            {strip.moves.map((move) => (
+              <li key={move.group} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
+                <GroupLabel group={move.group} />
+                <EvidenceButton factId={strip.factId} onActivate={onOpenEvidence}>
+                  <span className={`${NUM_CELL} ${signedClass(move.fromLots)}`}>{formatSigned(move.fromLots, locale)}</span>
+                  <span aria-hidden="true" className="mx-1.5 shrink-0 text-xs text-muted">
+                    {move.toLots > move.fromLots ? '▲' : '▼'}
+                  </span>
+                  <span className={`${NUM_CELL} ${signedClass(move.toLots)}`}>{formatSigned(move.toLots, locale)}</span>
+                  <span className="ml-1.5 shrink-0 text-xs text-muted">{t('stock.flowLotsUnit')}</span>
+                </EvidenceButton>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2 text-sm text-muted">{t('changed.noPrevious')}</p>
+        )}
+      </div>
     </section>
   );
 }
@@ -691,7 +712,7 @@ function Panel({
   return (
     <article
       aria-label={title}
-      className="card card-pad [contain-intrinsic-size:auto_320px] [content-visibility:auto]"
+      className="card px-4 py-3 [contain-intrinsic-size:auto_320px] [content-visibility:auto] sm:px-5"
     >
       <div className="flex items-start justify-between gap-2">
         <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
@@ -703,11 +724,11 @@ function Panel({
             title={t('focus.expand')}
             className="btn btn-quiet shrink-0 px-2 py-1 text-xs"
           >
-            <span aria-hidden="true">⤢</span>
+            <Icon name="expand" className="h-3.5 w-3.5" />
           </button>
         ) : null}
       </div>
-      <div className="mt-3">{children}</div>
+      <div className="mt-2.5">{children}</div>
     </article>
   );
 }

@@ -1,7 +1,9 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useContextStore } from '../store/contextStore';
 import { formatSessionDate, useTranslation } from '../i18n';
 import { DemoCoach } from './DemoCoach';
+import { Icon, type IconName } from './Icon';
 
 const railLinkClass = ({ isActive }: { isActive: boolean }) =>
   `relative flex items-center rounded-lg px-3 py-2 text-sm transition-colors ${
@@ -29,12 +31,32 @@ export function AppShell() {
   const briefSnapshot = onBrief && viewSnapshot?.route === '/' ? viewSnapshot.date : undefined;
   const pinnedDate = briefSnapshot !== undefined ? briefSnapshot : selectedSessionDate;
 
-  const routes = [
-    { to: '/', end: true, label: t('nav.brief'), icon: '◫' },
-    { to: `/stock/${ticker}`, end: false, label: t('nav.stock'), icon: '▦' },
-    { to: '/method', end: false, label: t('nav.method'), icon: '≣' },
-    { to: '/import', end: false, label: t('nav.import'), icon: '⇪' },
+  const routes: { to: string; end: boolean; label: string; icon: IconName }[] = [
+    { to: '/', end: true, label: t('nav.brief'), icon: 'brief' },
+    { to: `/stock/${ticker}`, end: false, label: t('nav.stock'), icon: 'stock' },
+    { to: '/method', end: false, label: t('nav.method'), icon: 'method' },
+    { to: '/import', end: false, label: t('nav.import'), icon: 'import' },
   ];
+
+  // Import stays reachable below the rail breakpoint through an overflow menu.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (moreRef.current !== null && !moreRef.current.contains(event.target as Node)) setMoreOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [moreOpen]);
+  useEffect(() => setMoreOpen(false), [location.pathname]);
 
   const replayBadge = (
     <>
@@ -98,8 +120,8 @@ export function AppShell() {
                   {isActive ? (
                     <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r bg-brand" />
                   ) : null}
-                  <span aria-hidden="true" className="mr-2 text-xs text-white/45">
-                    {route.icon}
+                  <span className="mr-2 text-white/45">
+                    <Icon name={route.icon} />
                   </span>
                   {route.label}
                 </>
@@ -172,6 +194,42 @@ export function AppShell() {
                     {route.label}
                   </NavLink>
                 ))}
+                <div ref={moreRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setMoreOpen((open) => !open)}
+                    aria-expanded={moreOpen}
+                    aria-haspopup="menu"
+                    aria-label={t('nav.moreAria')}
+                    title={t('nav.more')}
+                    className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
+                      moreOpen ? 'bg-brand/10 text-brandDeep' : 'text-muted hover:bg-canvas hover:text-ink'
+                    }`}
+                  >
+                    <Icon name="more" />
+                  </button>
+                  {moreOpen ? (
+                    <div
+                      role="menu"
+                      aria-label={t('nav.moreAria')}
+                      className="absolute right-0 top-full z-30 mt-1 w-40 animate-panel-in rounded-xl border border-line bg-surface p-1 shadow-lift"
+                    >
+                      {routes.slice(3).map((route) => (
+                        <NavLink
+                          key={route.to}
+                          to={route.to}
+                          end={route.end}
+                          role="menuitem"
+                          onClick={() => setMoreOpen(false)}
+                          className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted transition-colors hover:bg-canvas hover:text-ink"
+                        >
+                          <Icon name={route.icon} className="h-4 w-4" />
+                          {route.label}
+                        </NavLink>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
               </nav>
               <span className="lg:hidden">{localeSwitch('light')}</span>
             </div>
@@ -189,17 +247,17 @@ export function AppShell() {
 
       <nav
         aria-label={t('nav.mobileNavAria')}
-        className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-3 border-t border-line bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-4 border-t border-line bg-surface md:hidden"
       >
-        {routes.slice(0, 3).map((route) => (
+        {routes.map((route) => (
           <NavLink key={route.to} to={route.to} end={route.end} className={mobileNavLinkClass}>
             {({ isActive }) => (
               <>
                 {isActive ? (
                   <span aria-hidden="true" className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-brand" />
                 ) : null}
-                <span aria-hidden="true">{route.icon}</span>
-                {route.label}
+                <Icon name={route.icon} className="h-[18px] w-[18px]" />
+                <span className="truncate px-1">{route.label}</span>
               </>
             )}
           </NavLink>
