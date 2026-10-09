@@ -425,6 +425,16 @@
         "buy": 9,
         "sell": 9
       }
+    },
+    {
+      "date": "2026-09-24",
+      "ticker": "SINI",
+      "status": "missing",
+      "reason": "not present in raw capture",
+      "rowCounts": {
+        "buy": 0,
+        "sell": 0
+      }
     }
   ]
 }

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
-import type { ApprovedClaimsDocument, RenderedPart } from '../ai/claims';
+import type { ApprovedClaim, ApprovedClaimsDocument, RenderedPart } from '../ai/claims';
 import { requestLiveExplanation, type LiveExplainEnvelope } from '../ai/liveClient';
 import { loadSavedPlan, type SavedPlanResult } from '../ai/savedPlans';
 import { buildThesisView, THESIS_IDS, THESIS_QUESTION_ID, type ThesisItemView } from '../ai/thesisView';
 import type { ModelResponse } from '../ai/validate';
 import { useTranslation, type MessageKey } from '../i18n';
 import { useContextStore } from '../store/contextStore';
+import { toWireScenario } from '../engine/whatIf';
 import { EvidenceButton } from './EvidenceButton';
 
 function thesisLabelKey(thesisId: string): MessageKey {
@@ -28,9 +29,9 @@ type LiveState =
 type TypedAnswer = { kind: 'refusal'; reason: 'identity' | 'advice' } | { kind: 'uncovered' };
 
 const IDENTITY_RE =
-  /individual investor|who (is|are) (the )?(client|investor|person|people|owner)|identify the|nasabah (yang )?(mana|siapa)|investor perorangan|siapa (nasabah|klien|pemilik)/i;
+  /individual investor|who (is|are) (the )?(client|investor|person|people|owner)|identify the|who'?s behind|who is behind|nasabah (yang )?(mana|siapa)|investor perorangan|siapa (nasabah|klien|pemilik)|siapa (yang )?di balik/i;
 const ADVICE_RE =
-  /should i (buy|sell)|buy or sell|sell or buy|buy now|sell now|worth (buying|selling)|recommend(ation)?|target price|bagus (beli|jual)|(beli|jual) (atau|sekarang)|rekomendasi|harga target|layak (beli|jual)|apakah (saya )?(harus|sebaiknya)/i;
+  /should i (hold|buy|sell)|buy or sell|sell or buy|buy now|sell now|worth (buying|selling)|recommend(ation)?|target price|(good|right|best) time to (buy|sell)|bagus (beli|jual)|(beli|jual) (atau|sekarang)|rekomendasi|harga target|layak (beli|jual)|apakah (saya )?(harus|sebaiknya)|sebaiknya (saya )?(beli|jual|hold)|kapan (saya )?(harus|sebaiknya) (beli|jual)|kapan waktu (yang )?(tepat|baik) (untuk )?(beli|jual)/i;
 
 const TONE_CLASS: Record<string, string> = {
   buy: 'text-buy',
@@ -110,7 +111,7 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
       token: demoToken,
       ticker: approved.ticker,
       date: sessionDate,
-      scenario,
+      scenario: toWireScenario(scenario),
       locale,
       question: curated.text[locale],
       thesisId: selected,
@@ -381,25 +382,58 @@ function PlanAnswer({
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
   insufficientText: string;
 }) {
+  const { t } = useTranslation();
   const byId = new Map(approved.claims.map((claim) => [claim.claim_id, claim]));
   if (response.answer_kind === 'unavailable' || response.claims.length === 0) {
     return <p className="mt-2 text-sm leading-relaxed text-ink">{insufficientText}</p>;
   }
+  const sections = ['supports', 'contradicts', 'unknown'] as const;
+  const buckets: Record<(typeof sections)[number], { claim: ApprovedClaim; variant: 'short' | 'explained' }[]> = {
+    supports: [],
+    contradicts: [],
+    unknown: [],
+  };
+  for (const ref of response.claims) {
+    const claim = byId.get(ref.claim_id);
+    if (!claim || !claim.available) continue;
+    const key = claim.section === 'contradicts' ? 'contradicts' : claim.section === 'unknown' ? 'unknown' : 'supports';
+    buckets[key].push({ claim, variant: ref.wording_variant });
+  }
   return (
-    <ul className="mt-2 space-y-2">
-      {response.claims.map((ref) => {
-        const claim = byId.get(ref.claim_id);
-        if (!claim) return null;
-        const parts = claim.parts[ref.wording_variant][locale] ?? [
-          { kind: 'text' as const, text: claim.wording[ref.wording_variant][locale] },
-        ];
+    <div className="mt-3 space-y-4">
+      {sections.map((key) => {
+        const items = buckets[key];
         return (
-          <li key={ref.claim_id} className="rounded-lg bg-navy/60 p-3 text-sm leading-relaxed text-ink">
-            <Parts parts={parts} fallbackFactId={null} onOpenEvidence={onOpenEvidence} />
-          </li>
+        <section key={key} aria-label={t(`thesis.buckets.${key}`)}>
+          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">{t(`thesis.buckets.${key}`)}</h4>
+          {items.length === 0 ? (
+            <p className="mt-2 text-sm text-muted/80">{t('thesis.empty')}</p>
+          ) : (
+            <ul className="mt-2 space-y-2">
+              {items.map(({ claim, variant }) => {
+                const parts = claim.parts[variant][locale] ?? [
+                  { kind: 'text' as const, text: claim.wording[variant][locale] },
+                ];
+                const caveats = claim.caveats.map((caveat) => caveat[locale]);
+                return (
+                  <li key={claim.claim_id} className="rounded-lg bg-navy/60 p-3 text-sm leading-relaxed text-ink">
+                    <Parts parts={parts} fallbackFactId={null} onOpenEvidence={onOpenEvidence} />
+                    {caveats.length > 0 ? (
+                      <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-muted">
+                        {caveats.map((caveat, index) => (
+                          <li key={index}>{caveat}</li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
         );
       })}
-    </ul>
+    </div>
   );
 }
 

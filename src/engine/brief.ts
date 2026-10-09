@@ -9,8 +9,16 @@ export interface BriefResolution {
 }
 
 export function briefMorningDates(sessions: readonly SessionSummary[]): string[] {
+  const capturedDates = sessions
+    .filter((session) => session.status === 'captured')
+    .map((session) => session.date)
+    .sort();
   return sessions
-    .filter((session) => session.status !== 'weekend')
+    .filter(
+      (session) =>
+        session.status !== 'weekend' &&
+        capturedDates.some((date) => date < session.date),
+    )
     .map((session) => session.date)
     .sort();
 }

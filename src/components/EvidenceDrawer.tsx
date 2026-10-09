@@ -41,6 +41,8 @@ export function EvidenceDrawer({
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
         ),
       );
+      const coach = document.querySelector<HTMLElement>('[data-demo-coach]');
+      if (coach) focusable.push(...Array.from(coach.querySelectorAll<HTMLElement>('button')));
       if (focusable.length === 0) return;
       const first = focusable[0]!;
       const last = focusable[focusable.length - 1]!;

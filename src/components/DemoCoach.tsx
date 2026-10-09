@@ -24,7 +24,7 @@ const STEPS: readonly CoachStepSpec[] = [
   { path: '/method', sessionDate: '2026-09-23', scenario: 'default', briefDate: null },
 ];
 
-const TOP_LEFT_STEPS = new Set([2, 5, 7]);
+const TOP_LEFT_STEPS = new Set([2, 5, 6, 7]);
 
 function stepKey(index: number): MessageKey {
   return `demo.step${index + 1}` as MessageKey;
@@ -72,6 +72,7 @@ export function DemoCoach() {
   return (
     <aside
       aria-label={t('demo.title')}
+      data-demo-coach={coachStep + 1}
       className={`fixed z-50 w-[min(21rem,calc(100vw-2rem))] rounded-xl border border-white/15 bg-surface p-3 shadow-xl shadow-black/40 ${
         dockTopLeft ? 'left-4 top-16' : 'bottom-20 right-4 md:bottom-6'
       }`}

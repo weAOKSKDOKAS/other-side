@@ -12,6 +12,7 @@ import { validateModelResponse, type ModelResponse } from '../src/ai/validate';
 import { createRequestId } from '../src/engine/context';
 import { buildFacts, type FactsContext } from '../src/engine/facts';
 import { sessionAvailableAt } from '../src/engine/predicates';
+import { parseWireScenario } from '../src/engine/whatIf';
 import type { ServerDataBundle } from './data';
 import { QwenError, type QwenProvider } from './qwen';
 
@@ -113,6 +114,11 @@ function timingSafeEqualStrings(a: string, b: string): boolean {
   return diff === 0;
 }
 
+export function hasValidDemoToken(authorizationHeader: string | null, demoToken: string): boolean {
+  if (demoToken === '') return false;
+  return timingSafeEqualStrings(authorizationHeader ?? '', `Bearer ${demoToken}`);
+}
+
 function corsHeaders(request: Request, allowedOrigin: string | null): Record<string, string> {
   if (!allowedOrigin) return {};
   const origin = request.headers.get('origin');
@@ -179,8 +185,7 @@ export function createExplainHandler(deps: ExplainHandlerDeps): (request: Reques
     }
 
     const authorization = request.headers.get('authorization') ?? '';
-    const expected = `Bearer ${deps.demoToken}`;
-    if (deps.demoToken === '' || !timingSafeEqualStrings(authorization, expected)) {
+    if (!hasValidDemoToken(authorization, deps.demoToken)) {
       return errorResponse('UNAUTHORIZED', requestId, 'missing or invalid demo token', cors);
     }
 
@@ -222,6 +227,26 @@ export function createExplainHandler(deps: ExplainHandlerDeps): (request: Reques
     if (input.thesisId && !(THESIS_IDS as readonly string[]).includes(input.thesisId)) {
       return errorResponse('BAD_REQUEST', requestId, `unknown thesis_id ${input.thesisId}`, cors);
     }
+    const parsedScenario = parseWireScenario(input.scenario);
+    if (parsedScenario === null) {
+      return errorResponse(
+        'BAD_REQUEST',
+        requestId,
+        'scenario must be "baseline" or "unknown-broker:<CODE>"',
+        cors,
+      );
+    }
+    if (
+      parsedScenario.unknownBrokerCode !== null &&
+      !bundle.brokers.some((broker) => broker.code === parsedScenario.unknownBrokerCode)
+    ) {
+      return errorResponse(
+        'BAD_REQUEST',
+        requestId,
+        `unknown broker code in scenario: ${parsedScenario.unknownBrokerCode}`,
+        cors,
+      );
+    }
 
     const context: FactsContext = {
       ticker: bundle.ticker,
@@ -229,11 +254,14 @@ export function createExplainHandler(deps: ExplainHandlerDeps): (request: Reques
       cutoffAt: sessionAvailableAt(input.date),
       periodStart: bundle.defaultWindow.start,
       periodEnd: bundle.defaultWindow.end,
-      scenario: input.scenario,
+      scenario: parsedScenario.scenario,
       locale: input.locale,
       dataVersion: bundle.versions.data,
       taxonomyVersion: bundle.versions.taxonomy,
       claimVersion: bundle.versions.claims,
+      ...(parsedScenario.unknownBrokerCode !== null
+        ? { unknownBrokerCodes: [parsedScenario.unknownBrokerCode] as const }
+        : {}),
     };
     const approved = buildApprovedClaims(context, buildFacts(context, bundle));
     const question = resolveQuestion(approved, input.question.trim());

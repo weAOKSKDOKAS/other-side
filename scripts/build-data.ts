@@ -30,6 +30,7 @@ const EVENTS_VERSION = 'sini-events-reviewed-v1';
 const TICKER = 'SINI';
 const DEFAULT_START = '2026-08-14';
 const DEFAULT_END = '2026-09-23';
+const SESSION_CALENDAR_END = '2026-09-24';
 const QUARANTINED_DATE = '2026-08-13';
 const HOLIDAYS = new Set(['2026-08-17', '2026-08-25']);
 const MISSING = new Set(['2026-09-08']);
@@ -352,7 +353,7 @@ function buildSessions(rows: NormalizedBrokerRow[]): SessionManifest {
   const acceptedDates = new Set(rows.map((row) => row.date));
   const sessions: SessionManifest['sessions'] = [];
 
-  for (const current of dateRange(QUARANTINED_DATE, DEFAULT_END)) {
+  for (const current of dateRange(QUARANTINED_DATE, SESSION_CALENDAR_END)) {
     const rowCounts = {
       buy: acceptedByDateSide.get(`${current}|buy`) ?? 0,
       sell: acceptedByDateSide.get(`${current}|sell`) ?? 0,

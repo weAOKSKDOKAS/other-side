@@ -11,7 +11,7 @@ function baseBody(overrides: Record<string, unknown> = {}): Record<string, unkno
   return {
     ticker: 'SINI',
     date: DATE,
-    scenario: 'default',
+    scenario: 'baseline',
     locale: 'en',
     question: 'Did institution-facing brokers keep buying?',
     ...overrides,
@@ -142,6 +142,9 @@ describe('POST /api/explain input validation', () => {
       baseBody({ date: '24 Aug 2026' }),
       baseBody({ thesis_id: 'T-NOPE' }),
       baseBody({ scenario: '' }),
+      baseBody({ scenario: 'default' }),
+      baseBody({ scenario: 'unknown-broker:' }),
+      baseBody({ scenario: 'unknown-broker:ZZ' }),
       baseBody({ ticker: 'BOOMBOOMBOOMBOOMBOOM' }),
     ];
     for (const body of cases) {
@@ -266,8 +269,7 @@ describe('POST /api/explain success envelope', () => {
     expect(provider.calls).toBe(1);
   });
 
-  it('accepts a claims plan that echoes the prompt context and stays bounded to the registry', async () => {
-    const provider = makeProvider(async (prompt) => {
+  it('accepts a claims plan that echoes the prompt context and stays bounded to the registry', async () => {    const provider = makeProvider(async (prompt) => {
       const echo = echoFromPrompt(prompt);
       expect(prompt).toContain('Did institution-facing brokers keep buying?');
       const plan: ModelResponse = {
@@ -283,6 +285,17 @@ describe('POST /api/explain success envelope', () => {
     const body = (await response.json()) as ExplainSuccess;
     expect(body.plan.answer_kind).toBe('claims');
     expect(body.plan.claims[0]?.claim_id).toMatch(/^CL-/);
+    expect(provider.calls).toBe(1);
+  });
+
+  it('validates a what-if plan against the same scenario the screen shows', async () => {
+    const provider = unavailableProvider();
+    const response = await makeHandler(provider)(
+      makeRequest(baseBody({ scenario: 'unknown-broker:TP' })),
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as ExplainSuccess;
+    expect(body.contextKey).toContain('unknown-broker:TP');
     expect(provider.calls).toBe(1);
   });
 

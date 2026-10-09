@@ -9,12 +9,12 @@ import { useContextStore } from '../store/contextStore';
 
 const VALIDATOR_SESSION = '2026-08-24';
 const VALIDATOR_REQUEST_ID = 'method-validator-demo';
-const WRONG_CLAIM_ID = 'CL-OBS-C99';
 
 interface ValidatorOutcome {
-  rejected: ValidationResult;
-  accepted: ValidationResult;
-  claimId: string;
+  wrong: ValidationResult;
+  clean: ValidationResult;
+  wrongClaimId: string;
+  cleanClaimId: string;
 }
 
 export function MethodScreen() {
@@ -55,7 +55,14 @@ export function MethodScreen() {
     const document = buildFacts(context, data);
     const approved = buildApprovedClaims(context, document);
     const cleanClaim = approved.claims.find((claim) => claim.available);
-    if (!cleanClaim) return;
+    const wrongClaim = approved.claims.find((claim) => {
+      if (claim.available) return false;
+      return claim.facts.some((key) => {
+        const fact = approved.facts.find((entry) => entry.key === key);
+        return fact !== undefined && Date.parse(fact.available_at) > Date.parse(context.cutoffAt);
+      });
+    });
+    if (!cleanClaim || !wrongClaim) return;
 
     const envelope = (claimId: string): unknown => ({
       contextKey: approved.contextKey,
@@ -65,21 +72,21 @@ export function MethodScreen() {
       follow_up_ids: [],
     });
 
-    const rejected = validateModelResponse({
-      response: envelope(WRONG_CLAIM_ID),
+    const wrong = validateModelResponse({
+      response: envelope(wrongClaim.claim_id),
       expectedContextKey: approved.contextKey,
       latestRequestId: VALIDATOR_REQUEST_ID,
       approved,
       cutoffAt: context.cutoffAt,
     });
-    const accepted = validateModelResponse({
+    const clean = validateModelResponse({
       response: envelope(cleanClaim.claim_id),
       expectedContextKey: approved.contextKey,
       latestRequestId: VALIDATOR_REQUEST_ID,
       approved,
       cutoffAt: context.cutoffAt,
     });
-    setOutcome({ rejected, accepted, claimId: cleanClaim.claim_id });
+    setOutcome({ wrong, clean, wrongClaimId: wrongClaim.claim_id, cleanClaimId: cleanClaim.claim_id });
   };
 
   const validatorDate = useMemo(
@@ -116,18 +123,31 @@ export function MethodScreen() {
           {outcome ? (
             <div className="mt-3 space-y-2 text-sm">
               <p className="flex flex-wrap items-baseline gap-2">
-                <span className="font-semibold text-sell">{t('method.validatorRejected')}</span>
-                {!outcome.rejected.ok ? (
+                <span className={`font-semibold ${outcome.wrong.ok ? 'text-buy' : 'text-sell'}`}>
+                  {t(outcome.wrong.ok ? 'method.validatorAccepted' : 'method.validatorRejected')}
+                </span>
+                <span className="text-xs text-muted">
+                  {t('method.validatorWrongPlan', { id: outcome.wrongClaimId })}
+                </span>
+                {!outcome.wrong.ok ? (
                   <span className="text-xs text-muted">
-                    {t('method.validatorReason', { reason: outcome.rejected.reason })}
+                    {t('method.validatorReason', { reason: outcome.wrong.reason })}
                   </span>
                 ) : null}
               </p>
               <p className="flex flex-wrap items-baseline gap-2">
-                <span className="font-semibold text-buy">{t('method.validatorAccepted')}</span>
-                <span className="text-xs text-muted">
-                  {t('method.validatorCleanClaim', { id: outcome.claimId })}
+                <span className={`font-semibold ${outcome.clean.ok ? 'text-buy' : 'text-sell'}`}>
+                  {t(outcome.clean.ok ? 'method.validatorAccepted' : 'method.validatorRejected')}
                 </span>
+                {outcome.clean.ok ? (
+                  <span className="text-xs text-muted">
+                    {t('method.validatorCleanClaim', { id: outcome.cleanClaimId })}
+                  </span>
+                ) : (
+                  <span className="text-xs text-muted">
+                    {t('method.validatorReason', { reason: outcome.clean.reason })}
+                  </span>
+                )}
               </p>
             </div>
           ) : null}

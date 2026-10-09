@@ -12,6 +12,19 @@ export function whatIfBrokerCode(scenario: string): string | null {
   return code.length > 0 ? code : null;
 }
 
+export const BASELINE_WIRE_SCENARIO = 'baseline';
+
+export function toWireScenario(storeScenario: string): string {
+  return storeScenario === 'default' ? BASELINE_WIRE_SCENARIO : storeScenario;
+}
+
+export function parseWireScenario(wire: string): { scenario: string; unknownBrokerCode: string | null } | null {
+  if (wire === BASELINE_WIRE_SCENARIO) return { scenario: 'default', unknownBrokerCode: null };
+  const code = whatIfBrokerCode(wire);
+  if (code !== null) return { scenario: wire, unknownBrokerCode: code };
+  return null;
+}
+
 export const WHAT_IF_GROUPS: readonly (keyof GroupNet)[] = [
   'app_facing',
   'institution_facing',

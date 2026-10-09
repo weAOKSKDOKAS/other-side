@@ -5,8 +5,11 @@
 // Deploy steps and throttling guidance: docs/deploy-fc.md.
 import type http from 'node:http';
 import { buildExplainHandlerFromEnv } from './app';
+import { loadConfig } from './config';
+import { hasValidDemoToken } from './explain';
 import { handleNodeRequest, type PlatformHandler } from './nodeHttp';
 
+const config = loadConfig(process.env);
 const handlerPromise: Promise<PlatformHandler> = buildExplainHandlerFromEnv();
 
 export default async function handler(
@@ -15,5 +18,7 @@ export default async function handler(
   _context: unknown,
 ): Promise<void> {
   const explain = await handlerPromise;
-  handleNodeRequest(req, res, explain);
+  handleNodeRequest(req, res, explain, {
+    isAuthorized: (authorization) => hasValidDemoToken(authorization, config.demoToken),
+  });
 }

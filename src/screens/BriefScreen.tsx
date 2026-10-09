@@ -10,7 +10,7 @@ import { buildEvidenceView, type EvidenceView } from '../engine/evidence';
 import type { FactsContext } from '../engine/facts';
 import { sessionAvailableAt } from '../engine/predicates';
 import { buildStockView, type ChangedStripView } from '../engine/stockView';
-import { WHAT_IF_PREFIX } from '../engine/whatIf';
+import { WHAT_IF_PREFIX, whatIfBrokerCode } from '../engine/whatIf';
 import { formatSessionDate, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 
@@ -50,6 +50,7 @@ export function BriefScreen() {
 
   const factsContext = useMemo<FactsContext | null>(() => {
     if (state.status !== 'ready' || resolution?.snapshot == null) return null;
+    const whatIfCode = whatIfBrokerCode(scenario);
     return {
       ticker,
       sessionDate: resolution.snapshot,
@@ -57,6 +58,7 @@ export function BriefScreen() {
       periodStart: state.data.defaultWindow.start,
       periodEnd: state.data.defaultWindow.end,
       scenario,
+      ...(whatIfCode !== null ? { unknownBrokerCodes: [whatIfCode] as const } : {}),
       locale,
       dataVersion: state.data.versions.data,
       taxonomyVersion: state.data.versions.taxonomy,

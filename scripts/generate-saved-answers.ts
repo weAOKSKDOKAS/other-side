@@ -9,7 +9,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApprovedClaims, type ApprovedClaimsDocument } from '../src/ai/claims';
 import { buildPlannerPrompt } from '../src/ai/plannerPrompt';
-import { loadSavedPlan } from '../src/ai/savedPlans';
+import { loadSavedPlan, serializeSavedPlan, type SavedPlanMeta } from '../src/ai/savedPlans';
+import { THESIS_QUESTION_ID } from '../src/ai/thesisView';
 import { validateModelResponse } from '../src/ai/validate';
 import { createRequestId } from '../src/engine/context';
 import { buildFacts, type FactsContext } from '../src/engine/facts';
@@ -32,11 +33,6 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TICKER = 'SINI';
 const DATES = ['2026-08-24', '2026-09-03', '2026-09-23'] as const;
-const THESIS_QUESTION: Record<string, string> = {
-  'T-INST-LED': 'Q-THESIS-INST',
-  'T-HP-SMART': 'Q-THESIS-HP',
-  'T-PRICE-PROOF': 'Q-THESIS-PRICE',
-};
 
 interface LoadedData {
   rows: NormalizedBrokerRow[];
@@ -218,11 +214,11 @@ async function main(): Promise<void> {
     };
     const approved = buildApprovedClaims(context, buildFacts(context, data));
 
-    for (const thesisId of Object.keys(THESIS_QUESTION)) {
+    for (const thesisId of Object.keys(THESIS_QUESTION_ID)) {
       const label = `${sessionDate} ${thesisId}`;
       try {
         if (apiKey === '') throw new Error('QWEN_API_KEY is missing in .env');
-        const questionId = THESIS_QUESTION[thesisId];
+        const questionId = THESIS_QUESTION_ID[thesisId];
         if (!questionId) throw new Error(`no curated question registered for ${thesisId}`);
         const requestId = createRequestId();
         const prompt = buildPrompt(approved, questionId, requestId);
@@ -237,35 +233,31 @@ async function main(): Promise<void> {
         });
         if (!validated.ok) throw new Error(`validator rejected the plan: ${validated.reason}`);
 
-        const file = {
-          meta: {
-            questionId,
-            thesisId,
-            context: {
-              sessionDate: context.sessionDate,
-              cutoffAt: context.cutoffAt,
-              periodStart: context.periodStart,
-              periodEnd: context.periodEnd,
-              scenario: context.scenario,
-              dataVersion: context.dataVersion,
-              taxonomyVersion: context.taxonomyVersion,
-              claimVersion: context.claimVersion,
-            },
-            model: {
-              id: model,
-              generatedAt: new Date().toISOString(),
-              usage:
-                qwen.inputTokens !== undefined || qwen.outputTokens !== undefined
-                  ? { inputTokens: qwen.inputTokens, outputTokens: qwen.outputTokens }
-                  : undefined,
-            },
+        const meta: SavedPlanMeta = {
+          questionId,
+          thesisId,
+          context: {
+            sessionDate: context.sessionDate,
+            cutoffAt: context.cutoffAt,
+            periodStart: context.periodStart,
+            periodEnd: context.periodEnd,
+            scenario: context.scenario,
+            dataVersion: context.dataVersion,
+            taxonomyVersion: context.taxonomyVersion,
+            claimVersion: context.claimVersion,
           },
-          contextKey: approved.contextKey,
-          response: validated.response,
+          model: {
+            id: model,
+            generatedAt: new Date().toISOString(),
+            usage:
+              qwen.inputTokens !== undefined || qwen.outputTokens !== undefined
+                ? { inputTokens: qwen.inputTokens, outputTokens: qwen.outputTokens }
+                : undefined,
+          },
         };
         const dir = path.join(ROOT, 'public', 'data', TICKER.toLowerCase(), 'ai', sessionDate);
         await mkdir(dir, { recursive: true });
-        await writeFile(path.join(dir, `${thesisId}.json`), `${JSON.stringify(file, null, 2)}\n`, 'utf8');
+        await writeFile(path.join(dir, `${thesisId}.json`), serializeSavedPlan(meta, approved.contextKey, validated.response), 'utf8');
 
         const reload = await loadSavedPlan(TICKER, sessionDate, thesisId, approved, diskFetch);
         if (reload.status !== 'valid') {
@@ -288,7 +280,7 @@ async function main(): Promise<void> {
   }
 
   console.log('');
-  console.log(`Saved plans written: ${written.length} of ${DATES.length * Object.keys(THESIS_QUESTION).length}`);
+  console.log(`Saved plans written: ${written.length} of ${DATES.length * Object.keys(THESIS_QUESTION_ID).length}`);
   if (blockers.length > 0) {
     console.log('Blockers:');
     for (const blocker of blockers) console.log(`- ${blocker}`);

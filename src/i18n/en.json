@@ -276,11 +276,12 @@
     "pilotTitle": "What a pilot would measure",
     "pilotBody": "Whether users understand the Observed / Interpretation / Unknown split; whether evidence drawers get opened; whether the morning brief changes how they read a stock's story; and whether any answer ever cites a fact outside the visible window.",
     "validatorTitle": "Validator test",
-    "validatorBody": "This runs the real response validator against the approved claims for the {date} snapshot. First a plan that references a fact ID that does not exist, then a clean plan.",
+    "validatorBody": "This runs the real response validator against the approved claims for the {date} snapshot. First a plan that references a claim whose fact is only published after the snapshot cutoff, then a clean plan.",
     "validatorButton": "Run validator test",
-    "validatorRejected": "Rejected: fact reference not valid for the selected snapshot",
+    "validatorRejected": "Rejected",
     "validatorAccepted": "Accepted",
     "validatorReason": "Validator reason: {reason}",
+    "validatorWrongPlan": "Future-fact plan used {id}.",
     "validatorCleanClaim": "Clean plan used {id}."
   },
   "import": {
@@ -317,7 +318,7 @@
     },
     "step6": {
       "title": "Open the HP evidence",
-      "body": "The evidence drawer for HP's ranking is open: summary, source rows and method. If you like, also check the CC reversal across 17 to 18 Sep in the thesis buckets."
+      "body": "The evidence drawer for HP in the sellers ranking is open: summary, source rows and method. If you like, also check the CC reversal across 17 to 18 Sep in the thesis buckets."
     },
     "step7": {
       "title": "Move TP to Unclassified",
@@ -329,7 +330,7 @@
     },
     "step9": {
       "title": "Method and the validator",
-      "body": "Run the validator test: the plan with a wrong fact ID is rejected, the clean plan is accepted. The same validator checks every live Qwen answer."
+      "body": "Run the validator test: the plan that cites a claim whose fact is only published after the snapshot cutoff is rejected, the clean plan is accepted. The same validator checks every live Qwen answer."
     }
   },
   "footer": {

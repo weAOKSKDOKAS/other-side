@@ -137,7 +137,7 @@ export function StockScreen() {
     }
     if (coachStep === 5) {
       setSimulate(null);
-      const fact = view?.approved.facts.find((entry) => entry.key === 'C08' && entry.available === true);
+      const fact = view?.approved.facts.find((entry) => entry.key === 'C09' && entry.available === true);
       setEvidenceRequest(fact?.fact_id ? { factId: fact.fact_id, trigger: null } : null);
       return;
     }

@@ -5,6 +5,7 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from './config';
 import { buildExplainHandlerFromEnv } from './app';
+import { hasValidDemoToken } from './explain';
 import { handleNodeRequest } from './nodeHttp';
 
 async function main(): Promise<void> {
@@ -12,7 +13,9 @@ async function main(): Promise<void> {
   const handler = await buildExplainHandlerFromEnv();
 
   const server = http.createServer((req, res) => {
-    handleNodeRequest(req, res, handler);
+    handleNodeRequest(req, res, handler, {
+      isAuthorized: (authorization) => hasValidDemoToken(authorization, config.demoToken),
+    });
   });
 
   server.listen(config.port, () => {

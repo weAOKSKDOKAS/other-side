@@ -276,11 +276,12 @@
     "pilotTitle": "Yang diukur dalam pilot",
     "pilotBody": "Apakah pengguna memahami pembagian Teramati / Interpretasi / Tidak diketahui; apakah laci bukti dibuka; apakah brief pagi mengubah cara mereka membaca cerita suatu saham; dan apakah ada jawaban yang mengutip fakta di luar jendela terlihat.",
     "validatorTitle": "Uji validator",
-    "validatorBody": "Ini menjalankan validator respons sungguhan terhadap klaim tersetujui untuk potongan {date}. Pertama rencana yang merujuk ID fakta yang tidak ada, lalu rencana bersih.",
+    "validatorBody": "Ini menjalankan validator respons sungguhan terhadap klaim tersetujui untuk potongan {date}. Pertama rencana yang merujuk klaim yang faktanya baru terbit setelah titik potong snapshot, lalu rencana bersih.",
     "validatorButton": "Jalankan uji validator",
-    "validatorRejected": "Ditolak: referensi fakta tidak valid untuk potongan terpilih",
+    "validatorRejected": "Ditolak",
     "validatorAccepted": "Diterima",
     "validatorReason": "Alasan validator: {reason}",
+    "validatorWrongPlan": "Rencana fakta-masa-depan memakai {id}.",
     "validatorCleanClaim": "Rencana bersih memakai {id}."
   },
   "import": {
@@ -317,7 +318,7 @@
     },
     "step6": {
       "title": "Buka bukti HP",
-      "body": "Laci bukti untuk peringkat HP terbuka: ringkasan, baris sumber, dan metode. Bila mau, periksa juga pembalikan CC dari 17 ke 18 Sep di kelompok tesis."
+      "body": "Laci bukti untuk HP di peringkat penjual terbuka: ringkasan, baris sumber, dan metode. Bila mau, periksa juga pembalikan CC dari 17 ke 18 Sep di kelompok tesis."
     },
     "step7": {
       "title": "Pindahkan TP ke Tidak terklasifikasi",
@@ -329,7 +330,7 @@
     },
     "step9": {
       "title": "Metode dan validator",
-      "body": "Jalankan uji validator: rencana dengan ID fakta yang salah ditolak, rencana bersih diterima. Validator yang sama memeriksa setiap jawaban langsung Qwen."
+      "body": "Jalankan uji validator: rencana yang mengutip klaim yang faktanya baru terbit setelah titik potong snapshot ditolak, rencana bersih diterima. Validator yang sama memeriksa setiap jawaban langsung Qwen."
     }
   },
   "footer": {
