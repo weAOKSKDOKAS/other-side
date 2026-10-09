@@ -13,7 +13,8 @@
     "brief": "Brief",
     "stock": "Stock",
     "method": "Method",
-    "import": "Import"
+    "import": "Import",
+    "mobileNavAria": "Primary mobile navigation"
   },
   "locale": {
     "label": "Language",
@@ -27,8 +28,14 @@
     "error": "Something went wrong. Please try again."
   },
   "brief": {
-    "title": "Brief",
-    "emptyHint": "Broker-flow cards will appear here once a session is selected."
+    "title": "Your morning brief",
+    "dateLabel": "Brief morning",
+    "marketClosed": "Market closed today (holiday).",
+    "gapNote": "Session {gap} was not captured; this brief uses the previous available session, {snapshot}.",
+    "open": "Open",
+    "noSnapshot": "No captured session is available before this morning yet.",
+    "slotLabel": "Watchlist slot {number}",
+    "slotAwaiting": "Awaiting verified data"
   },
   "stock": {
     "title": "Stock view",
@@ -255,12 +262,75 @@
     "replayTitle": "Replay assumption",
     "replayBody": "Broker data for session D is treated as available at D+1 00:00 WIB. Events use verified publication dates, not effective dates; an event without a verified publication date is unavailable in strict replay. No future points, event text or whole-window claims appear in an earlier view.",
     "priceTitle": "Net-flow implied price references",
-    "priceBody": "A day's reference is the sum of net-buy value in IDR divided by 100 × the sum of net-buy lots, over that day's visible net-buy rows. Group references apply the same ratio to the group's net-buy rows; XL's selling reference uses its net-sell rows. These are net-flow implied price references — not official closes, VWAP, cost basis or executable quotes."
+    "priceBody": "A day's reference is the sum of net-buy value in IDR divided by 100 × the sum of net-buy lots, over that day's visible net-buy rows. Group references apply the same ratio to the group's net-buy rows; XL's selling reference uses its net-sell rows. These are net-flow implied price references — not official closes, VWAP, cost basis or executable quotes.",
+    "limitsTitle": "Visible top nine and rounding limits",
+    "limitsBody": "Only the visible top nine brokers per side per date are known; anything beyond those ranks is invisible, not zero. Net lots and values are integers checked with Number.isSafeInteger; ratios keep their numerator and denominator, and rounding happens only for display.",
+    "groupsTitle": "Broker groups and evidence strength",
+    "groupsBody": "Brokers are labelled app-facing, institution-facing or other / mixed from reviewed public profiles; profiles do not establish customer identity. Every claim carries an evidence strength (Strong, Moderate, Weak, Not enough data) with a one-line reason for that specific statement.",
+    "codeTitle": "What code does, what Qwen does",
+    "codeBody": "App code computes every number, date, group net and the list of approved claims directly from the rows. Qwen only picks approved claim IDs, orders them and chooses an allowed wording variant; it cannot introduce numbers, sources or new claims, and an answer that references anything outside the approved list is rejected before it renders.",
+    "costTitle": "Cost scenario",
+    "costBody": "A US$270/month engine covering 1,000 stocks works out to about US$0.11 per active client. Illustrative scenario, data fees and production operations excluded.",
+    "risksTitle": "Risks and controls",
+    "risksBody": "Only a visible top-nine sample: gaps are named as unknown, never filled with zeros.\nBroker group labels are judgement: every label carries evidence strength and a one-line reason, and profiles never establish customer identity.\nReplay timing could leak future data: strict cutoff checks reject stale or out-of-context answers before they render.\nA model could invent numbers: Qwen returns only approved claim IDs and the app supplies all wording and numbers.",
+    "pilotTitle": "What a pilot would measure",
+    "pilotBody": "Whether users understand the Observed / Interpretation / Unknown split; whether evidence drawers get opened; whether the morning brief changes how they read a stock's story; and whether any answer ever cites a fact outside the visible window.",
+    "validatorTitle": "Validator test",
+    "validatorBody": "This runs the real response validator against the approved claims for the {date} snapshot. First a plan that references a fact ID that does not exist, then a clean plan.",
+    "validatorButton": "Run validator test",
+    "validatorRejected": "Rejected: fact reference not valid for the selected snapshot",
+    "validatorAccepted": "Accepted",
+    "validatorReason": "Validator reason: {reason}",
+    "validatorCleanClaim": "Clean plan used {id}."
   },
   "import": {
     "title": "Import",
     "note": "Data import requires the demo token, typed by the evaluator. The token is kept in memory only and sent solely in the Authorization header.",
     "pending": "Import is not wired in this build."
+  },
+  "demo": {
+    "title": "Demo tour",
+    "stepCounter": "Step {current} of {total}",
+    "back": "Back",
+    "next": "Next",
+    "done": "Finish",
+    "hide": "Hide",
+    "step1": {
+      "title": "Morning brief, 25 Aug",
+      "body": "The 25 Aug morning runs on the 24 Aug snapshot, available 25 Aug 00:00 WIB, compared with 21 Aug. The banner shows the market is closed today (holiday)."
+    },
+    "step2": {
+      "title": "SINI replay on 24 Aug",
+      "body": "Story, Health and Flow show only sessions up to 24 Aug. No September fact exists anywhere in this view."
+    },
+    "step3": {
+      "title": "Simulate a sell",
+      "body": "The sell sheet checks the five-session streak: it passes, and the sheet flags the weakest link on 20 Aug together with the holiday note for the next day."
+    },
+    "step4": {
+      "title": "Advance to 23 Sep",
+      "body": "Move the scrubber to the last captured session of the window, 23 Sep. Everything published up to that date is now in view."
+    },
+    "step5": {
+      "title": "Challenge a thesis",
+      "body": "The HP question is prefilled. Ask live with an endpoint and token to get a Live Qwen answer; without one the badge shows the saved Qwen replay or the rule-based preview, whichever applies."
+    },
+    "step6": {
+      "title": "Open the HP evidence",
+      "body": "The evidence drawer for HP's ranking is open: summary, source rows and method. If you like, also check the CC reversal across 17 to 18 Sep in the thesis buckets."
+    },
+    "step7": {
+      "title": "Move TP to Unclassified",
+      "body": "With TP treated as unclassified, institution-facing totals drop and the Unclassified group absorbs the lots. Claim wording updates, raw rows do not change, and the what-if panel lists what survived."
+    },
+    "step8": {
+      "title": "Simulate a buy",
+      "body": "The buy sheet compares today's net-flow implied price reference with the institution-facing reference for the window. Both are references, never executable prices."
+    },
+    "step9": {
+      "title": "Method and the validator",
+      "body": "Run the validator test: the plan with a wrong fact ID is rejected, the clean plan is accepted. The same validator checks every live Qwen answer."
+    }
   },
   "footer": {
     "line": "Historical replay prototype · not an operating brokerage"

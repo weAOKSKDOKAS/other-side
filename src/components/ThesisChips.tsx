@@ -42,6 +42,8 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
   const { t, locale } = useTranslation();
   const demoToken = useContextStore((state) => state.demoToken);
   const liveEndpoint = useContextStore((state) => state.liveEndpoint);
+  const demoMode = useContextStore((state) => state.demoMode);
+  const coachStep = useContextStore((state) => state.coachStep);
   const setDemoToken = useContextStore((state) => state.setDemoToken);
   const setLiveEndpoint = useContextStore((state) => state.setLiveEndpoint);
   const [selected, setSelected] = useState<string | null>(null);
@@ -61,6 +63,18 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
     setLive({ status: 'idle' });
     liveCall.current += 1;
   }, [sessionDate, scenario]);
+
+  useEffect(() => {
+    if (!demoMode) return;
+    if (coachStep === 4 || coachStep === 5) {
+      setSelected('T-HP-SMART');
+      const curated = approved.questions['Q-THESIS-HP'];
+      setQuestion(curated ? curated.text[locale] : '');
+    } else {
+      setSelected(null);
+      setQuestion('');
+    }
+  }, [demoMode, coachStep, approved, locale]);
 
   useEffect(() => {
     if (selected === null) return;

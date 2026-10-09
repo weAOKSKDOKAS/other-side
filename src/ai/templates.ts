@@ -129,13 +129,9 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
     short: [text('Window average net-flow implied price reference.', 'Rata-rata jendela referensi harga tersirat arus bersih.')],
     explained: [
       text(
-        'The average net-flow implied price reference between ',
-        'Rata-rata referensi harga tersirat arus bersih antara ',
+        'The window average net-flow implied price reference is about ',
+        'Rata-rata jendela referensi harga tersirat arus bersih adalah sekitar ',
       ),
-      slot({ kind: 'fact_date', fact: 'C10', which: 'start' }),
-      text(' and ', ' dan '),
-      slot({ kind: 'fact_date', fact: 'C10', which: 'end' }),
-      text(' is about ', ' adalah sekitar '),
       slot({ kind: 'price', fact: 'C10', which: 'display' }),
       text('.', '.'),
     ],

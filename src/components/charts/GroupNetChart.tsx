@@ -21,6 +21,7 @@ interface GroupNetChartProps {
 
 export function GroupNetChart({ points, locale }: GroupNetChartProps) {
   const { t } = useTranslation();
+  const intl = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 });
   const data = points.map((point) => ({
     date: point.date,
     label: formatSessionDate(point.date, locale),
@@ -61,7 +62,7 @@ export function GroupNetChart({ points, locale }: GroupNetChartProps) {
             labelStyle={{ color: '#E6EAF2', fontSize: 12 }}
             itemStyle={{ fontSize: 12 }}
             formatter={(value: unknown, name: string) => [
-              typeof value === 'number' ? value.toLocaleString('en-US') : '—',
+              typeof value === 'number' ? intl.format(value) : '—',
               legendLabel(name),
             ]}
           />

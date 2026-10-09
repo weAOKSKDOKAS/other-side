@@ -10,6 +10,7 @@ interface WhatIfPanelProps {
 export function WhatIfPanel({ view, onReset }: WhatIfPanelProps) {
   const { t, locale } = useTranslation();
   const [showSurvived, setShowSurvived] = useState(false);
+  const activeLocale = locale === 'id' ? 'id' : 'en';
 
   const formatInt = (value: number) =>
     new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(value);
@@ -85,21 +86,21 @@ export function WhatIfPanel({ view, onReset }: WhatIfPanelProps) {
                 <>
                   <p className="mt-1 leading-relaxed text-ink">
                     <span className="text-muted">{t('whatIf.before')}: </span>
-                    {change.before ? change.before[locale] : null}
+                    {change.before ? change.before[activeLocale] : null}
                   </p>
                   <p className="mt-1 leading-relaxed text-ink">
                     <span className="text-muted">{t('whatIf.after')}: </span>
-                    {change.after ? change.after[locale] : null}
+                    {change.after ? change.after[activeLocale] : null}
                   </p>
                 </>
               ) : (
                 <p className="mt-1 leading-relaxed text-ink">
                   {change.change === 'now_available'
                     ? change.after
-                      ? change.after[locale]
+                      ? change.after[activeLocale]
                       : null
                     : change.before
-                      ? change.before[locale]
+                      ? change.before[activeLocale]
                       : null}
                 </p>
               )}
@@ -131,7 +132,7 @@ export function WhatIfPanel({ view, onReset }: WhatIfPanelProps) {
             <ul className="mt-2 space-y-1.5 text-sm">
               {view.survived.map((sentence, index) => (
                 <li key={index} className="leading-relaxed text-ink">
-                  {sentence[locale]}
+                  {sentence[activeLocale]}
                 </li>
               ))}
             </ul>
@@ -154,6 +155,7 @@ export function WhatIfPanel({ view, onReset }: WhatIfPanelProps) {
 
 function ReasonText({ reason }: { reason: WhatIfClaimReason }) {
   const { t, locale } = useTranslation();
+  const activeLocale = locale === 'id' ? 'id' : 'en';
 
   const formatInt = (value: number) =>
     new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(value);
@@ -163,7 +165,7 @@ function ReasonText({ reason }: { reason: WhatIfClaimReason }) {
     return `${sign}${formatInt(Math.abs(value))}`;
   };
 
-  if (reason.kind === 'text') return <>{reason.text[locale]}</>;
+  if (reason.kind === 'text') return <>{reason.text[activeLocale]}</>;
   if (reason.kind === 'streak_break') {
     return (
       <>

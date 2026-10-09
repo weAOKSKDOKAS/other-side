@@ -13,7 +13,8 @@
     "brief": "Brief",
     "stock": "Saham",
     "method": "Metode",
-    "import": "Impor"
+    "import": "Impor",
+    "mobileNavAria": "Navigasi utama seluler"
   },
   "locale": {
     "label": "Bahasa",
@@ -27,8 +28,14 @@
     "error": "Terjadi kesalahan. Silakan coba lagi."
   },
   "brief": {
-    "title": "Brief",
-    "emptyHint": "Kartu arus broker akan tampil di sini setelah sesi dipilih."
+    "title": "Brief pagi Anda",
+    "dateLabel": "Pagi brief",
+    "marketClosed": "Pasar libur hari ini (hari libur).",
+    "gapNote": "Sesi {gap} tidak terekam; brief ini memakai sesi tersedia sebelumnya, {snapshot}.",
+    "open": "Buka",
+    "noSnapshot": "Belum ada sesi terekam sebelum pagi ini.",
+    "slotLabel": "Slot watchlist {number}",
+    "slotAwaiting": "Menunggu data terverifikasi"
   },
   "stock": {
     "title": "Tampilan saham",
@@ -255,12 +262,75 @@
     "replayTitle": "Asumsi replay",
     "replayBody": "Data broker untuk sesi D dianggap tersedia pada D+1 pukul 00:00 WIB. Peristiwa memakai tanggal publikasi terverifikasi, bukan tanggal efektif; peristiwa tanpa tanggal publikasi terverifikasi tidak tersedia dalam replay ketat. Tidak ada titik data, teks peristiwa, atau klaim keseluruhan jendela di masa depan yang tampil pada tampilan lebih awal.",
     "priceTitle": "Referensi harga tersirat arus bersih",
-    "priceBody": "Referensi satu hari adalah jumlah nilai beli bersih dalam IDR dibagi 100 × jumlah lot beli bersih, pada baris beli bersih terlihat hari itu. Referensi kelompok memakai rasio yang sama pada baris beli bersih kelompok; referensi penjualan XL memakai baris jual bersihnya. Ini adalah referensi harga tersirat arus bersih — bukan penutup resmi, VWAP, dasar biaya, atau kutipan yang dapat dieksekusi."
+    "priceBody": "Referensi satu hari adalah jumlah nilai beli bersih dalam IDR dibagi 100 × jumlah lot beli bersih, pada baris beli bersih terlihat hari itu. Referensi kelompok memakai rasio yang sama pada baris beli bersih kelompok; referensi penjualan XL memakai baris jual bersihnya. Ini adalah referensi harga tersirat arus bersih — bukan penutup resmi, VWAP, dasar biaya, atau kutipan yang dapat dieksekusi.",
+    "limitsTitle": "Sembilan teratas terlihat dan batas pembulatan",
+    "limitsBody": "Hanya sembilan broker teratas terlihat per sisi per tanggal yang diketahui; apa pun di luar peringkat itu tidak terlihat, bukan nol. Lot dan nilai bersih adalah bilangan bulat yang diperiksa dengan Number.isSafeInteger; rasio menyimpan pembilang dan penyebutnya, dan pembulatan hanya terjadi untuk tampilan.",
+    "groupsTitle": "Kelompok broker dan kekuatan bukti",
+    "groupsBody": "Broker diberi label berorientasi aplikasi, berorientasi institusi, atau lain / campuran dari profil publik yang ditinjau; profil tidak menetapkan identitas nasabah. Setiap klaim membawa kekuatan bukti (Kuat, Sedang, Lemah, Data tidak cukup) dengan alasan satu baris untuk pernyataan tersebut.",
+    "codeTitle": "Peran kode dan peran Qwen",
+    "codeBody": "Kode aplikasi menghitung setiap angka, tanggal, arus per kelompok, dan daftar klaim tersetujui langsung dari baris data. Qwen hanya memilih ID klaim tersetujui, mengurutkannya, dan memilih varian redaksi yang diizinkan; ia tidak dapat memperkenalkan angka, sumber, atau klaim baru, dan jawaban yang merujuk apa pun di luar daftar tersetujui ditolak sebelum tampil.",
+    "costTitle": "Skenario biaya",
+    "costBody": "Mesin US$270 per bulan untuk 1.000 saham setara sekitar US$0,11 per nasabah aktif. Skenario ilustratif, biaya data dan operasi produksi tidak termasuk.",
+    "risksTitle": "Risiko dan kontrolnya",
+    "risksBody": "Hanya sampel sembilan teratas yang terlihat: kesenjangan disebut tidak diketahui, tidak pernah diisi nol.\nLabel kelompok broker adalah penilaian: setiap label membawa kekuatan bukti dan alasan satu baris, dan profil tidak pernah menetapkan identitas nasabah.\nWaktu replay bisa membocorkan data masa depan: pemeriksaan titik potong ketat menolak jawaban basi atau di luar konteks sebelum tampil.\nModel bisa mengarang angka: Qwen hanya mengembalikan ID klaim tersetujui dan aplikasi yang menyediakan seluruh redaksi dan angka.",
+    "pilotTitle": "Yang diukur dalam pilot",
+    "pilotBody": "Apakah pengguna memahami pembagian Teramati / Interpretasi / Tidak diketahui; apakah laci bukti dibuka; apakah brief pagi mengubah cara mereka membaca cerita suatu saham; dan apakah ada jawaban yang mengutip fakta di luar jendela terlihat.",
+    "validatorTitle": "Uji validator",
+    "validatorBody": "Ini menjalankan validator respons sungguhan terhadap klaim tersetujui untuk potongan {date}. Pertama rencana yang merujuk ID fakta yang tidak ada, lalu rencana bersih.",
+    "validatorButton": "Jalankan uji validator",
+    "validatorRejected": "Ditolak: referensi fakta tidak valid untuk potongan terpilih",
+    "validatorAccepted": "Diterima",
+    "validatorReason": "Alasan validator: {reason}",
+    "validatorCleanClaim": "Rencana bersih memakai {id}."
   },
   "import": {
     "title": "Impor",
     "note": "Impor data memerlukan token demo yang diketik evaluator. Token hanya disimpan di memori dan hanya dikirim pada header Authorization.",
     "pending": "Impor belum tersambung pada build ini."
+  },
+  "demo": {
+    "title": "Tur demo",
+    "stepCounter": "Langkah {current} dari {total}",
+    "back": "Kembali",
+    "next": "Lanjut",
+    "done": "Selesai",
+    "hide": "Sembunyikan",
+    "step1": {
+      "title": "Brief pagi, 25 Agu",
+      "body": "Pagi 25 Agu berjalan pada potongan 24 Agu, tersedia 25 Agu pukul 00:00 WIB, dibandingkan dengan 21 Agu. Spanduk menunjukkan pasar tutup hari ini (libur)."
+    },
+    "step2": {
+      "title": "Replay SINI, 24 Agu",
+      "body": "Cerita, Kesehatan, dan Arus hanya menampilkan sesi hingga 24 Agu. Tidak ada fakta September apa pun pada tampilan ini."
+    },
+    "step3": {
+      "title": "Simulasi jual",
+      "body": "Lembar simulasi memeriksa rentetan lima sesi: lulus, dan menandai mata rantai terlemah pada 20 Agu beserta catatan libur untuk hari berikutnya."
+    },
+    "step4": {
+      "title": "Maju ke 23 Sep",
+      "body": "Geser scrubber ke sesi terekam terakhir pada jendela, 23 Sep. Semua yang terbit hingga tanggal itu kini tampak."
+    },
+    "step5": {
+      "title": "Uji sebuah tesis",
+      "body": "Pertanyaan HP sudah terisi. Tanya langsung dengan endpoint dan token untuk jawaban Live Qwen; tanpa keduanya lencana menampilkan jawaban tersimpan Qwen atau pratinjau berbasis aturan, mana yang sesuai."
+    },
+    "step6": {
+      "title": "Buka bukti HP",
+      "body": "Laci bukti untuk peringkat HP terbuka: ringkasan, baris sumber, dan metode. Bila mau, periksa juga pembalikan CC dari 17 ke 18 Sep di kelompok tesis."
+    },
+    "step7": {
+      "title": "Pindahkan TP ke Tidak terklasifikasi",
+      "body": "Dengan TP diperlakukan sebagai tidak terklasifikasi, total berorientasi institusi turun dan grup itu menyerap lotnya. Redaksi klaim berubah, baris mentah tidak ikut berubah, dan panel skenario mencantumkan yang tetap berlaku."
+    },
+    "step8": {
+      "title": "Simulasi beli",
+      "body": "Lembar beli membandingkan referensi harga tersirat arus bersih hari ini dengan referensi berorientasi institusi selama jendela. Keduanya referensi, bukan harga yang dapat dieksekusi."
+    },
+    "step9": {
+      "title": "Metode dan validator",
+      "body": "Jalankan uji validator: rencana dengan ID fakta yang salah ditolak, rencana bersih diterima. Validator yang sama memeriksa setiap jawaban langsung Qwen."
+    }
   },
   "footer": {
     "line": "Prototipe replay historis · bukan perusahaan pialang beroperasi"

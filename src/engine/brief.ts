@@ -1,0 +1,54 @@
+import type { SessionSummary } from '../data/schemas';
+
+export interface BriefResolution {
+  briefDate: string;
+  marketClosedToday: boolean;
+  snapshot: string | null;
+  comparison: string | null;
+  gaps: string[];
+}
+
+export function briefMorningDates(sessions: readonly SessionSummary[]): string[] {
+  return sessions
+    .filter((session) => session.status !== 'weekend')
+    .map((session) => session.date)
+    .sort();
+}
+
+export function resolveBrief(
+  sessions: readonly SessionSummary[],
+  briefDate: string,
+): BriefResolution {
+  const capturedBefore = (date: string): string | null => {
+    const candidates = sessions
+      .filter((session) => session.status === 'captured' && session.date < date)
+      .map((session) => session.date)
+      .sort();
+    return candidates[candidates.length - 1] ?? null;
+  };
+
+  const snapshot = capturedBefore(briefDate);
+  const comparison = snapshot !== null ? capturedBefore(snapshot) : null;
+  const gaps =
+    snapshot !== null
+      ? sessions
+          .filter(
+            (session) =>
+              (session.status === 'missing' || session.status === 'excluded') &&
+              session.date > snapshot &&
+              session.date < briefDate,
+          )
+          .map((session) => session.date)
+          .sort()
+      : [];
+
+  return {
+    briefDate,
+    marketClosedToday: sessions.some(
+      (session) => session.date === briefDate && session.status === 'holiday',
+    ),
+    snapshot,
+    comparison,
+    gaps,
+  };
+}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { EvidenceButton } from '../components/EvidenceButton';
 import { EvidenceDrawer } from '../components/EvidenceDrawer';
@@ -7,8 +7,8 @@ import { SessionScrubber } from '../components/SessionScrubber';
 import { ThesisChips } from '../components/ThesisChips';
 import { TradeContextSheet } from '../components/TradeContextSheet';
 import { WhatIfPanel } from '../components/WhatIfPanel';
-import { GroupNetChart } from '../components/charts/GroupNetChart';
-import { ProxyChart } from '../components/charts/ProxyChart';
+import { GroupNetChart as GroupNetChartSync } from '../components/charts/GroupNetChart';
+import { ProxyChart as ProxyChartSync } from '../components/charts/ProxyChart';
 import { StateBlock } from '../components/StateBlock';
 import { usePublicData } from '../data/publicData';
 import { buildEvidenceView, type EvidenceView } from '../engine/evidence';
@@ -27,6 +27,16 @@ import { WHAT_IF_PREFIX, buildWhatIfView, whatIfBrokerCode, type WhatIfView } fr
 import { formatSessionDate, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 
+// Recharts is the heavy part of the screen: lazy-load it in the browser so the
+// initial chunk stays small, but keep a sync import for SSR/tests where a
+// thrown lazy promise cannot be awaited (renderToStaticMarkup).
+const ProxyChart = import.meta.env.SSR
+  ? ProxyChartSync
+  : lazy(() => import('../components/charts/ProxyChart').then((m) => ({ default: m.ProxyChart })));
+const GroupNetChart = import.meta.env.SSR
+  ? GroupNetChartSync
+  : lazy(() => import('../components/charts/GroupNetChart').then((m) => ({ default: m.GroupNetChart })));
+
 type PanelKey = 'story' | 'health' | 'flow';
 type FlowGroupKey = StockView['flow']['groups'][number]['group'];
 
@@ -40,6 +50,8 @@ export function StockScreen() {
   const periodEnd = useContextStore((state) => state.periodEnd);
   const scenario = useContextStore((state) => state.scenario);
   const setScenario = useContextStore((state) => state.setScenario);
+  const demoMode = useContextStore((state) => state.demoMode);
+  const coachStep = useContextStore((state) => state.coachStep);
   const selectSession = useContextStore((state) => state.selectSession);
   const setPeriod = useContextStore((state) => state.setPeriod);
 
@@ -115,6 +127,23 @@ export function StockScreen() {
     setEvidenceRequest(null);
     setSimulate(null);
   }, [selectedSessionDate, scenario]);
+
+  useEffect(() => {
+    if (!demoMode) return;
+    if (coachStep === 2 || coachStep === 7) {
+      setSimulate({ kind: coachStep === 2 ? 'sell' : 'buy', trigger: null });
+      setEvidenceRequest(null);
+      return;
+    }
+    if (coachStep === 5) {
+      setSimulate(null);
+      const fact = view?.approved.facts.find((entry) => entry.key === 'C08' && entry.available === true);
+      setEvidenceRequest(fact?.fact_id ? { factId: fact.fact_id, trigger: null } : null);
+      return;
+    }
+    setSimulate(null);
+    setEvidenceRequest(null);
+  }, [demoMode, coachStep, view]);
 
   const whatIfView: WhatIfView | null = useMemo(() => {
     if (whatIfCode === null || factsContext === null || state.status !== 'ready') return null;
@@ -204,14 +233,18 @@ export function StockScreen() {
         <div className="space-y-4">
           <Panel title={t('stock.proxyChartTitle')}>
             {view.proxyPoints.length > 0 ? (
-              <ProxyChart points={view.proxyPoints} selectedSessionDate={view.selectedSessionDate} locale={locale} />
+              <Suspense fallback={<div className="h-48 w-full" aria-hidden="true" />}>
+                <ProxyChart points={view.proxyPoints} selectedSessionDate={view.selectedSessionDate} locale={locale} />
+              </Suspense>
             ) : (
               <StateBlock title={t('states.empty')} />
             )}
           </Panel>
           <Panel title={t('stock.groupNetChartTitle')}>
             {view.cumulativePoints.length > 0 ? (
-              <GroupNetChart points={view.cumulativePoints} locale={locale} />
+              <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
+                <GroupNetChart points={view.cumulativePoints} locale={locale} />
+              </Suspense>
             ) : (
               <StateBlock title={t('states.empty')} />
             )}
@@ -504,7 +537,10 @@ function SimulationActions({ onOpen }: { onOpen: (kind: 'sell' | 'buy', trigger:
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <article aria-label={title} className="rounded-xl bg-surface p-4">
+    <article
+      aria-label={title}
+      className="rounded-xl bg-surface p-4 [contain-intrinsic-size:auto_320px] [content-visibility:auto]"
+    >
       <h2 className="text-sm font-semibold">{title}</h2>
       <div className="mt-3">{children}</div>
     </article>

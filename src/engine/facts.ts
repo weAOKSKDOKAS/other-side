@@ -279,8 +279,17 @@ function bilingual(format: (locale: 'en' | 'id') => string): BilingualText {
 function compactLots(value: number, locale: 'en' | 'id'): string {
   const sign = value < 0 ? '-' : '';
   const abs = Math.abs(value);
-  const body = abs >= 1000 ? `${Math.round(abs / 1000)}k` : new Intl.NumberFormat(locale).format(abs);
+  const body = abs >= 1000 ? `${Math.round(abs / 1000)}${locale === 'id' ? ' rb' : 'k'}` : new Intl.NumberFormat(locale).format(abs);
   return `${sign}${body}`;
+}
+
+function aboutLots(value: number, locale: 'en' | 'id'): string {
+  return locale === 'id' ? `sekitar ${compactLots(value, locale)} lot` : `about ${compactLots(value, locale)} lots`;
+}
+
+function lotsRangeCompact(from: number, to: number, locale: 'en' | 'id'): string {
+  const joiner = locale === 'id' ? ' menjadi ' : ' to ';
+  return `${compactLots(from, locale)}${joiner}${compactLots(to, locale)}`;
 }
 
 function grouped(value: number, locale: 'en' | 'id'): string {
@@ -548,7 +557,7 @@ function buildGroupNet(
     source_sessions: [...new Set(focusRows.map((row) => row.date))],
     unit: 'lots',
     value: { kind: 'group-nets', nets },
-    approximate: bilingual((locale) => `about ${compactLots(value, locale)} lots`),
+    approximate: bilingual((locale) => aboutLots(value, locale)),
     coverage_note: {
       en:
         focus === 'residual'
@@ -617,7 +626,7 @@ function buildC07(
     source_sessions: [...new Set(windowRows.map((row) => row.date))],
     unit: 'lots',
     value: { kind: 'group-nets', nets },
-    approximate: bilingual((locale) => `about ${compactLots(nets.residual, locale)} lots`),
+    approximate: bilingual((locale) => aboutLots(nets.residual, locale)),
     coverage_note: {
       en: 'Residual is the signed total of the visible sample; the sample is not the whole market.',
       id: 'Residu adalah total bertanda dari sampel terlihat; sampel bukan seluruh pasar.',
@@ -1109,7 +1118,7 @@ function buildReversal(
     unit: 'lots',
     value: { kind: 'reversal', reversal },
     approximate: bilingual(
-      (locale) => `${brokerCode} ${compactLots(reversal.fromNetLots, locale)} to ${compactLots(reversal.toNetLots, locale)}`,
+      (locale) => `${brokerCode} ${lotsRangeCompact(reversal.fromNetLots, reversal.toNetLots, locale)}`,
     ),
     coverage_note: {
       en: `${brokerCode} observed net lots on the most recent pair of consecutive market sessions with opposite visible signs; a missing or excluded session breaks adjacency.`,
@@ -1182,7 +1191,7 @@ function buildC18(
     unit: 'lots',
     value: { kind: 'sensitivity', brokerCode: target.brokerCode, baseline, overridden },
     approximate: bilingual(
-      (locale) => `${target.brokerCode}: institution ${compactLots(baseline.institution_facing, locale)} to ${compactLots(overridden.institution_facing, locale)}`,
+      (locale) => `${target.brokerCode}: institution ${lotsRangeCompact(baseline.institution_facing, overridden.institution_facing, locale)}`,
     ),
     coverage_note: {
       en: `What-if: reclassifying ${target.brokerCode} (largest visible institution-facing net) as unknown shifts group nets; labels are team mapping.`,

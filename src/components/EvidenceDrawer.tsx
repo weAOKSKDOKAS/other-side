@@ -88,7 +88,7 @@ export function EvidenceDrawer({
         <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
           <div className="min-w-0">
             <h2 className="text-sm font-semibold">{t('evidence.title')}</h2>
-            <p className="truncate text-xs text-muted">{view.factId}</p>
+            <p className="break-all text-xs text-muted">{view.factId}</p>
           </div>
           <button
             ref={closeRef}

@@ -10,6 +10,8 @@ import { ImportScreen } from './screens/ImportScreen';
 
 export default function App() {
   const applyManifest = useContextStore((state) => state.applyManifest);
+  const setDemoMode = useContextStore((state) => state.setDemoMode);
+  const setCoachStep = useContextStore((state) => state.setCoachStep);
 
   useEffect(() => {
     let cancelled = false;
@@ -20,6 +22,13 @@ export default function App() {
       cancelled = true;
     };
   }, [applyManifest]);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('demo') === '1') {
+      setDemoMode(true);
+      setCoachStep(0);
+    }
+  }, [setDemoMode, setCoachStep]);
 
   return (
     <BrowserRouter>

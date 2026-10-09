@@ -13,6 +13,7 @@ export interface ContextStore extends AnalyticalContext {
   dataThrough: string | null;
   demoToken: string;
   liveEndpoint: string;
+  coachStep: number;
   contextKey: string;
   setLocale: (locale: Locale) => void;
   setTicker: (ticker: string) => void;
@@ -24,6 +25,7 @@ export interface ContextStore extends AnalyticalContext {
   setDemoMode: (demoMode: boolean) => void;
   setDemoToken: (demoToken: string) => void;
   setLiveEndpoint: (liveEndpoint: string) => void;
+  setCoachStep: (coachStep: number) => void;
   applyManifest: (manifest: Manifest | null) => void;
 }
 
@@ -54,6 +56,7 @@ export const useContextStore = create<ContextStore>()((set) => {
     dataThrough: null,
     demoToken: '',
     liveEndpoint: 'http://localhost:8787/api/explain',
+    coachStep: -1,
     contextKey: computeContextKey(initialAnalyticalContext),
 
     setLocale: (locale) => patchContext({ locale }),
@@ -70,6 +73,7 @@ export const useContextStore = create<ContextStore>()((set) => {
     setDemoMode: (demoMode) => set({ demoMode }),
     setDemoToken: (demoToken) => set({ demoToken: demoToken.trim() }),
     setLiveEndpoint: (liveEndpoint) => set({ liveEndpoint: liveEndpoint.trim() }),
+    setCoachStep: (coachStep) => set({ coachStep }),
 
     applyManifest: (manifest) => {
       if (!manifest) return;

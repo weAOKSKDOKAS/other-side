@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useContextStore } from '../store/contextStore';
 import { formatSessionDate, useTranslation } from '../i18n';
+import { DemoCoach } from './DemoCoach';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `text-sm transition-colors ${isActive ? 'font-semibold text-brand' : 'text-muted hover:text-ink'}`;
@@ -14,6 +15,7 @@ export function AppShell() {
   const { t, locale } = useTranslation();
   const setLocale = useContextStore((state) => state.setLocale);
   const ticker = useContextStore((state) => state.ticker);
+  const demoMode = useContextStore((state) => state.demoMode);
   const dataThrough = useContextStore((state) => state.dataThrough);
   const selectedSessionDate = useContextStore((state) => state.selectedSessionDate);
 
@@ -92,7 +94,7 @@ export function AppShell() {
       </footer>
 
       <nav
-        aria-label="Primary mobile"
+        aria-label={t('nav.mobileNavAria')}
         className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-3 border-t border-white/10 bg-surface md:hidden"
       >
         <NavLink to="/" end className={mobileNavLinkClass}>
@@ -108,6 +110,8 @@ export function AppShell() {
           {t('nav.method')}
         </NavLink>
       </nav>
+
+      {demoMode ? <DemoCoach /> : null}
     </div>
   );
 }

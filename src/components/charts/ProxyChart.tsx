@@ -12,6 +12,7 @@ interface ProxyChartProps {
 
 export function ProxyChart({ points, selectedSessionDate, locale }: ProxyChartProps) {
   const { t } = useTranslation();
+  const intl = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 });
   const data = points.map((point) => ({
     date: point.date,
     label: formatSessionDate(point.date, locale),
@@ -47,7 +48,7 @@ export function ProxyChart({ points, selectedSessionDate, locale }: ProxyChartPr
             contentStyle={{ background: '#121A2B', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }}
             labelStyle={{ color: '#E6EAF2', fontSize: 12 }}
             itemStyle={{ color: '#E6EAF2', fontSize: 12 }}
-            formatter={(value: unknown) => (typeof value === 'number' ? `Rp${value.toLocaleString('en-US')}` : '—')}
+            formatter={(value: unknown) => (typeof value === 'number' ? `Rp${intl.format(value)}` : '—')}
           />
           <Line type="linear" dataKey="proxy" stroke="#E6EAF2" strokeWidth={2} dot={false} />
           {selected && selected.proxy !== null ? (
