@@ -94,29 +94,29 @@ export function TradeContextSheet({ kind, view, trigger, onClose, onOpenEvidence
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" role="presentation">
-      <div className="absolute inset-0 bg-black/60" aria-hidden="true" onClick={onClose} />
+      <div className="absolute inset-0 animate-fade-in bg-navy/45" aria-hidden="true" onClick={onClose} />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={t('trade.title')}
-        className="relative flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-white/10 bg-surface md:max-w-lg md:rounded-2xl md:border"
+        className="relative flex max-h-[85vh] w-full animate-sheet-in flex-col overflow-hidden rounded-t-2xl border-t border-line bg-surface shadow-lift md:max-w-lg md:rounded-2xl md:border"
       >
-        <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-          <h2 className="text-sm font-semibold">{t('trade.title')}</h2>
+        <header className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
+          <h2 className="text-base font-semibold tracking-tight">{t('trade.title')}</h2>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label={t('trade.close')}
-            className="rounded-lg px-3 py-1.5 text-sm font-semibold text-muted transition-colors hover:bg-white/5 hover:text-ink"
+            className="btn btn-quiet px-2.5"
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </button>
         </header>
 
         <div className="flex-1 overflow-y-auto px-4 pb-6 pt-3">
-          <p className="rounded-lg border border-brand/40 bg-brand/10 px-3 py-2 text-xs font-semibold leading-snug text-brand">
+          <p className="rounded-lg border border-brand/40 bg-brand/10 px-3 py-2 text-xs font-semibold leading-snug text-brandDeep">
             {t('trade.banner')}
           </p>
           <p className="mt-3 text-xs leading-relaxed text-muted">
@@ -200,8 +200,8 @@ export function TradeContextSheet({ kind, view, trigger, onClose, onOpenEvidence
             </section>
           )}
 
-          <section className="mt-4 rounded-lg bg-navy/60 p-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{t('trade.limitsTitle')}</h3>
+          <section className="card-inset mt-4 p-3">
+            <h3 className="eyebrow">{t('trade.limitsTitle')}</h3>
             <ul className="mt-2 space-y-1 text-xs leading-relaxed text-muted">
               <li>{kind === 'sell' ? t('trade.limitSell') : t('trade.limitBuy')}</li>
               <li>{t('trade.identityUnknown')}</li>

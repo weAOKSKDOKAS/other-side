@@ -1,114 +1,209 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useContextStore } from '../store/contextStore';
 import { formatSessionDate, useTranslation } from '../i18n';
 import { DemoCoach } from './DemoCoach';
 
-const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `text-sm transition-colors ${isActive ? 'font-semibold text-brand' : 'text-muted hover:text-ink'}`;
+const railLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `relative flex items-center rounded-lg px-3 py-2 text-sm transition-colors ${
+    isActive ? 'bg-white/10 font-semibold text-white' : 'text-white/65 hover:bg-white/5 hover:text-white'
+  }`;
 
 const mobileNavLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `flex h-full flex-col items-center justify-center gap-1 text-xs transition-colors ${
-    isActive ? 'font-semibold text-brand' : 'text-muted'
+  `relative flex h-full flex-col items-center justify-center gap-1 text-xs transition-colors ${
+    isActive ? 'font-semibold text-brandDeep' : 'text-muted hover:text-ink'
   }`;
 
 export function AppShell() {
   const { t, locale } = useTranslation();
+  const location = useLocation();
   const setLocale = useContextStore((state) => state.setLocale);
   const ticker = useContextStore((state) => state.ticker);
   const demoMode = useContextStore((state) => state.demoMode);
   const dataThrough = useContextStore((state) => state.dataThrough);
   const selectedSessionDate = useContextStore((state) => state.selectedSessionDate);
+  const viewSnapshot = useContextStore((state) => state.viewSnapshot);
+
+  // On the brief the snapshot on screen is the one the selected morning resolves
+  // to, which can differ from the last session visited on the stock screen.
+  const onBrief = location.pathname === '/';
+  const briefSnapshot = onBrief && viewSnapshot?.route === '/' ? viewSnapshot.date : undefined;
+  const pinnedDate = briefSnapshot !== undefined ? briefSnapshot : selectedSessionDate;
+
+  const routes = [
+    { to: '/', end: true, label: t('nav.brief'), icon: '◫' },
+    { to: `/stock/${ticker}`, end: false, label: t('nav.stock'), icon: '▦' },
+    { to: '/method', end: false, label: t('nav.method'), icon: '≣' },
+    { to: '/import', end: false, label: t('nav.import'), icon: '⇪' },
+  ];
+
+  const replayBadge = (
+    <>
+      {pinnedDate ? (
+        <>
+          <span className="hidden min-[480px]:inline">
+            {t('badge.historical')}
+            {' · '}
+            {t('badge.dataThrough', { date: formatSessionDate(pinnedDate, locale) })}
+          </span>
+          <span className="min-[480px]:hidden">{t('badge.replayShort', { date: formatSessionDate(pinnedDate, locale) })}</span>
+        </>
+      ) : (
+        <span className="hidden min-[480px]:inline">
+          {t('badge.historical')}
+          {' · '}
+          {dataThrough
+            ? t('badge.dataThrough', { date: formatSessionDate(dataThrough, locale) })
+            : t('badge.dataThroughPending')}
+        </span>
+      )}
+    </>
+  );
+
+  const localeSwitch = (tone: 'rail' | 'light') => (
+    <div role="group" aria-label={t('locale.label')} className="flex items-center gap-1">
+      {(['en', 'id'] as const).map((code) => {
+        const active = locale === code;
+        const classes =
+          tone === 'rail'
+            ? `rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
+                active ? 'bg-brand text-navy' : 'text-white/65 hover:bg-white/10 hover:text-white'
+              }`
+            : `rounded-md px-2 py-1 text-xs font-semibold transition-colors ${
+                active ? 'bg-brand/15 text-brandDeep' : 'text-muted hover:bg-canvas hover:text-ink'
+              }`;
+        return (
+          <button key={code} type="button" aria-pressed={active} onClick={() => setLocale(code)} className={classes}>
+            {t(`locale.${code}`)}
+          </button>
+        );
+      })}
+    </div>
+  );
 
   return (
-    <div className="flex min-h-screen flex-col bg-navy text-ink">
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-navy/95 backdrop-blur">
-        <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4">
-          <Link to="/" className="text-base font-semibold tracking-tight">
+    <div className="flex min-h-screen bg-canvas text-ink">
+      <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col gap-6 border-r border-white/10 bg-navy px-4 py-6 lg:flex">
+        <div>
+          <Link to="/" className="block text-lg font-semibold tracking-tight text-white">
             {t('app.wordmark')}
           </Link>
-          <span className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] leading-none text-muted">
-            {t('app.pill')}
-          </span>
-          {selectedSessionDate ? (
-            <>
-              <span className="hidden text-xs text-muted min-[480px]:inline">
-                {t('badge.historical')}
-                {' · '}
-                {t('badge.dataThrough', { date: formatSessionDate(selectedSessionDate, locale) })}
-              </span>
-              <span className="text-xs text-muted min-[480px]:hidden">
-                {t('badge.replayShort', { date: formatSessionDate(selectedSessionDate, locale) })}
-              </span>
-            </>
-          ) : (
-            <span className="hidden text-xs text-muted min-[480px]:inline">
-              {t('badge.historical')}
-              {' · '}
-              {dataThrough
-                ? t('badge.dataThrough', { date: formatSessionDate(dataThrough, locale) })
-                : t('badge.dataThroughPending')}
-            </span>
-          )}
-          <div className="ml-auto flex items-center gap-4">
-            <div role="group" aria-label={t('locale.label')} className="flex items-center gap-1">
-              {(['en', 'id'] as const).map((code) => (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={locale === code}
-                  onClick={() => setLocale(code)}
-                  className={`rounded px-2 py-1 text-xs font-semibold transition-colors ${
-                    locale === code
-                      ? 'bg-brand/15 text-brand'
-                      : 'text-muted hover:bg-white/5 hover:text-ink'
-                  }`}
-                >
-                  {t(`locale.${code}`)}
-                </button>
-              ))}
-            </div>
-            <nav aria-label="Primary" className="hidden items-center gap-5 md:flex">
-              <NavLink to="/" end className={navLinkClass}>
-                {t('nav.brief')}
-              </NavLink>
-              <NavLink to={`/stock/${ticker}`} className={navLinkClass}>
-                {t('nav.stock')}
-              </NavLink>
-              <NavLink to="/method" className={navLinkClass}>
-                {t('nav.method')}
-              </NavLink>
-              <NavLink to="/import" className={navLinkClass}>
-                {t('nav.import')}
-              </NavLink>
-            </nav>
-          </div>
+          <p className="mt-2 text-[11px] leading-snug text-white/55">{t('app.pill')}</p>
         </div>
-      </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-6 md:pb-10">
-        <Outlet />
-      </main>
+        <nav aria-label="Primary" className="flex flex-col gap-1">
+          {routes.map((route) => (
+            <NavLink key={route.to} to={route.to} end={route.end} className={railLinkClass}>
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r bg-brand" />
+                  ) : null}
+                  <span aria-hidden="true" className="mr-2 text-xs text-white/45">
+                    {route.icon}
+                  </span>
+                  {route.label}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
 
-      <footer className="hidden border-t border-white/10 pb-6 pt-4 md:block">
-        <p className="mx-auto w-full max-w-6xl px-4 text-xs text-muted">{t('footer.line')}</p>
-      </footer>
+        <div className="mt-auto space-y-3">
+          {localeSwitch('rail')}
+          <p className="text-[11px] leading-snug text-white/55">
+            {pinnedDate ? (
+              <>
+                {t('badge.historical')}
+                <br />
+                {t('badge.dataThrough', { date: formatSessionDate(pinnedDate, locale) })}
+              </>
+            ) : (
+              <>
+                {t('badge.historical')}
+                <br />
+                {dataThrough
+                  ? t('badge.dataThrough', { date: formatSessionDate(dataThrough, locale) })
+                  : t('badge.dataThroughPending')}
+              </>
+            )}
+          </p>
+          <p className="text-[11px] leading-snug text-white/40">{t('footer.line')}</p>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur">
+          <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-3 px-4 lg:h-auto lg:px-8 lg:py-3">
+            <Link to="/" className="text-base font-semibold tracking-tight lg:hidden">
+              {t('app.wordmark')}
+            </Link>
+            <span className="chip chip-line lg:hidden">{t('app.pill')}</span>
+            <div className="hidden min-w-0 items-center gap-2 lg:flex">
+              <span className="chip chip-brand">
+                <span aria-hidden="true">◷</span>
+                {t('badge.historical')}
+              </span>
+              {pinnedDate ? (
+                <span className="truncate text-sm font-semibold text-ink">
+                  {t('badge.dataThrough', { date: formatSessionDate(pinnedDate, locale) })}
+                </span>
+              ) : (
+                <span className="truncate text-sm text-muted">
+                  {dataThrough
+                    ? t('badge.dataThrough', { date: formatSessionDate(dataThrough, locale) })
+                    : t('badge.dataThroughPending')}
+                </span>
+              )}
+            </div>
+            <span className="text-xs text-muted lg:hidden">{replayBadge}</span>
+            <div className="ml-auto flex items-center gap-3">
+              <nav aria-label="Primary" className="hidden items-center gap-1 md:flex lg:hidden">
+                {routes.slice(0, 3).map((route) => (
+                  <NavLink
+                    key={route.to}
+                    to={route.to}
+                    end={route.end}
+                    className={({ isActive }) =>
+                      `rounded-lg px-3 py-1.5 text-sm transition-colors ${
+                        isActive ? 'bg-brand/10 font-semibold text-brandDeep' : 'text-muted hover:bg-canvas hover:text-ink'
+                      }`
+                    }
+                  >
+                    {route.label}
+                  </NavLink>
+                ))}
+              </nav>
+              <span className="lg:hidden">{localeSwitch('light')}</span>
+            </div>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-24 pt-5 md:pb-10 lg:px-8 lg:pb-14 lg:pt-8">
+          <Outlet />
+        </main>
+
+        <footer className="hidden border-t border-line py-4 md:block">
+          <p className="mx-auto w-full max-w-6xl px-4 text-xs text-muted lg:px-8">{t('footer.line')}</p>
+        </footer>
+      </div>
 
       <nav
         aria-label={t('nav.mobileNavAria')}
-        className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-3 border-t border-white/10 bg-surface md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-3 border-t border-line bg-surface md:hidden"
       >
-        <NavLink to="/" end className={mobileNavLinkClass}>
-          <span aria-hidden="true">◫</span>
-          {t('nav.brief')}
-        </NavLink>
-        <NavLink to={`/stock/${ticker}`} className={mobileNavLinkClass}>
-          <span aria-hidden="true">▦</span>
-          {t('nav.stock')}
-        </NavLink>
-        <NavLink to="/method" className={mobileNavLinkClass}>
-          <span aria-hidden="true">≣</span>
-          {t('nav.method')}
-        </NavLink>
+        {routes.slice(0, 3).map((route) => (
+          <NavLink key={route.to} to={route.to} end={route.end} className={mobileNavLinkClass}>
+            {({ isActive }) => (
+              <>
+                {isActive ? (
+                  <span aria-hidden="true" className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-brand" />
+                ) : null}
+                <span aria-hidden="true">{route.icon}</span>
+                {route.label}
+              </>
+            )}
+          </NavLink>
+        ))}
       </nav>
 
       {demoMode ? <DemoCoach /> : null}

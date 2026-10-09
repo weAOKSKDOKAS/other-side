@@ -8,9 +8,10 @@ interface ProxyChartProps {
   points: ProxyPoint[];
   selectedSessionDate: string;
   locale: Locale;
+  presentation?: boolean;
 }
 
-export function ProxyChart({ points, selectedSessionDate, locale }: ProxyChartProps) {
+export function ProxyChart({ points, selectedSessionDate, locale, presentation = false }: ProxyChartProps) {
   const { t } = useTranslation();
   const intl = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 });
   const data = points.map((point) => ({
@@ -30,29 +31,35 @@ export function ProxyChart({ points, selectedSessionDate, locale }: ProxyChartPr
     <div
       role="img"
       aria-label={t('stock.proxyChartAria', { count: String(capturedCount) })}
-      className="h-48 w-full"
+      className={presentation ? 'h-[45vh] min-h-[16rem] w-full' : 'h-48 w-full'}
     >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 48, bottom: 0, left: 8 }}>
-          <CartesianGrid stroke="#1E293B" vertical={false} />
-          <XAxis dataKey="label" tick={{ fill: '#94A3B8', fontSize: 11 }} tickLine={false} ticks={xTicks} interval={0} />
+          <CartesianGrid stroke="#E3E8F0" vertical={false} />
+          <XAxis dataKey="label" tick={{ fill: '#5A6B84', fontSize: 11 }} tickLine={false} axisLine={{ stroke: '#E3E8F0' }} ticks={xTicks} interval={0} />
           <YAxis
             domain={[yMin, yMax]}
             ticks={yTicks}
-            tick={{ fill: '#94A3B8', fontSize: 11 }}
+            tick={{ fill: '#5A6B84', fontSize: 11 }}
             tickLine={false}
+            axisLine={false}
             tickFormatter={tickLabel}
             width={40}
           />
           <Tooltip
-            contentStyle={{ background: '#121A2B', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }}
-            labelStyle={{ color: '#E6EAF2', fontSize: 12 }}
-            itemStyle={{ color: '#E6EAF2', fontSize: 12 }}
+            contentStyle={{
+              background: '#FFFFFF',
+              border: '1px solid #E3E8F0',
+              borderRadius: 8,
+              boxShadow: '0 8px 24px -16px rgba(11, 18, 32, 0.35)',
+            }}
+            labelStyle={{ color: '#0B1220', fontSize: 12, fontWeight: 600 }}
+            itemStyle={{ color: '#0B1220', fontSize: 12 }}
             formatter={(value: unknown) => (typeof value === 'number' ? `Rp${intl.format(value)}` : '—')}
           />
-          <Line type="linear" dataKey="proxy" stroke="#E6EAF2" strokeWidth={2} dot={false} />
+          <Line type="linear" dataKey="proxy" stroke="#0B1220" strokeWidth={2} dot={false} />
           {selected && selected.proxy !== null ? (
-            <ReferenceDot x={selected.label} y={selected.proxy} r={4} fill="#F58220" stroke="none" />
+            <ReferenceDot x={selected.label} y={selected.proxy} r={5} fill="#F58220" stroke="#FFFFFF" strokeWidth={2} />
           ) : null}
         </LineChart>
       </ResponsiveContainer>

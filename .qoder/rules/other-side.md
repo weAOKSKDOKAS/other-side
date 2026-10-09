@@ -44,7 +44,8 @@ STATE AND SECURITY
 TECH AND DESIGN
 - React 18, strict TypeScript, Vite, Tailwind, Recharts, React Router, Zustand, Ajv, Vitest. Keep a lockfile.
 - Folders: src/engine, src/ai, src/i18n, src/screens, src/components, scripts, server, docs.
-- Colours: navy #0B1220 background, surface #121A2B, text #E6EAF2, muted #94A3B8, Mirae orange #F58220 used sparingly (primary action, active date), net buy teal #14B8A6, net sell rose #F43F5E, unclassified slate with dashed outline. Signs and labels always accompany colour.
+- Colours (light workspace, authorized 2026-10-09): pale #F5F7FA canvas, white #FFFFFF reading surfaces, navy #0B1220 for text and the navigation frame, muted #5A6B84 secondary text, #E3E8F0 hairline borders. Mirae orange #F58220 used sparingly (primary action, active date, active nav indicator), with #B4530A for orange text on light. Net buy teal #0F766E (chart accent #14B8A6), net sell rose #BE123C (chart accent #F43F5E), unclassified slate #64748B with dashed outline. Signs and labels always accompany colour.
+- Surfaces: one bordered white card per group of related statements, never one card per sentence; inner items use a pale inset or a hairline separator. The signature visual is the evidence spine in the Other Side card, a single vertical rail linking Observed, Interpretation and Unknown with a solid, half and hollow node; it shows how the layers relate and is not a score or a certainty ranking.
 - Inter with system fallback, tabular numbers.
 - Mobile 390px and desktop 1440px. Bottom sheets on mobile, right drawers on desktop. Esc closes, focus is trapped in sheets, charts have aria labels.
 - Header badge: "Proposed Mirae feature · Historical replay · data through {date}".

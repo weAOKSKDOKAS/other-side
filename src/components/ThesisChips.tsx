@@ -34,8 +34,8 @@ const ADVICE_RE =
   /should i (hold|buy|sell)|buy or sell|sell or buy|buy now|sell now|worth (buying|selling)|recommend(ation)?|target price|(good|right|best) time to (buy|sell)|bagus (beli|jual)|(beli|jual) (atau|sekarang)|rekomendasi|harga target|layak (beli|jual)|apakah (saya )?(harus|sebaiknya)|sebaiknya (saya )?(beli|jual|hold)|kapan (saya )?(harus|sebaiknya) (beli|jual)|kapan waktu (yang )?(tepat|baik) (untuk )?(beli|jual)/i;
 
 const TONE_CLASS: Record<string, string> = {
-  buy: 'text-buy',
-  sell: 'text-sell',
+  buy: 'font-semibold text-buy',
+  sell: 'font-semibold text-sell',
   neutral: '',
 };
 
@@ -139,86 +139,90 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
   };
 
   return (
-    <section aria-label={t('thesis.title')} className="mt-6 rounded-xl bg-surface p-4">
-      <h2 className="text-sm font-semibold">{t('thesis.title')}</h2>
-      <p className="mt-1 text-xs text-muted">{t('thesis.intro')}</p>
+    <section aria-label={t('thesis.title')} className="card card-pad border-l-4 border-l-navy">
+      <h2 className="text-base font-semibold tracking-tight">{t('thesis.title')}</h2>
+      <p className="mt-1 text-sm text-muted">{t('thesis.intro')}</p>
 
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="text-xs text-muted">{t('thesis.liveEndpoint')}</span>
+          <span className="eyebrow">{t('thesis.liveEndpoint')}</span>
           <input
             type="text"
             value={liveEndpoint}
             onChange={(event) => setLiveEndpoint(event.target.value)}
             aria-label={t('thesis.liveEndpoint')}
-            className="mt-0.5 w-full min-w-0 rounded-lg border border-white/15 bg-navy px-3 py-1.5 text-sm text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none"
+            className="field mt-1.5 py-1.5"
           />
         </label>
         <label className="block">
-          <span className="text-xs text-muted">{t('thesis.liveToken')}</span>
+          <span className="eyebrow">{t('thesis.liveToken')}</span>
           <input
             type="password"
             value={demoToken}
             onChange={(event) => setDemoToken(event.target.value)}
             aria-label={t('thesis.liveToken')}
             autoComplete="off"
-            className="mt-0.5 w-full min-w-0 rounded-lg border border-white/15 bg-navy px-3 py-1.5 text-sm text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none"
+            className="field mt-1.5 py-1.5"
           />
         </label>
       </div>
-      <p className="mt-1 text-[11px] leading-snug text-muted/80">{t('thesis.liveNote')}</p>
+      <p className="note mt-2">{t('thesis.liveNote')}</p>
 
-      <form onSubmit={submitQuestion} className="mt-3 flex flex-wrap items-center gap-2">
+      <form onSubmit={submitQuestion} className="mt-4 flex flex-wrap items-center gap-2">
         <input
           type="text"
+          id="thesis-ask"
           value={question}
           onChange={(event) => setQuestion(event.target.value)}
           placeholder={t('thesis.askPlaceholder')}
           aria-label={t('thesis.askPlaceholder')}
-          className="min-w-0 flex-1 rounded-lg border border-white/15 bg-navy px-3 py-1.5 text-sm text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none"
+          className="field min-w-0 flex-1 py-1.5"
         />
-        <button
-          type="submit"
-          className="rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-navy transition-colors hover:opacity-90"
-        >
+        <button type="submit" className="btn btn-primary">
           {t('thesis.askButton')}
         </button>
       </form>
 
       {typedAnswer?.kind === 'refusal' ? (
-        <p className="mt-3 text-sm leading-relaxed text-ink">
+        <p className="card-inset mt-4 border-l-2 border-l-sell p-3 text-sm leading-relaxed text-ink">
           {t(typedAnswer.reason === 'identity' ? 'thesis.refusalIdentity' : 'thesis.refusalAdvice')}
         </p>
       ) : null}
 
       {typedAnswer?.kind === 'uncovered' ? (
-        <div className="mt-3">
+        <div className="mt-4">
           <p className="text-sm text-muted">{t('thesis.uncovered')}</p>
           <p className="mt-2 text-xs text-muted">{t('thesis.suggest')}</p>
           <ChipRow selected={selected} onPick={pickChip} />
         </div>
       ) : null}
 
-      <div className={typedAnswer?.kind === 'uncovered' ? 'hidden' : 'mt-3'}>
+      <div className={typedAnswer?.kind === 'uncovered' ? 'hidden' : 'mt-4'}>
         <ChipRow selected={selected} onPick={pickChip} />
       </div>
 
       {selected !== null && thesisView ? (
-        <div className="mt-3">
+        <div className="mt-5 border-t border-line pt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
-              {t(thesisLabelKey(selected))}
-            </h3>
+            <h3 className="eyebrow">{t(thesisLabelKey(selected))}</h3>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={askLive}
                 disabled={!liveReady || live.status === 'loading'}
-                className="rounded-full border border-brand/60 px-3 py-0.5 text-[11px] font-semibold text-brand transition-colors hover:bg-brand/10 disabled:cursor-not-allowed disabled:opacity-40"
+                className="rounded-full border border-brand/60 bg-brand/5 px-3 py-1 text-[11px] font-semibold text-brandDeep transition-colors hover:bg-brand/15 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 {live.status === 'loading' ? t('thesis.loading') : t('thesis.liveButton')}
               </button>
-              <span className="rounded-full border border-white/15 px-2 py-0.5 text-[11px] text-muted">
+              <span
+                className={`chip ${
+                  live.status === 'ok'
+                    ? 'border-buy/35 bg-buy/10 text-buy'
+                    : plan?.status === 'valid'
+                      ? 'chip-brand'
+                      : 'chip-line'
+                }`}
+              >
                 {live.status === 'ok'
                   ? t('thesis.liveBadge')
                   : plan?.status === 'valid'
@@ -280,8 +284,8 @@ function ChipRow({ selected, onPick }: { selected: string | null; onPick: (thesi
           onClick={() => onPick(thesisId)}
           className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
             selected === thesisId
-              ? 'border-brand bg-brand/15 text-brand'
-              : 'border-white/15 text-muted hover:border-white/30 hover:text-ink'
+              ? 'border-brand bg-brand text-navy'
+              : 'border-line bg-surface text-muted hover:border-brand/60 hover:text-brandDeep'
           }`}
         >
           {t(`thesis.theses.${thesisId}`)}
@@ -338,16 +342,16 @@ function ThesisBuckets({
     { key: 'unknown', items: view.unknown },
   ];
   return (
-    <div className="mt-3 space-y-4">
+    <div className="mt-4 space-y-4">
       {buckets.map(({ key, items }) => (
         <section key={key} aria-label={t(`thesis.buckets.${key}`)}>
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">{t(`thesis.buckets.${key}`)}</h4>
+          <h4 className="eyebrow">{t(`thesis.buckets.${key}`)}</h4>
           {items.length === 0 ? (
-            <p className="mt-2 text-sm text-muted/80">{t('thesis.empty')}</p>
+            <p className="mt-2 text-sm text-mutedSoft">{t('thesis.empty')}</p>
           ) : (
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2 divide-y divide-line">
               {items.map((item) => (
-                <li key={item.claimId} className="rounded-lg bg-navy/60 p-3 text-sm leading-relaxed text-ink">
+                <li key={item.claimId} className="py-2.5 text-sm leading-relaxed text-ink first:pt-0">
                   <Parts parts={item.parts} fallbackFactId={item.factId} onOpenEvidence={onOpenEvidence} />
                   {item.evaluable ? null : <p className="mt-1 text-xs text-muted">{t('thesis.notEvaluable')}</p>}
                 </li>
@@ -357,9 +361,9 @@ function ThesisBuckets({
         </section>
       ))}
       {view.caveats.length > 0 ? (
-        <footer className="space-y-1 border-t border-white/5 pt-3">
+        <footer className="space-y-1 border-t border-line pt-3">
           {view.caveats.map((caveat) => (
-            <p key={caveat} className="text-[11px] leading-snug text-muted/80">
+            <p key={caveat} className="note">
               {caveat}
             </p>
           ))}
@@ -385,7 +389,7 @@ function PlanAnswer({
   const { t } = useTranslation();
   const byId = new Map(approved.claims.map((claim) => [claim.claim_id, claim]));
   if (response.answer_kind === 'unavailable' || response.claims.length === 0) {
-    return <p className="mt-2 text-sm leading-relaxed text-ink">{insufficientText}</p>;
+    return <p className="card-inset mt-3 p-3 text-sm leading-relaxed text-ink">{insufficientText}</p>;
   }
   const sections = ['supports', 'contradicts', 'unknown'] as const;
   const buckets: Record<(typeof sections)[number], { claim: ApprovedClaim; variant: 'short' | 'explained' }[]> = {
@@ -400,23 +404,23 @@ function PlanAnswer({
     buckets[key].push({ claim, variant: ref.wording_variant });
   }
   return (
-    <div className="mt-3 space-y-4">
+    <div className="mt-4 space-y-4">
       {sections.map((key) => {
         const items = buckets[key];
         return (
         <section key={key} aria-label={t(`thesis.buckets.${key}`)}>
-          <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">{t(`thesis.buckets.${key}`)}</h4>
+          <h4 className="eyebrow">{t(`thesis.buckets.${key}`)}</h4>
           {items.length === 0 ? (
-            <p className="mt-2 text-sm text-muted/80">{t('thesis.empty')}</p>
+            <p className="mt-2 text-sm text-mutedSoft">{t('thesis.empty')}</p>
           ) : (
-            <ul className="mt-2 space-y-2">
+            <ul className="mt-2 divide-y divide-line">
               {items.map(({ claim, variant }) => {
                 const parts = claim.parts[variant][locale] ?? [
                   { kind: 'text' as const, text: claim.wording[variant][locale] },
                 ];
                 const caveats = claim.caveats.map((caveat) => caveat[locale]);
                 return (
-                  <li key={claim.claim_id} className="rounded-lg bg-navy/60 p-3 text-sm leading-relaxed text-ink">
+                  <li key={claim.claim_id} className="py-2.5 text-sm leading-relaxed text-ink first:pt-0">
                     <Parts parts={parts} fallbackFactId={null} onOpenEvidence={onOpenEvidence} />
                     {caveats.length > 0 ? (
                       <ul className="mt-2 list-disc space-y-0.5 pl-4 text-xs text-muted">

@@ -1,8 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
+import { ClaimCheck } from '../components/ClaimCheck';
 import { EvidenceButton } from '../components/EvidenceButton';
 import { EvidenceDrawer } from '../components/EvidenceDrawer';
+import { ExploreLauncher } from '../components/ExploreLauncher';
+import { FocusView } from '../components/FocusView';
 import { OtherSideCard } from '../components/OtherSideCard';
+import { ReplayRadar } from '../components/ReplayRadar';
 import { SessionScrubber } from '../components/SessionScrubber';
 import { ThesisChips } from '../components/ThesisChips';
 import { TradeContextSheet } from '../components/TradeContextSheet';
@@ -39,6 +43,9 @@ const GroupNetChart = import.meta.env.SSR
 
 type PanelKey = 'story' | 'health' | 'flow';
 type FlowGroupKey = StockView['flow']['groups'][number]['group'];
+type FocusKind = 'card' | 'proxy' | 'group';
+
+const NUM_CELL = 'inline-block w-16 shrink-0 text-right tabular-nums';
 
 export function StockScreen() {
   const { ticker: routeTicker } = useParams<{ ticker: string }>();
@@ -54,10 +61,18 @@ export function StockScreen() {
   const coachStep = useContextStore((state) => state.coachStep);
   const selectSession = useContextStore((state) => state.selectSession);
   const setPeriod = useContextStore((state) => state.setPeriod);
+  const setViewSnapshot = useContextStore((state) => state.setViewSnapshot);
+  const focusRequest = useContextStore((state) => state.focusRequest);
+  const clearFocusRequest = useContextStore((state) => state.clearFocusRequest);
+  const [requestedPanel, setRequestedPanel] = useState<PanelKey | null>(null);
 
   useEffect(() => {
     if (routeTicker) setTicker(routeTicker);
   }, [routeTicker, setTicker]);
+
+  useEffect(() => {
+    setViewSnapshot(`/stock/${ticker}`, selectedSessionDate);
+  }, [ticker, selectedSessionDate, setViewSnapshot]);
 
   const state = usePublicData(ticker);
 
@@ -123,9 +138,12 @@ export function StockScreen() {
     trigger: HTMLButtonElement | null;
   } | null>(null);
 
+  const [focus, setFocus] = useState<{ kind: FocusKind; trigger: HTMLButtonElement | null } | null>(null);
+
   useEffect(() => {
     setEvidenceRequest(null);
     setSimulate(null);
+    setFocus(null);
   }, [selectedSessionDate, scenario]);
 
   useEffect(() => {
@@ -144,6 +162,32 @@ export function StockScreen() {
     setSimulate(null);
     setEvidenceRequest(null);
   }, [demoMode, coachStep, view]);
+
+  // An Explore shortcut hands over a control to focus; the target can be a
+  // render or two away because the session change rebuilds the view first.
+  useEffect(() => {
+    if (focusRequest === null) return;
+    setEvidenceRequest(null);
+    setSimulate(null);
+    if (focusRequest.panel === 'flow') setRequestedPanel('flow');
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      const target = document.querySelector<HTMLElement>(focusRequest.selector);
+      if (target) {
+        window.clearInterval(timer);
+        clearFocusRequest();
+        target.scrollIntoView({ block: 'center' });
+        target.focus({ preventScroll: true });
+        return;
+      }
+      if (attempts >= 20) {
+        window.clearInterval(timer);
+        clearFocusRequest();
+      }
+    }, 75);
+    return () => window.clearInterval(timer);
+  }, [focusRequest, clearFocusRequest]);
 
   const whatIfView: WhatIfView | null = useMemo(() => {
     if (whatIfCode === null || factsContext === null || state.status !== 'ready') return null;
@@ -172,7 +216,7 @@ export function StockScreen() {
   if (state.status === 'error') {
     return (
       <section aria-labelledby="stock-title">
-        <h1 id="stock-title" className="text-xl font-semibold">
+        <h1 id="stock-title" className="text-2xl font-semibold tracking-tight">
           {t('stock.title')} · {ticker}
         </h1>
         <div className="mt-6">
@@ -185,7 +229,7 @@ export function StockScreen() {
   if (state.status === 'loading' || view === null) {
     return (
       <section aria-labelledby="stock-title">
-        <h1 id="stock-title" className="text-xl font-semibold">
+        <h1 id="stock-title" className="text-2xl font-semibold tracking-tight">
           {t('stock.title')} · {ticker}
         </h1>
         <div className="mt-6">
@@ -196,26 +240,30 @@ export function StockScreen() {
   }
 
   return (
-    <section aria-labelledby="stock-title">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 id="stock-title" className="text-xl font-semibold">
-            {view.ticker} · {t('stock.companyName')}
-          </h1>
-          <p className="mt-1 text-sm text-muted">
-            {view.headerProxy.display !== null && view.headerProxy.date !== null && view.headerProxy.factId ? (
-              <EvidenceButton factId={view.headerProxy.factId} className="font-semibold text-ink" onActivate={openEvidence}>
-                ≈Rp{formatInt(view.headerProxy.display, locale)} · {formatShortDate(view.headerProxy.date, locale)}
-              </EvidenceButton>
-            ) : (
-              <span>—</span>
-            )}{' '}
-            <span className="text-xs">· {t('stock.proxyDisclaimer')}</span>
-          </p>
-          <p className="mt-1 text-xs text-muted">
-            {t('stock.periodLabel')}: {formatSessionDate(view.effectiveWindow.start, locale)} →{' '}
-            {formatSessionDate(view.effectiveWindow.end, locale)}
-          </p>
+    <section aria-labelledby="stock-title" className="space-y-4">
+      <header id="stock-header" className="card card-pad">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="eyebrow">{t('stock.title')}</p>
+            <h1 id="stock-title" className="mt-1 text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
+              {view.ticker} · {t('stock.companyName')}
+            </h1>
+            <p className="mt-2 text-sm text-muted">
+              {view.headerProxy.display !== null && view.headerProxy.date !== null && view.headerProxy.factId ? (
+                <EvidenceButton factId={view.headerProxy.factId} className="font-semibold text-ink" onActivate={openEvidence}>
+                  ≈Rp{formatInt(view.headerProxy.display, locale)} · {formatShortDate(view.headerProxy.date, locale)}
+                </EvidenceButton>
+              ) : (
+                <span>—</span>
+              )}{' '}
+              <span className="text-xs">· {t('stock.proxyDisclaimer')}</span>
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              {t('stock.periodLabel')}: {formatSessionDate(view.effectiveWindow.start, locale)} →{' '}
+              {formatSessionDate(view.effectiveWindow.end, locale)}
+            </p>
+          </div>
+          <SimulationActions onOpen={openSimulation} />
         </div>
       </header>
 
@@ -225,13 +273,16 @@ export function StockScreen() {
 
       <ChangedStrip strip={view.changed} onOpenEvidence={openEvidence} />
 
-      <SimulationActions onOpen={openSimulation} />
-
       {whatIfView && whatIfCode ? <WhatIfPanel view={whatIfView} onReset={resetWhatIf} /> : null}
 
-      <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
+      <ExploreLauncher />
+
+      <div className="grid items-start gap-4 lg:grid-cols-2">
         <div className="space-y-4">
-          <Panel title={t('stock.proxyChartTitle')}>
+          <Panel
+            title={t('stock.proxyChartTitle')}
+            onExpand={view.proxyPoints.length > 0 ? (trigger) => setFocus({ kind: 'proxy', trigger }) : undefined}
+          >
             {view.proxyPoints.length > 0 ? (
               <Suspense fallback={<div className="h-48 w-full" aria-hidden="true" />}>
                 <ProxyChart points={view.proxyPoints} selectedSessionDate={view.selectedSessionDate} locale={locale} />
@@ -240,7 +291,10 @@ export function StockScreen() {
               <StateBlock title={t('states.empty')} />
             )}
           </Panel>
-          <Panel title={t('stock.groupNetChartTitle')}>
+          <Panel
+            title={t('stock.groupNetChartTitle')}
+            onExpand={view.cumulativePoints.length > 0 ? (trigger) => setFocus({ kind: 'group', trigger }) : undefined}
+          >
             {view.cumulativePoints.length > 0 ? (
               <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
                 <GroupNetChart points={view.cumulativePoints} locale={locale} />
@@ -250,12 +304,25 @@ export function StockScreen() {
             )}
           </Panel>
         </div>
-        <OtherSideCard card={view.card} onOpenEvidence={openEvidence} />
+        <OtherSideCard
+          card={view.card}
+          onOpenEvidence={openEvidence}
+          onExpand={(trigger) => setFocus({ kind: 'card', trigger })}
+        />
       </div>
+
+      <ReplayRadar approved={view.approved} onOpenEvidence={openEvidence} />
+
+      <ClaimCheck approved={view.approved} onOpenEvidence={openEvidence} />
 
       <ThesisChips approved={view.approved} onOpenEvidence={openEvidence} />
 
-      <Panels view={view} onOpenEvidence={openEvidence} onAssumeBroker={assumeBroker} />
+      <Panels
+        view={view}
+        requestedPanel={requestedPanel}
+        onOpenEvidence={openEvidence}
+        onAssumeBroker={assumeBroker}
+      />
 
       {evidenceView && evidenceRequest ? (
         <EvidenceDrawer
@@ -276,6 +343,62 @@ export function StockScreen() {
           onOpenEvidence={openEvidence}
         />
       ) : null}
+
+      {focus ? (
+        <FocusView
+          title={
+            focus.kind === 'card'
+              ? t('stock.cardTitle')
+              : focus.kind === 'proxy'
+                ? t('stock.proxyChartTitle')
+                : t('stock.groupNetChartTitle')
+          }
+          meta={
+            <>
+              {t('stock.periodLabel')}: {formatSessionDate(view.effectiveWindow.start, locale)} →{' '}
+              {formatSessionDate(view.effectiveWindow.end, locale)}
+              {focus.kind === 'proxy'
+                ? ' · ≈Rp'
+                : focus.kind === 'group'
+                  ? ` · ${t('stock.flowLotsUnit')}`
+                  : ''}
+            </>
+          }
+          caveats={
+            focus.kind === 'proxy'
+              ? [t('stock.proxyDisclaimer')]
+              : focus.kind === 'group'
+                ? [t('stock.flowLotsNote')]
+                : undefined
+          }
+          trigger={focus.trigger}
+          onClose={() => setFocus(null)}
+        >
+          {focus.kind === 'card' ? (
+            <OtherSideCard
+              card={view.card}
+              titleId="otherside-card-title-focus"
+              onOpenEvidence={(factId, trigger) => {
+                setFocus(null);
+                openEvidence(factId, trigger);
+              }}
+            />
+          ) : focus.kind === 'proxy' ? (
+            <Suspense fallback={<div className="h-[45vh] w-full" aria-hidden="true" />}>
+              <ProxyChart
+                points={view.proxyPoints}
+                selectedSessionDate={view.selectedSessionDate}
+                locale={locale}
+                presentation
+              />
+            </Suspense>
+          ) : (
+            <Suspense fallback={<div className="h-[55vh] w-full" aria-hidden="true" />}>
+              <GroupNetChart points={view.cumulativePoints} locale={locale} presentation />
+            </Suspense>
+          )}
+        </FocusView>
+      ) : null}
     </section>
   );
 }
@@ -290,34 +413,36 @@ function ChangedStrip({
   const { t, locale } = useTranslation();
 
   return (
-    <section aria-label={t('changed.title')} className="mt-4 rounded-xl bg-surface p-4">
-      <h2 className="text-sm font-semibold">{t('changed.title')}</h2>
-      {strip ? (
-        <>
-          <p className="mt-1 text-xs text-muted">
+    <section aria-label={t('changed.title')} className="card card-pad">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-base font-semibold tracking-tight">{t('changed.title')}</h2>
+        {strip ? (
+          <p className="text-xs text-muted">
             {t('changed.range', {
               from: formatSessionDate(strip.fromDate, locale),
               to: formatSessionDate(strip.toDate, locale),
             })}
           </p>
-          <ul className="mt-2 space-y-1">
-            {strip.moves.map((move) => (
-              <li key={move.group} className="flex items-baseline justify-between gap-2 text-sm">
-                <GroupLabel group={move.group} />
-                <EvidenceButton factId={strip.factId} onActivate={onOpenEvidence}>
-                  <span className={signedClass(move.fromLots)}>{formatSigned(move.fromLots, locale)}</span>
-                  <span aria-hidden="true" className="mx-1 text-muted">
-                    {move.toLots > move.fromLots ? '▲' : '▼'}
-                  </span>
-                  <span className={signedClass(move.toLots)}>{formatSigned(move.toLots, locale)}</span>
-                  <span className="text-muted"> {t('stock.flowLotsUnit')}</span>
-                </EvidenceButton>
-              </li>
-            ))}
-          </ul>
-        </>
+        ) : null}
+      </div>
+      {strip ? (
+        <ul className="mt-3 divide-y divide-line">
+          {strip.moves.map((move) => (
+            <li key={move.group} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2 text-sm">
+              <GroupLabel group={move.group} />
+              <EvidenceButton factId={strip.factId} onActivate={onOpenEvidence}>
+                <span className={`${NUM_CELL} ${signedClass(move.fromLots)}`}>{formatSigned(move.fromLots, locale)}</span>
+                <span aria-hidden="true" className="mx-1.5 shrink-0 text-xs text-muted">
+                  {move.toLots > move.fromLots ? '▲' : '▼'}
+                </span>
+                <span className={`${NUM_CELL} ${signedClass(move.toLots)}`}>{formatSigned(move.toLots, locale)}</span>
+                <span className="ml-1.5 shrink-0 text-xs text-muted">{t('stock.flowLotsUnit')}</span>
+              </EvidenceButton>
+            </li>
+          ))}
+        </ul>
       ) : (
-        <p className="mt-1 text-xs text-muted">{t('changed.noPrevious')}</p>
+        <p className="mt-2 text-sm text-muted">{t('changed.noPrevious')}</p>
       )}
     </section>
   );
@@ -325,15 +450,21 @@ function ChangedStrip({
 
 function Panels({
   view,
+  requestedPanel,
   onOpenEvidence,
   onAssumeBroker,
 }: {
   view: StockView;
+  requestedPanel: PanelKey | null;
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
   onAssumeBroker: (code: string) => void;
 }) {
   const { t } = useTranslation();
   const [activePanel, setActivePanel] = useState<PanelKey>('story');
+
+  useEffect(() => {
+    if (requestedPanel !== null) setActivePanel(requestedPanel);
+  }, [requestedPanel]);
 
   const panels: { key: PanelKey; label: string; content: ReactNode }[] = [
     { key: 'story', label: t('stock.storyTitle'), content: <EventList events={view.story} /> },
@@ -346,8 +477,12 @@ function Panels({
   ];
 
   return (
-    <div className="mt-8">
-      <nav className="flex gap-1 md:hidden" role="tablist" aria-label={t('stock.panelsLabel')}>
+    <div>
+      <nav
+        className="flex gap-1 rounded-xl border border-line bg-surfaceAlt p-1 md:hidden"
+        role="tablist"
+        aria-label={t('stock.panelsLabel')}
+      >
         {panels.map((panel) => (
           <button
             key={panel.key}
@@ -355,8 +490,8 @@ function Panels({
             role="tab"
             aria-selected={activePanel === panel.key}
             onClick={() => setActivePanel(panel.key)}
-            className={`rounded-t-lg px-3 py-2 text-sm font-semibold ${
-              activePanel === panel.key ? 'bg-surface text-ink' : 'text-muted hover:text-ink'
+            className={`flex-1 rounded-lg px-2 py-1.5 text-sm font-semibold transition-colors ${
+              activePanel === panel.key ? 'bg-surface text-ink shadow-card' : 'text-muted hover:text-ink'
             }`}
           >
             {panel.label}
@@ -397,17 +532,21 @@ function FlowPanel({
 
   return (
     <div className="space-y-4">
-      <ul className="space-y-2">
+      <ul className="divide-y divide-line">
         {flow.groups.map((group) => (
-          <li key={group.group} className="flex items-baseline justify-between gap-2 text-sm">
+          <li key={group.group} className="flex items-baseline justify-between gap-3 py-2 text-sm first:pt-0">
             <GroupLabel group={group.group} />
-            <EvidenceButton factId={group.factId} className={signedClass(group.lots)} onActivate={onOpenEvidence}>
+            <EvidenceButton
+              factId={group.factId}
+              className={`shrink-0 tabular-nums ${signedClass(group.lots)}`}
+              onActivate={onOpenEvidence}
+            >
               {formatSigned(group.lots, locale)} {t('stock.flowLotsUnit')}
             </EvidenceButton>
           </li>
         ))}
       </ul>
-      <p className="text-[11px] leading-snug text-muted/80">{t('stock.flowLotsNote')}</p>
+      <p className="note">{t('stock.flowLotsNote')}</p>
       <RankingList
         title={t('stock.flowTopBuyers')}
         entries={flow.topBuyers}
@@ -427,11 +566,7 @@ function FlowPanel({
 function GroupLabel({ group }: { group: FlowGroupKey }) {
   const { t } = useTranslation();
   if (group === 'unknown') {
-    return (
-      <span className="rounded border border-dashed border-slate-500/60 px-1.5 py-0.5 text-xs text-muted">
-        {t('stock.groupUnknown')}
-      </span>
-    );
+    return <span className="chip chip-unknown">{t('stock.groupUnknown')}</span>;
   }
   const key =
     group === 'app_facing'
@@ -441,7 +576,7 @@ function GroupLabel({ group }: { group: FlowGroupKey }) {
         : group === 'other_mixed'
           ? 'stock.groupOther'
           : 'stock.groupResidual';
-  return <span className={group === 'residual' ? 'text-muted' : 'text-ink'}>{t(key)}</span>;
+  return <span className={group === 'residual' ? 'text-muted' : 'font-medium text-ink'}>{t(key)}</span>;
 }
 
 function RankingList({
@@ -461,23 +596,28 @@ function RankingList({
 
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h3>
-      <ul className="mt-2 space-y-1.5">
+      <h3 className="eyebrow">{title}</h3>
+      <ul className="mt-2 divide-y divide-line">
         {entries.map((entry) => (
-          <li key={entry.brokerCode} className="flex items-baseline justify-between gap-2 text-sm">
-            <span className="flex items-center gap-1.5 font-medium text-ink">
-              {entry.brokerCode}
+          <li key={entry.brokerCode} className="flex items-baseline justify-between gap-3 py-2 text-sm first:pt-0">
+            <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-ink">{entry.brokerCode}</span>
               <button
                 type="button"
+                data-assume-broker={entry.brokerCode}
                 aria-label={t('whatIf.assumeAria', { code: entry.brokerCode })}
                 title={t('whatIf.assumeAria', { code: entry.brokerCode })}
                 onClick={() => onAssumeBroker(entry.brokerCode)}
-                className="rounded-full border border-dashed border-slate-500/60 px-1.5 text-[11px] font-semibold text-muted transition-colors hover:border-brand hover:text-brand"
+                className="chip border-dashed border-brand/50 bg-brand/5 text-brandDeep transition-colors hover:border-brand hover:bg-brand/15"
               >
                 {t('whatIf.assumeLabel')}
               </button>
             </span>
-            <EvidenceButton factId={entry.factId} className={signedClass(entry.netLots)} onActivate={onOpenEvidence}>
+            <EvidenceButton
+              factId={entry.factId}
+              className={`shrink-0 tabular-nums ${signedClass(entry.netLots)}`}
+              onActivate={onOpenEvidence}
+            >
               {entry.netLots > 0 ? '+' : ''}
               {formatInt(entry.netLots, locale)} {t('stock.flowLotsUnit')}
             </EvidenceButton>
@@ -498,15 +638,15 @@ function EventList({ events }: { events: EventView[] }) {
   return (
     <ul className="space-y-3">
       {events.map((event) => (
-        <li key={event.id} className="rounded-lg bg-navy/60 p-3">
-          <p className="text-xs text-muted">{formatSessionDate(event.publicationDate, locale)}</p>
-          <p className="mt-1 text-sm leading-relaxed text-ink">{event.text}</p>
-          <p className="mt-1 text-xs">
+        <li key={event.id} className="card-inset border-l-2 border-l-brand/70 p-3">
+          <p className="eyebrow">{formatSessionDate(event.publicationDate, locale)}</p>
+          <p className="mt-1.5 text-sm leading-relaxed text-ink">{event.text}</p>
+          <p className="mt-1.5 text-xs">
             <a
               href={event.sourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-brand underline decoration-dotted underline-offset-4"
+              className="font-semibold text-brandDeep underline decoration-dotted underline-offset-4 hover:text-brand"
             >
               {event.sourceName}
             </a>
@@ -520,14 +660,17 @@ function EventList({ events }: { events: EventView[] }) {
 function SimulationActions({ onOpen }: { onOpen: (kind: 'sell' | 'buy', trigger: HTMLButtonElement) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="mt-4 flex flex-wrap gap-2">
+    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
       {(['sell', 'buy'] as const).map((kind) => (
         <button
           key={kind}
           type="button"
           onClick={(event) => onOpen(kind, event.currentTarget)}
-          className="rounded-lg border border-white/15 bg-surface px-3 py-1.5 text-sm font-semibold text-ink transition-colors hover:bg-white/5"
+          className="btn btn-quiet"
         >
+          <span aria-hidden="true" className={kind === 'sell' ? 'text-sell' : 'text-buy'}>
+            {kind === 'sell' ? '↓' : '↑'}
+          </span>
           {kind === 'sell' ? t('trade.openSell') : t('trade.openBuy')}
         </button>
       ))}
@@ -535,13 +678,35 @@ function SimulationActions({ onOpen }: { onOpen: (kind: 'sell' | 'buy', trigger:
   );
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
+function Panel({
+  title,
+  children,
+  onExpand,
+}: {
+  title: string;
+  children: ReactNode;
+  onExpand?: (trigger: HTMLButtonElement) => void;
+}) {
+  const { t } = useTranslation();
   return (
     <article
       aria-label={title}
-      className="rounded-xl bg-surface p-4 [contain-intrinsic-size:auto_320px] [content-visibility:auto]"
+      className="card card-pad [contain-intrinsic-size:auto_320px] [content-visibility:auto]"
     >
-      <h2 className="text-sm font-semibold">{title}</h2>
+      <div className="flex items-start justify-between gap-2">
+        <h2 className="text-sm font-semibold tracking-tight">{title}</h2>
+        {onExpand ? (
+          <button
+            type="button"
+            onClick={(event) => onExpand(event.currentTarget)}
+            aria-label={`${t('focus.expand')} ${title}`}
+            title={t('focus.expand')}
+            className="btn btn-quiet shrink-0 px-2 py-1 text-xs"
+          >
+            <span aria-hidden="true">⤢</span>
+          </button>
+        ) : null}
+      </div>
       <div className="mt-3">{children}</div>
     </article>
   );

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ExploreLauncher } from '../components/ExploreLauncher';
 import { usePublicData } from '../data/publicData';
 import { buildApprovedClaims } from '../ai/claims';
 import { validateModelResponse, type ValidationResult } from '../ai/validate';
@@ -106,50 +107,66 @@ export function MethodScreen() {
 
   return (
     <section aria-labelledby="method-title">
-      <h1 id="method-title" className="text-xl font-semibold">
-        {t('method.title')}
-      </h1>
-      <div className="mt-6 space-y-4">
+      <header>
+        <p className="eyebrow">{t('app.pill')}</p>
+        <h1 id="method-title" className="mt-1 text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
+          {t('method.title')}
+        </h1>
+      </header>
+      <div className="mt-5">
+        <ExploreLauncher />
+      </div>
+      <div className="mt-4 grid items-start gap-4 md:grid-cols-2">
         {cards.map((card) => (
-          <article key={card.title} className="rounded-xl bg-surface px-5 py-4">
-            <h2 className="text-sm font-semibold text-ink">{card.title}</h2>
+          <article key={card.title} className="card card-pad">
+            <h2 className="text-sm font-semibold tracking-tight text-ink">{card.title}</h2>
             <p className={`mt-2 text-sm leading-relaxed text-muted ${card.pre ? 'whitespace-pre-line' : ''}`}>
               {card.body}
             </p>
           </article>
         ))}
 
-        <article aria-label={t('method.validatorTitle')} className="rounded-xl bg-surface px-5 py-4">
-          <h2 className="text-sm font-semibold text-ink">{t('method.validatorTitle')}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">{t('method.validatorBody', { date: validatorDate })}</p>
-          <button
-            type="button"
-            onClick={runValidator}
-            disabled={!ready}
-            className="mt-3 rounded-lg bg-brand px-3 py-1.5 text-sm font-semibold text-navy transition-opacity disabled:opacity-40"
-          >
+        <article
+          aria-label={t('method.validatorTitle')}
+          className="card card-pad border-l-4 border-l-brand md:col-span-2"
+        >
+          <h2 className="text-base font-semibold tracking-tight text-ink">{t('method.validatorTitle')}</h2>
+          <p className="mt-2 max-w-prose text-sm leading-relaxed text-muted">
+            {t('method.validatorBody', { date: validatorDate })}
+          </p>
+          <button type="button" onClick={runValidator} disabled={!ready} className="btn btn-primary mt-4">
+            <span aria-hidden="true">▶</span>
             {t('method.validatorButton')}
           </button>
           {outcome ? (
-            <div className="mt-3 space-y-2 text-sm">
-              <p className="flex flex-wrap items-baseline gap-2">
-                <span className={`font-semibold ${outcome.wrong.ok ? 'text-buy' : 'text-sell'}`}>
+            <div className="mt-4 space-y-2">
+              <div
+                className={`card-inset flex flex-wrap items-baseline gap-x-3 gap-y-1 border-l-2 p-3 ${
+                  outcome.wrong.ok ? 'border-l-buy' : 'border-l-sell'
+                }`}
+              >
+                <span className={`chip ${outcome.wrong.ok ? 'chip-buy' : 'chip-sell'}`}>
+                  <span aria-hidden="true">{outcome.wrong.ok ? '✓' : '✕'}</span>
                   {t(outcome.wrong.ok ? 'method.validatorAccepted' : 'method.validatorRejected')}
                 </span>
                 <span className="text-xs text-muted">
-                  {t(
-                    outcome.wrongIsUnknownId ? 'method.validatorUnknownPlan' : 'method.validatorWrongPlan',
-                    { id: outcome.wrongClaimId },
-                  )}
+                  {t(outcome.wrongIsUnknownId ? 'method.validatorUnknownPlan' : 'method.validatorWrongPlan', {
+                    id: outcome.wrongClaimId,
+                  })}
                 </span>
                 {!outcome.wrong.ok ? (
                   <span className="text-xs text-muted">
                     {t('method.validatorReason', { reason: outcome.wrong.reason })}
                   </span>
                 ) : null}
-              </p>
-              <p className="flex flex-wrap items-baseline gap-2">
-                <span className={`font-semibold ${outcome.clean.ok ? 'text-buy' : 'text-sell'}`}>
+              </div>
+              <div
+                className={`card-inset flex flex-wrap items-baseline gap-x-3 gap-y-1 border-l-2 p-3 ${
+                  outcome.clean.ok ? 'border-l-buy' : 'border-l-sell'
+                }`}
+              >
+                <span className={`chip ${outcome.clean.ok ? 'chip-buy' : 'chip-sell'}`}>
+                  <span aria-hidden="true">{outcome.clean.ok ? '✓' : '✕'}</span>
                   {t(outcome.clean.ok ? 'method.validatorAccepted' : 'method.validatorRejected')}
                 </span>
                 {outcome.clean.ok ? (
@@ -161,7 +178,7 @@ export function MethodScreen() {
                     {t('method.validatorReason', { reason: outcome.clean.reason })}
                   </span>
                 )}
-              </p>
+              </div>
             </div>
           ) : null}
         </article>

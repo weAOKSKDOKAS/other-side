@@ -35,7 +35,9 @@
     "open": "Open",
     "noSnapshot": "No captured session is available before this morning yet.",
     "slotLabel": "Watchlist slot {number}",
-    "slotAwaiting": "Awaiting verified data"
+    "slotAwaiting": "Awaiting verified data",
+    "verifiedCase": "Verified case",
+    "nextActions": "Next actions"
   },
   "stock": {
     "title": "Stock view",
@@ -336,5 +338,76 @@
   },
   "footer": {
     "line": "Historical replay prototype · not an operating brokerage"
+  },
+  "status": {
+    "observed": "Observed",
+    "notObserved": "Not observed",
+    "notEnough": "Not enough data",
+    "unavailable": "Not available"
+  },
+  "radar": {
+    "title": "Replay Radar",
+    "intro": "Dated activity from the facts available in this view, newest first.",
+    "filterAria": "Radar filters",
+    "filter": {
+      "all": "All",
+      "activity": "Activity changes",
+      "coverage": "Coverage"
+    },
+    "empty": "Nothing eligible in this view yet.",
+    "comparisonLabel": "Comparison on {date}:",
+    "versus": "versus",
+    "item": {
+      "C25": "Snapshot comparison",
+      "C12": "Institution-facing positive streak",
+      "C13": "Institution-facing largest net buyer",
+      "C16": "CC direction change",
+      "C17": "AZ direction change",
+      "C03": "Session coverage"
+    }
+  },
+  "claim": {
+    "title": "Claim check",
+    "intro": "Two questions the visible rows can answer at this snapshot. Reveal shows the checked claim, its reason, and the comparison when the fact carries one.",
+    "reveal": "Reveal",
+    "hide": "Hide",
+    "q12": "Positive observed institution-facing net for five sessions?",
+    "q13": "Largest observed institution-facing net for five sessions?"
+  },
+  "explore": {
+    "title": "Explore Other Side",
+    "intro": "Pick a starting point. Every shortcut stays inside the historical replay.",
+    "tour": "Guided tour",
+    "restartTour": "Restart tour",
+    "tourHint": "Nine steps through the pinned replay dates.",
+    "claim": "Check a claim",
+    "thesis": "Challenge a thesis",
+    "assumption": "Change an assumption",
+    "target": "Opens {ticker} on {date}, default view."
+  },
+  "preview": {
+    "button": "Preview briefing",
+    "title": "Briefing preview",
+    "previewOnly": "Preview only. No email has been sent.",
+    "subjectLabel": "Subject",
+    "subject": "Other Side morning brief · {ticker} · {date}",
+    "morningLabel": "Morning",
+    "snapshotLabel": "Snapshot",
+    "snapshotValue": "{date} session, treated as available the next morning (replay rule)",
+    "observedTitle": "Observed in the visible sample",
+    "noObservations": "No approved observation is available at this cutoff.",
+    "evidenceLabel": "Evidence",
+    "caveatsTitle": "Caveats",
+    "contextLabel": "Context",
+    "copy": "Copy text",
+    "copied": "Copied to the clipboard.",
+    "copyFailed": "Copy failed in this browser. Select the text manually.",
+    "download": "Download draft (.eml)",
+    "downloaded": "Draft downloaded. Nothing has been sent.",
+    "close": "Close preview"
+  },
+  "focus": {
+    "expand": "Expand",
+    "close": "Close presentation view"
   }
 }

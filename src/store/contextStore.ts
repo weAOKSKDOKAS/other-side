@@ -7,6 +7,17 @@ import {
 } from '../engine/context';
 import type { Manifest } from '../engine/manifest';
 
+export interface ViewSnapshot {
+  route: string;
+  date: string | null;
+}
+
+export interface ControlFocusRequest {
+  selector: string;
+  panel: 'flow' | null;
+  token: number;
+}
+
 export interface ContextStore extends AnalyticalContext {
   briefDate: string | null;
   demoMode: boolean;
@@ -14,6 +25,8 @@ export interface ContextStore extends AnalyticalContext {
   demoToken: string;
   liveEndpoint: string;
   coachStep: number;
+  viewSnapshot: ViewSnapshot | null;
+  focusRequest: ControlFocusRequest | null;
   contextKey: string;
   setLocale: (locale: Locale) => void;
   setTicker: (ticker: string) => void;
@@ -26,6 +39,9 @@ export interface ContextStore extends AnalyticalContext {
   setDemoToken: (demoToken: string) => void;
   setLiveEndpoint: (liveEndpoint: string) => void;
   setCoachStep: (coachStep: number) => void;
+  setViewSnapshot: (route: string, date: string | null) => void;
+  requestControlFocus: (selector: string, panel?: 'flow' | null) => void;
+  clearFocusRequest: () => void;
   applyManifest: (manifest: Manifest | null) => void;
 }
 
@@ -43,6 +59,7 @@ export const initialAnalyticalContext: AnalyticalContext = {
 };
 
 export const useContextStore = create<ContextStore>()((set) => {
+  let focusToken = 0;
   const patchContext = (partial: Partial<AnalyticalContext>) =>
     set((state) => {
       const next: AnalyticalContext = { ...state, ...partial };
@@ -57,6 +74,8 @@ export const useContextStore = create<ContextStore>()((set) => {
     demoToken: '',
     liveEndpoint: 'http://localhost:8787/api/explain',
     coachStep: -1,
+    viewSnapshot: null,
+    focusRequest: null,
     contextKey: computeContextKey(initialAnalyticalContext),
 
     setLocale: (locale) => patchContext({ locale }),
@@ -74,6 +93,17 @@ export const useContextStore = create<ContextStore>()((set) => {
     setDemoToken: (demoToken) => set({ demoToken: demoToken.trim() }),
     setLiveEndpoint: (liveEndpoint) => set({ liveEndpoint: liveEndpoint.trim() }),
     setCoachStep: (coachStep) => set({ coachStep }),
+    setViewSnapshot: (route, date) =>
+      set((state) =>
+        state.viewSnapshot !== null && state.viewSnapshot.route === route && state.viewSnapshot.date === date
+          ? state
+          : { viewSnapshot: { route, date } },
+      ),
+    requestControlFocus: (selector, panel = null) => {
+      focusToken += 1;
+      set({ focusRequest: { selector, panel, token: focusToken } });
+    },
+    clearFocusRequest: () => set({ focusRequest: null }),
 
     applyManifest: (manifest) => {
       if (!manifest) return;

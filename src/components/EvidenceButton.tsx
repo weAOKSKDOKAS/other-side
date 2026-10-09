@@ -20,7 +20,7 @@ export function EvidenceButton({ factId, children, className, onActivate }: Evid
       aria-label={t('stock.evidenceAria', { id: factId })}
       title={t('stock.evidenceAria', { id: factId })}
       onClick={handleClick}
-      className={`rounded px-1 text-inherit underline decoration-dotted decoration-muted/60 underline-offset-4 transition-colors hover:bg-white/5 hover:decoration-brand ${className ?? ''}`}
+      className={`rounded px-1 text-inherit underline decoration-dotted decoration-lineStrong underline-offset-4 transition-colors hover:bg-brand/10 hover:decoration-brand ${className ?? ''}`}
     >
       {children}
     </button>

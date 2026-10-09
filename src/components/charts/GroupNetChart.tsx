@@ -17,9 +17,10 @@ import { tickLabel, xTickLabels, yAxisTicks } from './axisTicks';
 interface GroupNetChartProps {
   points: CumulativePoint[];
   locale: Locale;
+  presentation?: boolean;
 }
 
-export function GroupNetChart({ points, locale }: GroupNetChartProps) {
+export function GroupNetChart({ points, locale, presentation = false }: GroupNetChartProps) {
   const { t } = useTranslation();
   const intl = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 });
   const data = points.map((point) => ({
@@ -43,39 +44,48 @@ export function GroupNetChart({ points, locale }: GroupNetChartProps) {
     <div
       role="img"
       aria-label={t('stock.groupNetChartAria', { count: String(points.length) })}
-      className="h-64 w-full"
+      className={presentation ? 'h-[55vh] min-h-[20rem] w-full' : 'h-64 w-full'}
     >
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={data} margin={{ top: 8, right: 48, bottom: 0, left: 8 }}>
-          <CartesianGrid stroke="#1E293B" vertical={false} />
-          <XAxis dataKey="label" tick={{ fill: '#94A3B8', fontSize: 11 }} tickLine={false} ticks={xTicks} interval={0} />
+          <CartesianGrid stroke="#E3E8F0" vertical={false} />
+          <XAxis dataKey="label" tick={{ fill: '#5A6B84', fontSize: 11 }} tickLine={false} axisLine={{ stroke: '#E3E8F0' }} ticks={xTicks} interval={0} />
           <YAxis
             domain={[yMin, yMax]}
             ticks={yTicks}
-            tick={{ fill: '#94A3B8', fontSize: 11 }}
+            tick={{ fill: '#5A6B84', fontSize: 11 }}
             tickLine={false}
+            axisLine={false}
             tickFormatter={tickLabel}
             width={52}
           />
           <Tooltip
-            contentStyle={{ background: '#121A2B', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8 }}
-            labelStyle={{ color: '#E6EAF2', fontSize: 12 }}
+            contentStyle={{
+              background: '#FFFFFF',
+              border: '1px solid #E3E8F0',
+              borderRadius: 8,
+              boxShadow: '0 8px 24px -16px rgba(11, 18, 32, 0.35)',
+            }}
+            labelStyle={{ color: '#0B1220', fontSize: 12, fontWeight: 600 }}
             itemStyle={{ fontSize: 12 }}
             formatter={(value: unknown, name: string) => [
               typeof value === 'number' ? intl.format(value) : '—',
               legendLabel(name),
             ]}
           />
-          <Legend formatter={(name: string) => legendLabel(name)} wrapperStyle={{ fontSize: 12 }} />
-          <Line type="linear" dataKey="app" stroke="#14B8A6" strokeWidth={2} dot={false} connectNulls={false} />
-          <Line type="linear" dataKey="institution" stroke="#F58220" strokeWidth={2} dot={false} connectNulls={false} />
-          <Line type="linear" dataKey="other" stroke="#94A3B8" strokeWidth={1.5} dot={false} connectNulls={false} />
+          <Legend
+            formatter={(name: string) => legendLabel(name)}
+            wrapperStyle={{ fontSize: 12, color: '#0B1220', paddingTop: 4 }}
+          />
+          <Line type="linear" dataKey="app" stroke="#0F766E" strokeWidth={2} dot={false} connectNulls={false} />
+          <Line type="linear" dataKey="institution" stroke="#B4530A" strokeWidth={2} dot={false} connectNulls={false} />
+          <Line type="linear" dataKey="other" stroke="#8494AB" strokeWidth={1.5} dot={false} connectNulls={false} />
           <Area
             type="linear"
             dataKey="unknown"
             stroke="#64748B"
             fill="#64748B"
-            fillOpacity={0.12}
+            fillOpacity={0.1}
             strokeWidth={1.5}
             strokeDasharray="4 3"
             dot={false}

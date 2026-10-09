@@ -35,7 +35,9 @@
     "open": "Buka",
     "noSnapshot": "Belum ada sesi terekam sebelum pagi ini.",
     "slotLabel": "Slot watchlist {number}",
-    "slotAwaiting": "Menunggu data terverifikasi"
+    "slotAwaiting": "Menunggu data terverifikasi",
+    "verifiedCase": "Kasus terverifikasi",
+    "nextActions": "Langkah berikutnya"
   },
   "stock": {
     "title": "Tampilan saham",
@@ -336,5 +338,76 @@
   },
   "footer": {
     "line": "Prototipe replay historis · bukan perusahaan pialang beroperasi"
+  },
+  "status": {
+    "observed": "Terobservasi",
+    "notObserved": "Tidak terobservasi",
+    "notEnough": "Data tidak cukup",
+    "unavailable": "Tidak tersedia"
+  },
+  "radar": {
+    "title": "Replay Radar",
+    "intro": "Aktivitas bertanggal dari fakta yang tersedia di tampilan ini, terbaru lebih dulu.",
+    "filterAria": "Filter radar",
+    "filter": {
+      "all": "Semua",
+      "activity": "Perubahan aktivitas",
+      "coverage": "Cakupan"
+    },
+    "empty": "Belum ada yang memenuhi syarat di tampilan ini.",
+    "comparisonLabel": "Perbandingan pada {date}:",
+    "versus": "terhadap",
+    "item": {
+      "C25": "Perbandingan snapshot",
+      "C12": "Rentetan positif institution-facing",
+      "C13": "Pembeli bersih terbesar institution-facing",
+      "C16": "Perubahan arah CC",
+      "C17": "Perubahan arah AZ",
+      "C03": "Cakupan sesi"
+    }
+  },
+  "claim": {
+    "title": "Pemeriksaan klaim",
+    "intro": "Dua pertanyaan yang dapat dijawab baris terlihat pada snapshot ini. Tampilkan memperlihatkan klaim yang diperiksa, alasannya, dan perbandingan bila fakta membawanya.",
+    "reveal": "Tampilkan",
+    "hide": "Sembunyikan",
+    "q12": "Lot bersih institution-facing positif terobservasi selama lima sesi?",
+    "q13": "Lot bersih institution-facing terbesar terobservasi selama lima sesi?"
+  },
+  "explore": {
+    "title": "Jelajahi Other Side",
+    "intro": "Pilih titik awal. Setiap pintasan tetap berada di dalam replay historis.",
+    "tour": "Tur terpandu",
+    "restartTour": "Mulai ulang tur",
+    "tourHint": "Sembilan langkah melalui tanggal replay yang dipatok.",
+    "claim": "Periksa klaim",
+    "thesis": "Uji tesis",
+    "assumption": "Ubah asumsi",
+    "target": "Membuka {ticker} pada {date}, tampilan default."
+  },
+  "preview": {
+    "button": "Pratinjau brief",
+    "title": "Pratinjau brief",
+    "previewOnly": "Hanya pratinjau. Tidak ada email yang dikirim.",
+    "subjectLabel": "Subjek",
+    "subject": "Brief pagi Other Side · {ticker} · {date}",
+    "morningLabel": "Pagi",
+    "snapshotLabel": "Snapshot",
+    "snapshotValue": "Sesi {date}, diperlakukan tersedia pagi berikutnya (aturan replay)",
+    "observedTitle": "Teramati dalam sampel yang terlihat",
+    "noObservations": "Tidak ada observasi tersetujui yang tersedia pada titik potong ini.",
+    "evidenceLabel": "Bukti",
+    "caveatsTitle": "Catatan",
+    "contextLabel": "Konteks",
+    "copy": "Salin teks",
+    "copied": "Tersalin ke papan klip.",
+    "copyFailed": "Gagal menyalin di peramban ini. Pilih teksnya secara manual.",
+    "download": "Unduh draf (.eml)",
+    "downloaded": "Draf diunduh. Tidak ada yang dikirim.",
+    "close": "Tutup pratinjau"
+  },
+  "focus": {
+    "expand": "Perbesar",
+    "close": "Tutup tampilan presentasi"
   }
 }
