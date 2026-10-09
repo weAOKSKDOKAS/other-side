@@ -1,0 +1,268 @@
+{
+  "app": {
+    "wordmark": "Other Side",
+    "pill": "Proposed Mirae feature"
+  },
+  "badge": {
+    "historical": "Historical replay",
+    "dataThrough": "data through {date}",
+    "dataThroughPending": "data coverage pending import",
+    "replayShort": "Replay · {date}"
+  },
+  "nav": {
+    "brief": "Brief",
+    "stock": "Stock",
+    "method": "Method",
+    "import": "Import"
+  },
+  "locale": {
+    "label": "Language",
+    "en": "EN",
+    "id": "ID"
+  },
+  "states": {
+    "loading": "Loading…",
+    "empty": "Nothing to show yet.",
+    "unavailable": "Not available in this view.",
+    "error": "Something went wrong. Please try again."
+  },
+  "brief": {
+    "title": "Brief",
+    "emptyHint": "Broker-flow cards will appear here once a session is selected."
+  },
+  "stock": {
+    "title": "Stock view",
+    "companyName": "PT Singaraja Putra",
+    "sessionLabel": "Selected session",
+    "periodLabel": "Period",
+    "proxyDisclaimer": "implied price reference, not close",
+    "proxyChartTitle": "Net-flow implied price reference",
+    "groupNetChartTitle": "Cumulative group net flow",
+    "proxyChartAria": "Daily net-flow implied price reference, {count} captured sessions",
+    "groupNetChartAria": "Cumulative group net flows over {count} sessions",
+    "evidenceAria": "Open evidence for {id}",
+    "groupApp": "App-facing brokers",
+    "groupInstitution": "Institution-facing brokers",
+    "groupOther": "Other / mixed brokers",
+    "groupUnknown": "Unclassified",
+    "groupResidual": "Visible sample residual (all brokers)",
+    "cardTitle": "Other Side",
+    "ruleBasedBadge": "Rule-based preview",
+    "cardEmpty": "No approved claims at this point.",
+    "nothingYet": "Nothing published yet at this point.",
+    "showAll": "Show all ({count})",
+    "storyTitle": "Story",
+    "healthTitle": "Health",
+    "flowTitle": "Flow",
+    "flowTopBuyers": "Top net buyers (visible)",
+    "flowTopSellers": "Top net sellers (visible)",
+    "flowLotsNote": "Net lots in the visible sample. Missing broker entries are unknown, not zero.",
+    "flowLotsUnit": "lots",
+    "panelsLabel": "Panels",
+    "strength": {
+      "Strong": "Strong",
+      "Moderate": "Moderate",
+      "Weak": "Weak",
+      "Not enough data": "Not enough data"
+    },
+    "section": {
+      "observed": "Observed",
+      "interpretation": "Interpretation",
+      "unknown": "Unknown"
+    }
+  },
+  "thesis": {
+    "title": "Thesis check",
+    "intro": "Pick a common claim about this stock to see what the visible data supports, what contradicts it, and what stays unknown.",
+    "theses": {
+      "T-INST-LED": "Institutions are accumulating",
+      "T-HP-SMART": "HP is smart money",
+      "T-PRICE-PROOF": "The price rise proves the business improved"
+    },
+    "buckets": {
+      "supports": "Supports",
+      "contradicts": "Contradicts",
+      "unknown": "Unknown"
+    },
+    "savedBadge": "Saved Qwen answer · replay",
+    "empty": "Nothing in this bucket at this point.",
+    "notEvaluable": "Not evaluable at this point.",
+    "insufficient": "The saved answer finds the evidence insufficient for this thesis at this point.",
+    "askPlaceholder": "Ask about this stock…",
+    "askButton": "Ask",
+    "uncovered": "The saved library does not cover this question.",
+    "suggest": "Try one of these:",
+    "refusalIdentity": "Broker summaries do not identify individual investors.",
+    "refusalAdvice": "Other Side explains activity and uncertainty. It does not give buy or sell instructions.",
+    "loading": "Loading saved answer…",
+    "liveBadge": "Live Qwen · historical data",
+    "liveButton": "Ask live",
+    "liveEndpoint": "Live endpoint",
+    "liveToken": "Demo token",
+    "liveNote": "Kept in memory only, sent solely in the Authorization header.",
+    "liveFailed": "The live answer did not arrive or did not validate."
+  },
+  "scrubber": {
+    "label": "Session navigation",
+    "title": "What could you know at this point?",
+    "replayRule": "{date} session · available after publication (replay rule)",
+    "prev": "Previous session",
+    "next": "Next session",
+    "sliderAria": "Captured session scrubber",
+    "play": "Play",
+    "stop": "Stop",
+    "quickStops": "Quick stops",
+    "quickStopAria": "Jump to {date}",
+    "stripLabel": "Session markers",
+    "markerCapturedAria": "{date}: captured session",
+    "markerHolidayAria": "{date}: market holiday",
+    "markerGreyAria": "{date}: {status}. {reason}",
+    "markerExcluded": "Excluded",
+    "markerMissing": "Not captured",
+    "markerHolidayShort": "holiday",
+    "excludedExplain": "This session stays outside the clean window: its source screenshots overlap and the conflicts cannot be resolved without silent netting, which the method never does.",
+    "missingExplain": "No broker summary was captured for this date, so nothing is known about it — the gap is shown, not filled with zeros."
+  },
+  "changed": {
+    "title": "What changed since the previous session",
+    "range": "{from} → {to}",
+    "noPrevious": "No previous captured session, so nothing can be compared yet."
+  },
+  "trade": {
+    "openSell": "Simulate Sell",
+    "openBuy": "Simulate Buy",
+    "title": "Who am I trading with?",
+    "banner": "Simulated · historical snapshot after publication. No order will be placed.",
+    "asOf": "Snapshot of the {session} session · broker data for a session becomes available the next day at 00:00 WIB (replay rule).",
+    "holidayNextDay": "{date}, the day after the session, was a market holiday.",
+    "sellFallback": "The available data does not support a five-session buying claim.",
+    "positiveSessions": "Five positive sessions: {dates}",
+    "weakLinkLabel": "Weak link:",
+    "vs": "vs",
+    "shortInstitution": "institution-facing",
+    "shortApp": "app-facing",
+    "shortOther": "other / mixed",
+    "shortUnknown": "unclassified",
+    "showEvidence": "Show evidence",
+    "buyToday": "Today's net-flow implied price reference:",
+    "buyWindow": "Institution-facing net-buy implied reference (window so far):",
+    "buyAbove": "Today's reference is above the window's institution-facing reference.",
+    "buyBelow": "Today's reference is below the window's institution-facing reference.",
+    "notCostBasis": "Both are net-flow implied price references: not official closes, VWAP, cost bases or executable quotes.",
+    "limitsTitle": "Limits",
+    "limitSell": "This does not identify the buyer of your order.",
+    "limitBuy": "This does not identify the seller to your order.",
+    "identityUnknown": "Who the end clients are, and whether they still hold the shares, is unknown.",
+    "close": "Close simulation"
+  },
+  "whatIf": {
+    "badge": "Your assumption: {code} treated as unclassified",
+    "groupTotalsTitle": "Group totals, before vs after",
+    "groupColumn": "Group",
+    "before": "Before",
+    "after": "After",
+    "direction": {
+      "unchanged": "unchanged",
+      "remains_positive": "direction remains positive",
+      "remains_negative": "direction remains negative",
+      "to_zero": "moves to zero",
+      "from_zero": "moves away from zero",
+      "flipped": "direction flips"
+    },
+    "changedTitle": "Claims that changed",
+    "survivedTitle": "Claims that survived",
+    "nowAvailable": "now available",
+    "noLongerAvailable": "no longer available",
+    "wordingChanged": "wording changed",
+    "survivedCount": "{count} statements stay exactly the same.",
+    "show": "Show",
+    "hide": "Hide",
+    "reasonLabel": "Why it no longer holds",
+    "reasonStreakBreak": "The five-session run for {group} no longer holds: on {date} its net lots turn from {before} to {after} without {code}.",
+    "reasonStreakNotLargest": "The five-session run for {group} no longer holds: on {date} it is no longer the strictly largest visible net buyer without {code}.",
+    "noClaimChanges": "No approved claims change under this assumption.",
+    "rowsNote": "Raw source rows are unchanged; only the group mapping of {code} is assumed different.",
+    "reset": "Reset to baseline",
+    "assumeLabel": "?",
+    "assumeAria": "What if the client profile of this broker is unclear? Treat {code} as unclassified"
+  },
+  "evidence": {
+    "title": "Evidence",
+    "close": "Close evidence",
+    "tabSummary": "Summary",
+    "tabRows": "Source rows",
+    "tabMethod": "Method",
+    "summary": {
+      "claimsLabel": "Approved claims",
+      "noClaims": "No approved claims reference this fact.",
+      "factIdLabel": "Fact ID",
+      "strengthLabel": "Evidence strength",
+      "approxLabel": "Approximate display",
+      "parsedLabel": "Parsed source-label total",
+      "lots": "{value} lots",
+      "value": "Rp{value}",
+      "notAvailable": "Not available in this view."
+    },
+    "rows": {
+      "date": "Date",
+      "side": "Side",
+      "rank": "Rank",
+      "broker": "Broker",
+      "netLots": "Net lots",
+      "netValue": "Net value (IDR)",
+      "sourceAvg": "Source avg",
+      "rawLabel": "Raw label",
+      "rowId": "Row ID",
+      "buy": "Buy",
+      "sell": "Sell",
+      "unknownNote": "A broker missing from this table is unknown, not zero.",
+      "noRows": "This fact is not built from source rows."
+    },
+    "method": {
+      "formulaLabel": "Formula",
+      "periodLabel": "Period",
+      "cutoffLabel": "Cutoff",
+      "coverageLabel": "Coverage note",
+      "exclusionsLabel": "Exclusions",
+      "noExclusions": "No excluded or missing sessions fall inside this period.",
+      "excluded": "Excluded",
+      "missing": "Not captured",
+      "formula": {
+        "session-list": "Lists the captured market sessions in the period from the session calendar; weekends and holidays are not sessions.",
+        "session-count": "Counts the captured sessions in the period from the session calendar.",
+        "coverage": "Expected sessions minus captured sessions; the gaps (excluded, missing, holiday) are named, not filled with zeros.",
+        "group-net": "Sums signed net lots over the visible rows whose broker maps to this group; the side supplies the sign.",
+        "broker-ranking": "Sorts the visible rows of one side by signed net lots; at most nine ranks are visible per side per date.",
+        "price-reference": "Sum of net-buy value IDR ÷ (100 × sum of net-buy lots) over the visible rows — a net-flow implied price reference, not an official close, VWAP, cost basis or executable quote.",
+        "price-change": "The later reference minus the earlier reference of the same kind.",
+        "streak": "Checks the five most recent actual market sessions; holidays do not break a streak, while a missing or excluded session means not enough data.",
+        "daily-activity": "Sums signed net lots per session for one broker code.",
+        "session-change": "Compares group net lots at the previous captured session with the selected session.",
+        "broker-observation": "Signed net lots for one broker over the period; no holdings or profit are inferred.",
+        "reversal": "Both directions observed through one broker code; a matched round trip is not proven.",
+        "sensitivity": "Group net lots recomputed with one broker moved to the unknown group, compared against the baseline mapping.",
+        "event": "Company events whose verified publication date is at or before the cutoff.",
+        "label-evidence": "Raw source labels and profile evidence behind the broker-group mapping; profiles do not establish customer identity."
+      }
+    }
+  },
+  "method": {
+    "title": "Method",
+    "sourceTitle": "Data source",
+    "sourceBody": "Daily broker summary from Stockbit in NET mode: the visible top nine brokers on each side, net buy and net sell. The side supplies the sign — a broker on the net-buy side is buying, and a broker on the net-sell side is selling. Missing broker entries are unknown, not zero.",
+    "windowTitle": "Clean default window",
+    "windowBody": "14 Aug–23 Sep 2026, 26 captured sessions. 13 Aug 2026 is quarantined (overlapping screenshots, 22 rows per side, brokers on both sides). 17 Aug and 25 Aug 2026 are market holidays, and 8 Sep 2026 was not captured.",
+    "replayTitle": "Replay assumption",
+    "replayBody": "Broker data for session D is treated as available at D+1 00:00 WIB. Events use verified publication dates, not effective dates; an event without a verified publication date is unavailable in strict replay. No future points, event text or whole-window claims appear in an earlier view.",
+    "priceTitle": "Net-flow implied price references",
+    "priceBody": "A day's reference is the sum of net-buy value in IDR divided by 100 × the sum of net-buy lots, over that day's visible net-buy rows. Group references apply the same ratio to the group's net-buy rows; XL's selling reference uses its net-sell rows. These are net-flow implied price references — not official closes, VWAP, cost basis or executable quotes."
+  },
+  "import": {
+    "title": "Import",
+    "note": "Data import requires the demo token, typed by the evaluator. The token is kept in memory only and sent solely in the Authorization header.",
+    "pending": "Import is not wired in this build."
+  },
+  "footer": {
+    "line": "Historical replay prototype · not an operating brokerage"
+  }
+}

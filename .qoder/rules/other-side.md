@@ -51,6 +51,7 @@ TECH AND DESIGN
 - Simulated order sheets send no trading request.
 
 PROCESS
-- For each task: inspect existing work, give a short plan and file list, implement only that task, run relevant tests and npm run build, then report what you verified and any blocker.
+- For each task: inspect existing work, give a short plan and file list, implement only that task, run npm run build once at the end and fix type errors, then report what changed and any blocker.
+- Testing is done by the team outside Qoder: do not write new test files, do not run npm test, do not open a browser and do not install tools for visual checks. Keep existing tests compiling; do not delete them.
 - Never manufacture data, sources, passing tests, cloud receipts or Qoder logs.
 - Record material decisions in docs/decisions.md.

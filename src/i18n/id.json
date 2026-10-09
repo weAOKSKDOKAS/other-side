@@ -1,0 +1,268 @@
+{
+  "app": {
+    "wordmark": "Other Side",
+    "pill": "Fitur usulan Mirae Asset"
+  },
+  "badge": {
+    "historical": "Replay data historis",
+    "dataThrough": "data hingga {date}",
+    "dataThroughPending": "cakupan data menunggu impor",
+    "replayShort": "Replay · {date}"
+  },
+  "nav": {
+    "brief": "Brief",
+    "stock": "Saham",
+    "method": "Metode",
+    "import": "Impor"
+  },
+  "locale": {
+    "label": "Bahasa",
+    "en": "EN",
+    "id": "ID"
+  },
+  "states": {
+    "loading": "Memuat…",
+    "empty": "Belum ada data untuk ditampilkan.",
+    "unavailable": "Tidak tersedia pada tampilan ini.",
+    "error": "Terjadi kesalahan. Silakan coba lagi."
+  },
+  "brief": {
+    "title": "Brief",
+    "emptyHint": "Kartu arus broker akan tampil di sini setelah sesi dipilih."
+  },
+  "stock": {
+    "title": "Tampilan saham",
+    "companyName": "PT Singaraja Putra",
+    "sessionLabel": "Sesi terpilih",
+    "periodLabel": "Periode",
+    "proxyDisclaimer": "referensi harga tersirat, bukan harga penutup",
+    "proxyChartTitle": "Referensi harga tersirat arus bersih",
+    "groupNetChartTitle": "Arus bersih kumulatif per kelompok",
+    "proxyChartAria": "Referensi harga tersirat arus bersih harian, {count} sesi terekam",
+    "groupNetChartAria": "Arus bersih kumulatif per kelompok selama {count} sesi",
+    "evidenceAria": "Buka bukti untuk {id}",
+    "groupApp": "Broker berorientasi aplikasi",
+    "groupInstitution": "Broker berorientasi institusi",
+    "groupOther": "Broker lain / campuran",
+    "groupUnknown": "Tidak terklasifikasi",
+    "groupResidual": "Sisa sampel terlihat (semua broker)",
+    "cardTitle": "Other Side",
+    "ruleBasedBadge": "Pratinjau berbasis aturan",
+    "cardEmpty": "Belum ada klaim tersetujui pada titik ini.",
+    "nothingYet": "Belum ada publikasi apa pun pada titik ini.",
+    "showAll": "Tampilkan semua ({count})",
+    "storyTitle": "Cerita",
+    "healthTitle": "Kesehatan",
+    "flowTitle": "Arus",
+    "flowTopBuyers": "Pembeli bersih teratas (terlihat)",
+    "flowTopSellers": "Penjual bersih teratas (terlihat)",
+    "flowLotsNote": "Lot bersih dalam sampel terlihat. Entri broker yang hilang tidak diketahui, bukan nol.",
+    "flowLotsUnit": "lot",
+    "panelsLabel": "Panel",
+    "strength": {
+      "Strong": "Kuat",
+      "Moderate": "Sedang",
+      "Weak": "Lemah",
+      "Not enough data": "Data tidak cukup"
+    },
+    "section": {
+      "observed": "Teramati",
+      "interpretation": "Interpretasi",
+      "unknown": "Tidak diketahui"
+    }
+  },
+  "thesis": {
+    "title": "Pemeriksaan tesis",
+    "intro": "Pilih klaim umum tentang saham ini untuk melihat apa yang didukung data terlihat, apa yang menentangnya, dan apa yang tetap tidak diketahui.",
+    "theses": {
+      "T-INST-LED": "Institusi sedang mengakumulasi",
+      "T-HP-SMART": "HP adalah smart money",
+      "T-PRICE-PROOF": "Kenaikan harga membuktikan bisnis membaik"
+    },
+    "buckets": {
+      "supports": "Mendukung",
+      "contradicts": "Menentang",
+      "unknown": "Tidak diketahui"
+    },
+    "savedBadge": "Jawaban Qwen tersimpan · replay",
+    "empty": "Tidak ada apa pun di kelompok ini pada titik ini.",
+    "notEvaluable": "Tidak dapat dinilai pada titik ini.",
+    "insufficient": "Jawaban tersimpan menilai bukti belum cukup untuk tesis ini pada titik ini.",
+    "askPlaceholder": "Tanyakan tentang saham ini…",
+    "askButton": "Tanya",
+    "uncovered": "Pustaka jawaban tersimpan tidak mencakup pertanyaan ini.",
+    "suggest": "Coba salah satu dari ini:",
+    "refusalIdentity": "Ringkasan broker tidak mengidentifikasi investor perorangan.",
+    "refusalAdvice": "Other Side menjelaskan aktivitas dan ketidakpastian. Ia tidak memberikan instruksi beli atau jual.",
+    "loading": "Memuat jawaban tersimpan…",
+    "liveBadge": "Qwen langsung · data historis",
+    "liveButton": "Tanya langsung",
+    "liveEndpoint": "Endpoint langsung",
+    "liveToken": "Token demo",
+    "liveNote": "Hanya disimpan di memori, hanya dikirim pada header Authorization.",
+    "liveFailed": "Jawaban langsung tidak tiba atau tidak berhasil divalidasi."
+  },
+  "scrubber": {
+    "label": "Navigasi sesi",
+    "title": "Apa yang bisa Anda ketahui pada titik ini?",
+    "replayRule": "Sesi {date} · tersedia setelah publikasi (aturan replay)",
+    "prev": "Sesi sebelumnya",
+    "next": "Sesi berikutnya",
+    "sliderAria": "Penggeser sesi terekam",
+    "play": "Putar",
+    "stop": "Berhenti",
+    "quickStops": "Perhentian cepat",
+    "quickStopAria": "Lompat ke {date}",
+    "stripLabel": "Penanda sesi",
+    "markerCapturedAria": "{date}: sesi terekam",
+    "markerHolidayAria": "{date}: hari libur pasar",
+    "markerGreyAria": "{date}: {status}. {reason}",
+    "markerExcluded": "Dikeluarkan",
+    "markerMissing": "Tidak terekam",
+    "markerHolidayShort": "libur",
+    "excludedExplain": "Sesi ini tetap di luar jendela baku: tangkapan layar sumbernya tumpang tindih dan konfliknya tidak dapat diselesaikan tanpa penjaringan diam-diam, yang tidak pernah dilakukan metode ini.",
+    "missingExplain": "Tidak ada ringkasan broker yang terekam untuk tanggal ini, jadi tidak ada yang diketahui — kesenjangannya ditampilkan, bukan diisi dengan nol."
+  },
+  "changed": {
+    "title": "Apa yang berubah sejak sesi sebelumnya",
+    "range": "{from} → {to}",
+    "noPrevious": "Belum ada sesi terekam sebelumnya, jadi belum ada yang bisa dibandingkan."
+  },
+  "trade": {
+    "openSell": "Simulasi jual",
+    "openBuy": "Simulasi beli",
+    "title": "Dengan siapa saya bertransaksi?",
+    "banner": "Simulasi · potongan historis setelah publikasi. Tidak ada pesanan yang dikirim.",
+    "asOf": "Potongan sesi {session} · data broker untuk satu sesi tersedia pada hari berikutnya pukul 00:00 WIB (aturan replay).",
+    "holidayNextDay": "{date}, hari setelah sesi ini, adalah hari libur pasar.",
+    "sellFallback": "Data yang tersedia tidak mendukung klaim pembelian lima sesi.",
+    "positiveSessions": "Lima sesi positif: {dates}",
+    "weakLinkLabel": "Mata rantai terlemah:",
+    "vs": "vs",
+    "shortInstitution": "berorientasi institusi",
+    "shortApp": "berorientasi aplikasi",
+    "shortOther": "lain / campuran",
+    "shortUnknown": "tidak terklasifikasi",
+    "showEvidence": "Tampilkan bukti",
+    "buyToday": "Referensi harga tersirat arus bersih hari ini:",
+    "buyWindow": "Referensi tersirat beli bersih berorientasi institusi (jendela sejauh ini):",
+    "buyAbove": "Referensi hari ini berada di atas referensi berorientasi institusi selama jendela.",
+    "buyBelow": "Referensi hari ini berada di bawah referensi berorientasi institusi selama jendela.",
+    "notCostBasis": "Keduanya adalah referensi harga tersirat arus bersih: bukan penutup resmi, VWAP, dasar biaya, atau kutipan yang dapat dieksekusi.",
+    "limitsTitle": "Batasan",
+    "limitSell": "Ini tidak mengidentifikasi pembeli dari pesanan Anda.",
+    "limitBuy": "Ini tidak mengidentifikasi penjual kepada pesanan Anda.",
+    "identityUnknown": "Siapa nasabah akhirnya, dan apakah mereka masih memegang sahamnya, tidak diketahui.",
+    "close": "Tutup simulasi"
+  },
+  "whatIf": {
+    "badge": "Asumsi Anda: {code} diperlakukan sebagai tidak terklasifikasi",
+    "groupTotalsTitle": "Total grup, sebelum vs sesudah",
+    "groupColumn": "Grup",
+    "before": "Sebelum",
+    "after": "Sesudah",
+    "direction": {
+      "unchanged": "tetap",
+      "remains_positive": "arah tetap positif",
+      "remains_negative": "arah tetap negatif",
+      "to_zero": "menjadi nol",
+      "from_zero": "bergerak dari nol",
+      "flipped": "arah berbalik"
+    },
+    "changedTitle": "Klaim yang berubah",
+    "survivedTitle": "Klaim yang tetap berlaku",
+    "nowAvailable": "kini tersedia",
+    "noLongerAvailable": "tidak lagi tersedia",
+    "wordingChanged": "redaksi berubah",
+    "survivedCount": "{count} pernyataan tetap persis sama.",
+    "show": "Tampilkan",
+    "hide": "Sembunyikan",
+    "reasonLabel": "Mengapa tidak lagi berlaku",
+    "reasonStreakBreak": "Rentetan lima sesi untuk {group} tidak lagi berlaku: pada {date} lot bersihnya berubah dari {before} menjadi {after} tanpa {code}.",
+    "reasonStreakNotLargest": "Rentetan lima sesi untuk {group} tidak lagi berlaku: pada {date} bukan lagi pembeli bersih terlihat terbesar secara ketat tanpa {code}.",
+    "noClaimChanges": "Tidak ada klaim yang disetujui berubah pada asumsi ini.",
+    "rowsNote": "Baris sumber mentah tidak berubah; hanya pemetaan grup {code} yang diasumsikan berbeda.",
+    "reset": "Kembali ke baseline",
+    "assumeLabel": "?",
+    "assumeAria": "Bagaimana jika profil klien broker ini tidak jelas? Perlakukan {code} sebagai tidak terklasifikasi"
+  },
+  "evidence": {
+    "title": "Bukti",
+    "close": "Tutup bukti",
+    "tabSummary": "Ringkasan",
+    "tabRows": "Baris sumber",
+    "tabMethod": "Metode",
+    "summary": {
+      "claimsLabel": "Klaim tersetujui",
+      "noClaims": "Tidak ada klaim tersetujui yang merujuk fakta ini.",
+      "factIdLabel": "ID fakta",
+      "strengthLabel": "Kekuatan bukti",
+      "approxLabel": "Tampilan perkiraan",
+      "parsedLabel": "Total pasti label sumber terparsing",
+      "lots": "{value} lot",
+      "value": "Rp{value}",
+      "notAvailable": "Tidak tersedia pada tampilan ini."
+    },
+    "rows": {
+      "date": "Tanggal",
+      "side": "Sisi",
+      "rank": "Peringkat",
+      "broker": "Broker",
+      "netLots": "Lot bersih",
+      "netValue": "Nilai bersih (IDR)",
+      "sourceAvg": "Rata-rata sumber",
+      "rawLabel": "Label mentah",
+      "rowId": "ID baris",
+      "buy": "Beli",
+      "sell": "Jual",
+      "unknownNote": "Broker yang tidak ada di tabel ini tidak diketahui, bukan nol.",
+      "noRows": "Fakta ini tidak dibangun dari baris sumber."
+    },
+    "method": {
+      "formulaLabel": "Rumus",
+      "periodLabel": "Periode",
+      "cutoffLabel": "Titik potong",
+      "coverageLabel": "Catatan cakupan",
+      "exclusionsLabel": "Pengecualian",
+      "noExclusions": "Tidak ada sesi yang dikeluarkan atau tidak terekam di dalam periode ini.",
+      "excluded": "Dikeluarkan",
+      "missing": "Tidak terekam",
+      "formula": {
+        "session-list": "Mencantumkan sesi pasar terekam dalam periode dari kalender sesi; akhir pekan dan hari libur bukan sesi.",
+        "session-count": "Menghitung sesi terekam dalam periode dari kalender sesi.",
+        "coverage": "Sesi yang diharapkan dikurangi sesi terekam; kesenjangan (dikeluarkan, tidak terekam, libur) disebutkan, bukan diisi nol.",
+        "group-net": "Menjumlahkan lot bersih bertanda pada baris terlihat yang brokernya terpetakan ke kelompok ini; sisi menentukan tanda.",
+        "broker-ranking": "Mengurutkan baris terlihat satu sisi berdasarkan lot bersih bertanda; paling banyak sembilan peringkat terlihat per sisi per tanggal.",
+        "price-reference": "Jumlah nilai beli bersih IDR ÷ (100 × jumlah lot beli bersih) pada baris terlihat — referensi harga tersirat arus bersih, bukan penutup resmi, VWAP, dasar biaya, atau kutipan yang dapat dieksekusi.",
+        "price-change": "Referensi yang lebih baru dikurangi referensi yang lebih lama dari jenis yang sama.",
+        "streak": "Memeriksa lima sesi pasar terbaru yang sebenarnya; hari libur tidak memutus rangkaian, sedangkan sesi yang hilang atau dikeluarkan berarti data tidak cukup.",
+        "daily-activity": "Menjumlahkan lot bersih bertanda per sesi untuk satu kode broker.",
+        "session-change": "Membandingkan lot bersih per kelompok pada sesi terekam sebelumnya dengan sesi terpilih.",
+        "broker-observation": "Lot bersih bertanda untuk satu broker selama periode; tidak ada kepemilikan atau keuntungan yang disimpulkan.",
+        "reversal": "Kedua arah teramati melalui satu kode broker; putaran berpasangan tidak terbukti.",
+        "sensitivity": "Lot bersih per kelompok dihitung ulang dengan satu broker dipindahkan ke kelompok tidak diketahui, dibandingkan dengan pemetaan baku.",
+        "event": "Peristiwa perusahaan yang tanggal publikasinya terverifikasi pada atau sebelum titik potong.",
+        "label-evidence": "Label sumber mentah dan bukti profil di balik pemetaan kelompok broker; profil tidak menetapkan identitas nasabah."
+      }
+    }
+  },
+  "method": {
+    "title": "Metode",
+    "sourceTitle": "Sumber data",
+    "sourceBody": "Ringkasan broker harian dari Stockbit dalam mode NET: sembilan broker teratas yang terlihat di tiap sisi, beli bersih dan jual bersih. Sisi menentukan tanda — broker di sisi beli bersih sedang membeli, dan broker di sisi jual bersih sedang menjual. Entri broker yang hilang bersifat tidak diketahui, bukan nol.",
+    "windowTitle": "Jendela baku",
+    "windowBody": "14 Agu–23 Sep 2026, 26 sesi terekam. 13 Agu 2026 dikarantina (tangkapan layar tumpang tindih, 22 baris per sisi, broker di kedua sisi). 17 Agu dan 25 Agu 2026 adalah hari libur pasar, dan 8 Sep 2026 tidak terekam.",
+    "replayTitle": "Asumsi replay",
+    "replayBody": "Data broker untuk sesi D dianggap tersedia pada D+1 pukul 00:00 WIB. Peristiwa memakai tanggal publikasi terverifikasi, bukan tanggal efektif; peristiwa tanpa tanggal publikasi terverifikasi tidak tersedia dalam replay ketat. Tidak ada titik data, teks peristiwa, atau klaim keseluruhan jendela di masa depan yang tampil pada tampilan lebih awal.",
+    "priceTitle": "Referensi harga tersirat arus bersih",
+    "priceBody": "Referensi satu hari adalah jumlah nilai beli bersih dalam IDR dibagi 100 × jumlah lot beli bersih, pada baris beli bersih terlihat hari itu. Referensi kelompok memakai rasio yang sama pada baris beli bersih kelompok; referensi penjualan XL memakai baris jual bersihnya. Ini adalah referensi harga tersirat arus bersih — bukan penutup resmi, VWAP, dasar biaya, atau kutipan yang dapat dieksekusi."
+  },
+  "import": {
+    "title": "Impor",
+    "note": "Impor data memerlukan token demo yang diketik evaluator. Token hanya disimpan di memori dan hanya dikirim pada header Authorization.",
+    "pending": "Impor belum tersambung pada build ini."
+  },
+  "footer": {
+    "line": "Prototipe replay historis · bukan perusahaan pialang beroperasi"
+  }
+}

@@ -1,0 +1,494 @@
+import type { BrokerGroup } from '../data/schemas';
+import { computeContextKey } from '../engine/context';
+import type { BilingualText, Fact, FactKey, FactValue, FactsContext, FactsDocument, GroupFocus } from '../engine/facts';
+import { focusValue } from '../engine/facts';
+import type { PredicateStatus } from '../engine/predicates';
+import {
+  CAVEATS,
+  CLAIM_TEMPLATES,
+  CURATED_QUESTIONS,
+  type CaveatKey,
+  type ClaimValueSlot,
+  type TemplateNode,
+  type WordingVariant,
+} from './templates';
+
+export type ClaimSection = 'observed' | 'interpretation' | 'unknown' | 'supports' | 'contradicts';
+
+export type ClaimPredicate =
+  | { type: 'fact_available'; fact: FactKey }
+  | { type: 'fact_status'; fact: FactKey; status: PredicateStatus }
+  | { type: 'fact_bool'; fact: FactKey; equals: boolean }
+  | { type: 'fact_gt' | 'fact_lt' | 'fact_gte' | 'fact_lte'; fact: FactKey; value: number; focus?: BrokerGroup | 'residual' }
+  | { type: 'fact_dates_nonempty'; fact: FactKey; which: 'excluded' | 'missing' }
+  | { type: 'fact_ranking_has'; fact: FactKey; broker: string }
+  | { type: 'all' | 'any'; of: readonly ClaimPredicate[] }
+  | { type: 'not'; of: ClaimPredicate };
+
+export interface Claim {
+  claim_id: string;
+  section: ClaimSection;
+  facts: readonly FactKey[];
+  predicate: ClaimPredicate;
+  required_caveats: readonly CaveatKey[];
+  thesis?: string;
+}
+
+const VIS: CaveatKey[] = ['visible_sample'];
+const MAP: CaveatKey[] = ['team_mapping'];
+const MAP_VIS: CaveatKey[] = ['team_mapping', 'visible_sample'];
+const IMPL: CaveatKey[] = ['implied_reference'];
+const IMPL_VIS: CaveatKey[] = ['implied_reference', 'visible_sample'];
+const REV_VIS: CaveatKey[] = ['reversal', 'visible_sample'];
+const UNK: CaveatKey[] = ['unknown_not_zero'];
+
+export const CLAIMS: readonly Claim[] = [
+  { claim_id: 'CL-OBS-C02', section: 'observed', facts: ['C02'], predicate: { type: 'fact_available', fact: 'C02' }, required_caveats: VIS },
+  { claim_id: 'CL-OBS-C04', section: 'observed', facts: ['C04'], predicate: { type: 'fact_available', fact: 'C04' }, required_caveats: MAP_VIS },
+  { claim_id: 'CL-OBS-C05', section: 'observed', facts: ['C05'], predicate: { type: 'fact_available', fact: 'C05' }, required_caveats: MAP_VIS },
+  { claim_id: 'CL-OBS-C06', section: 'observed', facts: ['C06'], predicate: { type: 'fact_available', fact: 'C06' }, required_caveats: MAP_VIS },
+  { claim_id: 'CL-OBS-C07', section: 'observed', facts: ['C07'], predicate: { type: 'fact_available', fact: 'C07' }, required_caveats: VIS },
+  { claim_id: 'CL-OBS-C08', section: 'observed', facts: ['C08'], predicate: { type: 'fact_available', fact: 'C08' }, required_caveats: VIS },
+  { claim_id: 'CL-OBS-C09', section: 'observed', facts: ['C09'], predicate: { type: 'fact_available', fact: 'C09' }, required_caveats: VIS },
+  { claim_id: 'CL-OBS-C10', section: 'observed', facts: ['C10'], predicate: { type: 'fact_available', fact: 'C10' }, required_caveats: IMPL_VIS },
+  { claim_id: 'CL-OBS-C12', section: 'observed', facts: ['C12'], predicate: { type: 'fact_status', fact: 'C12', status: 'passes' }, required_caveats: MAP_VIS },
+  { claim_id: 'CL-OBS-C13', section: 'observed', facts: ['C13'], predicate: { type: 'fact_status', fact: 'C13', status: 'passes' }, required_caveats: MAP_VIS },
+  { claim_id: 'CL-OBS-C15', section: 'observed', facts: ['C15'], predicate: { type: 'fact_available', fact: 'C15' }, required_caveats: VIS },
+  { claim_id: 'CL-OBS-C16', section: 'observed', facts: ['C16'], predicate: { type: 'fact_bool', fact: 'C16', equals: true }, required_caveats: REV_VIS },
+  { claim_id: 'CL-OBS-C17', section: 'observed', facts: ['C17'], predicate: { type: 'fact_bool', fact: 'C17', equals: true }, required_caveats: REV_VIS },
+  { claim_id: 'CL-OBS-C25', section: 'observed', facts: ['C25'], predicate: { type: 'fact_available', fact: 'C25' }, required_caveats: MAP_VIS },
+  { claim_id: 'CL-INT-C11', section: 'interpretation', facts: ['C11'], predicate: { type: 'fact_available', fact: 'C11' }, required_caveats: IMPL },
+  { claim_id: 'CL-INT-C18', section: 'interpretation', facts: ['C18'], predicate: { type: 'fact_available', fact: 'C18' }, required_caveats: MAP_VIS },
+  { claim_id: 'CL-UNK-C01', section: 'unknown', facts: ['C01'], predicate: { type: 'fact_available', fact: 'C01' }, required_caveats: UNK },
+  { claim_id: 'CL-UNK-C03', section: 'unknown', facts: ['C03'], predicate: { type: 'fact_dates_nonempty', fact: 'C03', which: 'missing' }, required_caveats: UNK },
+  { claim_id: 'CL-UNK-C24', section: 'unknown', facts: ['C24'], predicate: { type: 'fact_available', fact: 'C24' }, required_caveats: MAP },
+  {
+    claim_id: 'CL-SUP-INST-LED',
+    section: 'supports',
+    facts: ['C05', 'C12'],
+    predicate: {
+      type: 'all',
+      of: [
+        { type: 'fact_gt', fact: 'C05', value: 0, focus: 'institution_facing' },
+        { type: 'fact_status', fact: 'C12', status: 'passes' },
+      ],
+    },
+    required_caveats: MAP_VIS,
+    thesis: 'T-INST-LED',
+  },
+  {
+    claim_id: 'CL-CON-INST-LED',
+    section: 'contradicts',
+    facts: ['C05', 'C12'],
+    predicate: {
+      type: 'any',
+      of: [
+        { type: 'fact_lt', fact: 'C05', value: 0, focus: 'institution_facing' },
+        { type: 'fact_status', fact: 'C12', status: 'fails' },
+      ],
+    },
+    required_caveats: MAP_VIS,
+    thesis: 'T-INST-LED',
+  },
+  {
+    claim_id: 'CL-SUP-APP-SELLING',
+    section: 'supports',
+    facts: ['C04'],
+    predicate: { type: 'fact_lt', fact: 'C04', value: 0, focus: 'app_facing' },
+    required_caveats: MAP_VIS,
+    thesis: 'T-APP-SELLING',
+  },
+  {
+    claim_id: 'CL-CON-APP-SELLING',
+    section: 'contradicts',
+    facts: ['C04'],
+    predicate: { type: 'fact_gt', fact: 'C04', value: 0, focus: 'app_facing' },
+    required_caveats: MAP_VIS,
+    thesis: 'T-APP-SELLING',
+  },
+  {
+    claim_id: 'CL-SUP-HP-BUYER',
+    section: 'supports',
+    facts: ['C08'],
+    predicate: { type: 'fact_ranking_has', fact: 'C08', broker: 'HP' },
+    required_caveats: VIS,
+    thesis: 'T-HP-SMART',
+  },
+  {
+    claim_id: 'CL-CON-HP-SELLER',
+    section: 'contradicts',
+    facts: ['C09'],
+    predicate: { type: 'fact_ranking_has', fact: 'C09', broker: 'HP' },
+    required_caveats: VIS,
+    thesis: 'T-HP-SMART',
+  },
+  {
+    claim_id: 'CL-SUP-PRICE-RISE',
+    section: 'supports',
+    facts: ['C11'],
+    predicate: { type: 'fact_gt', fact: 'C11', value: 0 },
+    required_caveats: IMPL,
+    thesis: 'T-PRICE-PROOF',
+  },
+  {
+    claim_id: 'CL-CON-PRICE-RISE',
+    section: 'contradicts',
+    facts: ['C11'],
+    predicate: { type: 'fact_lt', fact: 'C11', value: 0 },
+    required_caveats: IMPL,
+    thesis: 'T-PRICE-PROOF',
+  },
+  {
+    claim_id: 'CL-UNK-HP-INTENT',
+    section: 'unknown',
+    facts: ['C09'],
+    predicate: { type: 'fact_available', fact: 'C09' },
+    required_caveats: UNK,
+    thesis: 'T-HP-SMART',
+  },
+  {
+    claim_id: 'CL-UNK-BUSINESS-PROOF',
+    section: 'unknown',
+    facts: ['C11'],
+    predicate: { type: 'fact_available', fact: 'C11' },
+    required_caveats: UNK,
+    thesis: 'T-PRICE-PROOF',
+  },
+];
+
+export const CLAIMS_BY_ID: ReadonlyMap<string, Claim> = new Map(CLAIMS.map((claim) => [claim.claim_id, claim]));
+
+export interface Thesis {
+  supports: readonly string[];
+  contradicts: readonly string[];
+  unknown: readonly string[];
+}
+
+export const THESES: Record<string, Thesis> = {
+  'T-INST-LED': { supports: ['CL-SUP-INST-LED'], contradicts: ['CL-CON-INST-LED'], unknown: ['CL-UNK-C24'] },
+  'T-APP-SELLING': { supports: ['CL-SUP-APP-SELLING'], contradicts: ['CL-CON-APP-SELLING'], unknown: [] },
+  'T-HP-SMART': { supports: ['CL-SUP-HP-BUYER'], contradicts: ['CL-CON-HP-SELLER'], unknown: ['CL-UNK-HP-INTENT'] },
+  'T-PRICE-PROOF': { supports: ['CL-SUP-PRICE-RISE'], contradicts: ['CL-CON-PRICE-RISE'], unknown: ['CL-UNK-BUSINESS-PROOF'] },
+};
+
+export function claimWording(claimId: string, variant: WordingVariant): BilingualText {
+  const template = CLAIM_TEMPLATES[claimId];
+  if (!template) throw new Error(`unknown claim template: ${claimId}`);
+  return {
+    en: joinTemplateText(template[variant], 'en'),
+    id: joinTemplateText(template[variant], 'id'),
+  };
+}
+
+function joinTemplateText(nodes: readonly TemplateNode[], locale: 'en' | 'id'): string {
+  return nodes.map((node) => (node.kind === 'text' ? node.text[locale] : '')).join('');
+}
+
+function joinParts(parts: readonly RenderedPart[]): string {
+  return parts.map((part) => part.text).join('');
+}
+
+function intlLocale(locale: 'en' | 'id'): string {
+  return locale === 'id' ? 'id-ID' : 'en-GB';
+}
+
+function formatCompactLots(value: number, locale: 'en' | 'id'): string {
+  const abs = Math.abs(value);
+  if (abs < 1000) return new Intl.NumberFormat(intlLocale(locale)).format(abs);
+  const rounded = Math.round((abs / 1000) * 10) / 10;
+  const num = locale === 'id' ? rounded.toFixed(1).replace('.', ',') : rounded.toFixed(1);
+  return locale === 'id' ? `${num} rb` : `${num}k`;
+}
+
+function formatSignedLots(value: number, locale: 'en' | 'id'): string {
+  const grouped = new Intl.NumberFormat(intlLocale(locale)).format(Math.abs(value));
+  return value < 0 ? `\u2212${grouped}` : `+${grouped}`;
+}
+
+function formatPrice(value: number, locale: 'en' | 'id'): string {
+  const grouped = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
+  return `Rp${grouped}`;
+}
+
+function formatShortDate(date: string, locale: 'en' | 'id'): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
+    new Date(`${date}T00:00:00Z`),
+  );
+}
+
+function directionWord(amount: number, locale: 'en' | 'id'): string {
+  if (amount > 0) return locale === 'id' ? 'pembeli bersih' : 'net buyers';
+  if (amount < 0) return locale === 'id' ? 'penjual bersih' : 'net sellers';
+  return locale === 'id' ? 'netral' : 'flat';
+}
+
+function slotAmount(value: FactValue, focus?: GroupFocus): number | null {
+  if (value.kind === 'group-nets') return focus ? focusValue(value.nets, focus) : null;
+  if (value.kind === 'daily-broker-nets') return value.days.reduce((sum, day) => sum + day.netLots, 0);
+  return null;
+}
+
+export type SlotTone = 'buy' | 'sell' | 'neutral';
+
+export interface RenderedPart {
+  kind: 'text' | 'value';
+  text: string;
+  factId?: string;
+  tone?: SlotTone;
+}
+
+function rankPhrase(position: number, locale: 'en' | 'id'): string {
+  if (locale === 'id') return `ke-${position} terbesar`;
+  const suffix = position === 1 ? 'st' : position === 2 ? 'nd' : position === 3 ? 'rd' : 'th';
+  return `${position}${suffix}-largest`;
+}
+
+function resolveSlot(
+  claimSlot: ClaimValueSlot,
+  factsByKey: ReadonlyMap<FactKey, Fact>,
+  locale: 'en' | 'id',
+): { text: string; tone: SlotTone } | null {
+  const fact = factsByKey.get(claimSlot.fact);
+  if (!fact?.available || !fact.value) return null;
+  const value = fact.value;
+  const toneOf = (amount: number): SlotTone => (amount > 0 ? 'buy' : amount < 0 ? 'sell' : 'neutral');
+  switch (claimSlot.kind) {
+    case 'direction': {
+      const amount = value.kind === 'reversal' ? null : slotAmount(value, claimSlot.focus);
+      if (amount === null) return null;
+      return { text: directionWord(amount, locale), tone: toneOf(amount) };
+    }
+    case 'lots': {
+      let amount: number | null;
+      if (value.kind === 'reversal') {
+        amount = claimSlot.which === 'to' ? value.reversal.toNetLots : value.reversal.fromNetLots;
+      } else {
+        amount = slotAmount(value, claimSlot.focus);
+      }
+      if (amount === null) return null;
+      const text =
+        claimSlot.sign === 'explicit' ? formatSignedLots(amount, locale) : formatCompactLots(amount, locale);
+      return { text, tone: toneOf(amount) };
+    }
+    case 'price': {
+      let amount: number | null = null;
+      if (value.kind === 'ratio') amount = value.display;
+      if (value.kind === 'ratio-delta') amount = claimSlot.which === 'to' ? value.to.display : value.from.display;
+      if (amount === null) return null;
+      return { text: formatPrice(amount, locale), tone: 'neutral' };
+    }
+    case 'count': {
+      let amount: number | null = null;
+      if (value.kind === 'integer') amount = value.value;
+      if (value.kind === 'daily-broker-nets') amount = value.days.length;
+      if (amount === null) return null;
+      return { text: new Intl.NumberFormat(intlLocale(locale)).format(amount), tone: 'neutral' };
+    }
+    case 'fact_date': {
+      const date = claimSlot.which === 'start' ? fact.period.start : fact.period.end;
+      return { text: formatShortDate(date, locale), tone: 'neutral' };
+    }
+    case 'day_span': {
+      let date: string | undefined;
+      if (value.kind === 'daily-broker-nets') {
+        date = claimSlot.which === 'first' ? value.days[0]?.date : value.days[value.days.length - 1]?.date;
+      }
+      if (!date) return null;
+      return { text: formatShortDate(date, locale), tone: 'neutral' };
+    }
+    case 'sensitivity_broker': {
+      if (value.kind !== 'sensitivity') return null;
+      return { text: value.brokerCode, tone: 'neutral' };
+    }
+    case 'sensitivity_lots': {
+      if (value.kind !== 'sensitivity') return null;
+      const amount = focusValue(value[claimSlot.which], claimSlot.focus);
+      return { text: formatCompactLots(amount, locale), tone: toneOf(amount) };
+    }
+    case 'dates_list': {
+      const dates =
+        value.kind === 'dates' && claimSlot.which === 'excluded'
+          ? value.dates
+          : value.kind === 'coverage' && claimSlot.which === 'missing'
+            ? value.missingDates
+            : [];
+      if (dates.length === 0) return null;
+      return { text: dates.map((date) => formatShortDate(date, locale)).join(', '), tone: 'neutral' };
+    }
+    case 'rank_position': {
+      if (value.kind !== 'ranking') return null;
+      const index = value.entries.findIndex((entry) => entry.brokerCode === claimSlot.broker);
+      if (index === -1) return null;
+      return { text: rankPhrase(index + 1, locale), tone: 'neutral' };
+    }
+    case 'ranking_lots': {
+      if (value.kind !== 'ranking') return null;
+      const entry = value.entries.find((candidate) => candidate.brokerCode === claimSlot.broker);
+      if (!entry) return null;
+      const text =
+        claimSlot.sign === 'explicit' ? formatSignedLots(entry.netLots, locale) : formatCompactLots(entry.netLots, locale);
+      return { text, tone: toneOf(entry.netLots) };
+    }
+  }
+}
+
+export function renderClaimParts(
+  claimId: string,
+  variant: WordingVariant,
+  locale: 'en' | 'id',
+  factsByKey: ReadonlyMap<FactKey, Fact>,
+): RenderedPart[] | null {
+  const template = CLAIM_TEMPLATES[claimId];
+  if (!template) return null;
+  const parts: RenderedPart[] = [];
+  for (const node of template[variant]) {
+    if (node.kind === 'text') {
+      parts.push({ kind: 'text', text: node.text[locale] });
+      continue;
+    }
+    const resolved = resolveSlot(node.slot, factsByKey, locale);
+    if (!resolved) return null;
+    parts.push({ kind: 'value', text: resolved.text, factId: factsByKey.get(node.slot.fact)?.fact_id, tone: resolved.tone });
+  }
+  return parts;
+}
+
+export function claimCaveatTexts(claim: Claim): BilingualText[] {
+  return claim.required_caveats.map((key) => CAVEATS[key]);
+}
+
+function numericValue(fact: Fact, focus?: BrokerGroup | 'residual'): number | null {
+  const value = fact.value;
+  if (!value) return null;
+  switch (value.kind) {
+    case 'integer':
+      return value.value;
+    case 'ratio':
+      return value.display;
+    case 'ratio-delta':
+      return value.delta;
+    case 'group-nets':
+      return focus ? value.nets[focus] : null;
+    default:
+      return null;
+  }
+}
+
+export function evaluateClaimPredicate(
+  predicate: ClaimPredicate,
+  factsByKey: ReadonlyMap<FactKey, Fact>,
+): boolean {
+  switch (predicate.type) {
+    case 'fact_available':
+      return factsByKey.get(predicate.fact)?.available === true;
+    case 'fact_status': {
+      const fact = factsByKey.get(predicate.fact);
+      if (!fact || fact.value?.kind !== 'streak') return false;
+      return fact.value.status === predicate.status;
+    }
+    case 'fact_bool': {
+      const fact = factsByKey.get(predicate.fact);
+      if (!fact || fact.value?.kind !== 'reversal') return false;
+      return fact.value.reversal.reversed === predicate.equals;
+    }
+    case 'fact_gt':
+    case 'fact_lt':
+    case 'fact_gte':
+    case 'fact_lte': {
+      const fact = factsByKey.get(predicate.fact);
+      if (!fact?.available) return false;
+      const numeric = numericValue(fact, predicate.focus);
+      if (numeric === null) return false;
+      switch (predicate.type) {
+        case 'fact_gt':
+          return numeric > predicate.value;
+        case 'fact_lt':
+          return numeric < predicate.value;
+        case 'fact_gte':
+          return numeric >= predicate.value;
+        case 'fact_lte':
+          return numeric <= predicate.value;
+      }
+      return false;
+    }
+    case 'fact_dates_nonempty': {
+      const fact = factsByKey.get(predicate.fact);
+      if (!fact?.available || !fact.value) return false;
+      if (fact.value.kind === 'dates') return fact.value.dates.length > 0;
+      if (fact.value.kind === 'coverage') {
+        return predicate.which === 'missing' ? fact.value.missingDates.length > 0 : fact.value.excludedDates.length > 0;
+      }
+      return false;
+    }
+    case 'fact_ranking_has': {
+      const fact = factsByKey.get(predicate.fact);
+      if (!fact?.available || fact.value?.kind !== 'ranking') return false;
+      return fact.value.entries.some((entry) => entry.brokerCode === predicate.broker);
+    }
+    case 'all':
+      return predicate.of.every((entry) => evaluateClaimPredicate(entry, factsByKey));
+    case 'any':
+      return predicate.of.some((entry) => evaluateClaimPredicate(entry, factsByKey));
+    case 'not':
+      return !evaluateClaimPredicate(predicate.of, factsByKey);
+  }
+}
+
+export function isClaimAvailable(claim: Claim, factsByKey: ReadonlyMap<FactKey, Fact>): boolean {
+  const depsAvailable = claim.facts.every((key) => factsByKey.get(key)?.available === true);
+  return depsAvailable && evaluateClaimPredicate(claim.predicate, factsByKey);
+}
+
+export interface ApprovedClaim extends Claim {
+  wording: Record<WordingVariant, BilingualText>;
+  parts: Record<WordingVariant, Record<'en' | 'id', RenderedPart[] | null>>;
+  caveats: BilingualText[];
+  available: boolean;
+}
+
+export interface ApprovedClaimsDocument {
+  ticker: string;
+  context: FactsContext;
+  contextKey: string;
+  facts: Fact[];
+  claims: ApprovedClaim[];
+  theses: Record<string, Thesis>;
+  questions: Record<string, typeof CURATED_QUESTIONS[string]>;
+}
+
+export function buildApprovedClaims(context: FactsContext, document: FactsDocument): ApprovedClaimsDocument {
+  const factsByKey: ReadonlyMap<FactKey, Fact> = new Map(document.facts.map((fact) => [fact.key, fact]));
+  const contextKey = computeContextKey({ ...context, selectedSessionDate: context.sessionDate });
+  const claims: ApprovedClaim[] = CLAIMS.map((claim) => {
+    const parts: ApprovedClaim['parts'] = {
+      short: { en: renderClaimParts(claim.claim_id, 'short', 'en', factsByKey), id: renderClaimParts(claim.claim_id, 'short', 'id', factsByKey) },
+      explained: {
+        en: renderClaimParts(claim.claim_id, 'explained', 'en', factsByKey),
+        id: renderClaimParts(claim.claim_id, 'explained', 'id', factsByKey),
+      },
+    };
+    const fallback = claimWording(claim.claim_id, 'explained');
+    return {
+      ...claim,
+      wording: {
+        short: claimWording(claim.claim_id, 'short'),
+        explained: {
+          en: parts.explained.en ? joinParts(parts.explained.en) : fallback.en,
+          id: parts.explained.id ? joinParts(parts.explained.id) : fallback.id,
+        },
+      },
+      parts,
+      caveats: claimCaveatTexts(claim),
+      available: isClaimAvailable(claim, factsByKey),
+    };
+  });
+  return {
+    ticker: document.ticker,
+    context,
+    contextKey,
+    facts: [...document.facts],
+    claims,
+    theses: THESES,
+    questions: CURATED_QUESTIONS,
+  };
+}

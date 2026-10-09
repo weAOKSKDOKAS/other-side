@@ -1,0 +1,1155 @@
+{
+  "version": "brokers-team-mapping-v1",
+  "brokers": [
+    {
+      "code": "AG",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "AI",
+      "name": "UOB Kay Hian Sekuritas",
+      "group": "institution_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "AK",
+      "name": "UBS Sekuritas Indonesia",
+      "group": "institution_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Moderate",
+        "reason": {
+          "en": "Team mapping labels this broker as institution-facing; source citation is pending.",
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "AO",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "AT",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "AZ",
+      "name": "Sucor Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "BB",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "BK",
+      "name": "J.P. Morgan Sekuritas Indonesia",
+      "group": "institution_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Moderate",
+        "reason": {
+          "en": "Team mapping labels this broker as institution-facing; source citation is pending.",
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "BQ",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "CC",
+      "name": "Mandiri Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "CP",
+      "name": "KB Valbury Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "DH",
+      "name": "Sinarmas Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "DP",
+      "name": "DBS Vickers Sekuritas Indonesia",
+      "group": "institution_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "DR",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "DX",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "EL",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "EP",
+      "name": "MNC Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "ES",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "FZ",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "GA",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "GR",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "HP",
+      "name": "Henan Putihrai Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "IF",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "IN",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "IU",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "KI",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "KK",
+      "name": "Phillip Sekuritas Indonesia",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "LG",
+      "name": "Trimegah Sekuritas Indonesia",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "MG",
+      "name": "Semesta Indovest Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "MU",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "NI",
+      "name": "BNI Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "OD",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "PC",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "PD",
+      "name": "Indo Premier Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "PG",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "PI",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "RF",
+      "name": "Buana Capital Sekuritas",
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "SH",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "SQ",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "SS",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "TP",
+      "name": "OCBC Sekuritas Indonesia",
+      "group": "institution_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "TS",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "XA",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "XC",
+      "name": "Ajaib Sekuritas Asia",
+      "group": "app_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Moderate",
+        "reason": {
+          "en": "Team mapping labels this broker as app-facing; source citation is pending.",
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai app-facing; sitasi sumber masih pending."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "XL",
+      "name": "Stockbit Sekuritas Digital",
+      "group": "app_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Moderate",
+        "reason": {
+          "en": "Team mapping labels this broker as app-facing; source citation is pending.",
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai app-facing; sitasi sumber masih pending."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "YB",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "YJ",
+      "name": null,
+      "group": "other_mixed",
+      "identityEvidence": {
+        "strength": "Not enough data",
+        "reason": "Broker identity is unresolved in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "YP",
+      "name": "Mirae Asset Sekuritas Indonesia",
+      "group": "app_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "YU",
+      "name": "CGS International Sekuritas Indonesia",
+      "group": "institution_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Weak",
+        "reason": {
+          "en": "Team mapping gives only a broad broker profile; client mix is not established.",
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    },
+    {
+      "code": "ZP",
+      "name": "Maybank Sekuritas Indonesia",
+      "group": "institution_facing",
+      "identityEvidence": {
+        "strength": "Strong",
+        "reason": "Broker code and name are present in the seed file.",
+        "basis": "data/raw/brokers_seed.json"
+      },
+      "profileEvidence": {
+        "strength": "Moderate",
+        "reason": {
+          "en": "Team mapping labels this broker as institution-facing; source citation is pending.",
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending."
+        },
+        "basis": "team mapping supplied for this prototype",
+        "sourceReference": "pending"
+      },
+      "note": {
+        "en": "Profile does not establish customer identity.",
+        "id": "Profil tidak menetapkan identitas nasabah."
+      }
+    }
+  ]
+}
