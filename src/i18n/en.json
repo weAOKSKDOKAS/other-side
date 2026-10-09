@@ -276,13 +276,14 @@
     "pilotTitle": "What a pilot would measure",
     "pilotBody": "Whether users understand the Observed / Interpretation / Unknown split; whether evidence drawers get opened; whether the morning brief changes how they read a stock's story; and whether any answer ever cites a fact outside the visible window.",
     "validatorTitle": "Validator test",
-    "validatorBody": "This runs the real response validator against the approved claims for the {date} snapshot. First a plan that references a claim whose fact is only published after the snapshot cutoff, then a clean plan.",
+    "validatorBody": "This runs the real response validator against the approved claims for the {date} snapshot. First a plan the validator must reject: a claim that is unavailable at the cutoff, or an ID that does not exist. Then a clean plan.",
     "validatorButton": "Run validator test",
     "validatorRejected": "Rejected",
     "validatorAccepted": "Accepted",
     "validatorReason": "Validator reason: {reason}",
     "validatorWrongPlan": "Future-fact plan used {id}.",
-    "validatorCleanClaim": "Clean plan used {id}."
+    "validatorCleanClaim": "Clean plan used {id}.",
+    "validatorUnknownPlan": "Unknown-claim plan used {id}."
   },
   "import": {
     "title": "Import",
@@ -330,7 +331,7 @@
     },
     "step9": {
       "title": "Method and the validator",
-      "body": "Run the validator test: the plan that cites a claim whose fact is only published after the snapshot cutoff is rejected, the clean plan is accepted. The same validator checks every live Qwen answer."
+      "body": "Run the validator test: the plan citing a claim that is unavailable at the snapshot cutoff, or an ID that does not exist, is rejected, and the clean plan is accepted. The same validator checks every live Qwen answer."
     }
   },
   "footer": {

@@ -15,6 +15,15 @@ endpoint, and how the frontend reaches it.
   endpoint URL is typed into the Thesis check panel (kept in the in-memory
   Zustand store only) so one build can point at any deployment.
 
+## Local run
+
+`npm run serve` starts the local server (`server/index.ts`). At startup it
+loads the repo-root `.env` file (gitignored; copy `.env.example` and fill in
+`DEMO_TOKEN`, `LIVE_ENABLED`, `QWEN_API_KEY` and friends). Values are never
+printed, and variables already set in the real environment take precedence
+over the file. On Function Compute no `.env` is read: the function
+environment variables below are the only configuration.
+
 ## Function configuration
 
 Runtime and packaging:

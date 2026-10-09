@@ -4,11 +4,13 @@
 import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from './config';
+import { loadEnvFile } from './loadEnvFile';
 import { buildExplainHandlerFromEnv } from './app';
 import { hasValidDemoToken } from './explain';
 import { handleNodeRequest } from './nodeHttp';
 
 async function main(): Promise<void> {
+  loadEnvFile();
   const config = loadConfig(process.env);
   const handler = await buildExplainHandlerFromEnv();
 

@@ -26,16 +26,30 @@ export function TradeContextSheet({ kind, view, trigger, onClose, onOpenEvidence
         return;
       }
       if (event.key !== 'Tab' || !panelRef.current) return;
-      const focusable = Array.from(
+      const panelFocusable = Array.from(
         panelRef.current.querySelectorAll<HTMLElement>(
           'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
         ),
       );
       const coach = document.querySelector<HTMLElement>('[data-demo-coach]');
-      if (coach) focusable.push(...Array.from(coach.querySelectorAll<HTMLElement>('button')));
-      if (focusable.length === 0) return;
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
+      const coachButtons = coach ? Array.from(coach.querySelectorAll<HTMLElement>('button')) : [];
+      if (coachButtons.length > 0) {
+        const focusable = [...panelFocusable, ...coachButtons];
+        const index = focusable.indexOf(document.activeElement as HTMLElement);
+        event.preventDefault();
+        const next = event.shiftKey
+          ? index <= 0
+            ? focusable[focusable.length - 1]
+            : focusable[index - 1]
+          : index === -1 || index === focusable.length - 1
+            ? focusable[0]
+            : focusable[index + 1];
+        next?.focus();
+        return;
+      }
+      if (panelFocusable.length === 0) return;
+      const first = panelFocusable[0]!;
+      const last = panelFocusable[panelFocusable.length - 1]!;
       const active = document.activeElement;
       if (event.shiftKey && (active === first || !panelRef.current.contains(active))) {
         event.preventDefault();

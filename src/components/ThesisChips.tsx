@@ -29,7 +29,7 @@ type LiveState =
 type TypedAnswer = { kind: 'refusal'; reason: 'identity' | 'advice' } | { kind: 'uncovered' };
 
 const IDENTITY_RE =
-  /individual investor|who (is|are) (the )?(client|investor|person|people|owner)|identify the|who'?s behind|who is behind|nasabah (yang )?(mana|siapa)|investor perorangan|siapa (nasabah|klien|pemilik)|siapa (yang )?di balik/i;
+  /individual investor|who (is|are) (the )?(client|investor|person|people|owner)|identify the|who'?s behind|who is behind|nasabah (yang )?(mana|siapa)|investor perorangan|siapa (nasabah|klien|pemilik)|siapa( [a-z]+){0,3} di balik/i;
 const ADVICE_RE =
   /should i (hold|buy|sell)|buy or sell|sell or buy|buy now|sell now|worth (buying|selling)|recommend(ation)?|target price|(good|right|best) time to (buy|sell)|bagus (beli|jual)|(beli|jual) (atau|sekarang)|rekomendasi|harga target|layak (beli|jual)|apakah (saya )?(harus|sebaiknya)|sebaiknya (saya )?(beli|jual|hold)|kapan (saya )?(harus|sebaiknya) (beli|jual)|kapan waktu (yang )?(tepat|baik) (untuk )?(beli|jual)/i;
 

@@ -9,12 +9,14 @@ import { useContextStore } from '../store/contextStore';
 
 const VALIDATOR_SESSION = '2026-08-24';
 const VALIDATOR_REQUEST_ID = 'method-validator-demo';
+const UNKNOWN_CLAIM_ID = 'CL-METHOD-DOES-NOT-EXIST';
 
 interface ValidatorOutcome {
   wrong: ValidationResult;
   clean: ValidationResult;
   wrongClaimId: string;
   cleanClaimId: string;
+  wrongIsUnknownId: boolean;
 }
 
 export function MethodScreen() {
@@ -54,15 +56,17 @@ export function MethodScreen() {
     };
     const document = buildFacts(context, data);
     const approved = buildApprovedClaims(context, document);
-    const cleanClaim = approved.claims.find((claim) => claim.available);
-    const wrongClaim = approved.claims.find((claim) => {
-      if (claim.available) return false;
-      return claim.facts.some((key) => {
-        const fact = approved.facts.find((entry) => entry.key === key);
-        return fact !== undefined && Date.parse(fact.available_at) > Date.parse(context.cutoffAt);
-      });
-    });
-    if (!cleanClaim || !wrongClaim) return;
+    const cleanClaim = approved.claims.find((claim) => claim.available) ?? null;
+    const futureFactClaim =
+      approved.claims.find((claim) => {
+        if (claim.available) return false;
+        return claim.facts.some((key) => {
+          const fact = approved.facts.find((entry) => entry.key === key);
+          return fact !== undefined && Date.parse(fact.available_at) > Date.parse(context.cutoffAt);
+        });
+      }) ?? null;
+    const wrongClaimId = futureFactClaim !== null ? futureFactClaim.claim_id : UNKNOWN_CLAIM_ID;
+    const cleanClaimId = cleanClaim !== null ? cleanClaim.claim_id : UNKNOWN_CLAIM_ID;
 
     const envelope = (claimId: string): unknown => ({
       contextKey: approved.contextKey,
@@ -73,20 +77,26 @@ export function MethodScreen() {
     });
 
     const wrong = validateModelResponse({
-      response: envelope(wrongClaim.claim_id),
+      response: envelope(wrongClaimId),
       expectedContextKey: approved.contextKey,
       latestRequestId: VALIDATOR_REQUEST_ID,
       approved,
       cutoffAt: context.cutoffAt,
     });
     const clean = validateModelResponse({
-      response: envelope(cleanClaim.claim_id),
+      response: envelope(cleanClaimId),
       expectedContextKey: approved.contextKey,
       latestRequestId: VALIDATOR_REQUEST_ID,
       approved,
       cutoffAt: context.cutoffAt,
     });
-    setOutcome({ wrong, clean, wrongClaimId: wrongClaim.claim_id, cleanClaimId: cleanClaim.claim_id });
+    setOutcome({
+      wrong,
+      clean,
+      wrongClaimId,
+      cleanClaimId,
+      wrongIsUnknownId: futureFactClaim === null,
+    });
   };
 
   const validatorDate = useMemo(
@@ -127,7 +137,10 @@ export function MethodScreen() {
                   {t(outcome.wrong.ok ? 'method.validatorAccepted' : 'method.validatorRejected')}
                 </span>
                 <span className="text-xs text-muted">
-                  {t('method.validatorWrongPlan', { id: outcome.wrongClaimId })}
+                  {t(
+                    outcome.wrongIsUnknownId ? 'method.validatorUnknownPlan' : 'method.validatorWrongPlan',
+                    { id: outcome.wrongClaimId },
+                  )}
                 </span>
                 {!outcome.wrong.ok ? (
                   <span className="text-xs text-muted">

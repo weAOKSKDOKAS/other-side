@@ -276,13 +276,14 @@
     "pilotTitle": "Yang diukur dalam pilot",
     "pilotBody": "Apakah pengguna memahami pembagian Teramati / Interpretasi / Tidak diketahui; apakah laci bukti dibuka; apakah brief pagi mengubah cara mereka membaca cerita suatu saham; dan apakah ada jawaban yang mengutip fakta di luar jendela terlihat.",
     "validatorTitle": "Uji validator",
-    "validatorBody": "Ini menjalankan validator respons sungguhan terhadap klaim tersetujui untuk potongan {date}. Pertama rencana yang merujuk klaim yang faktanya baru terbit setelah titik potong snapshot, lalu rencana bersih.",
+    "validatorBody": "Ini menjalankan validator respons sungguhan terhadap klaim tersetujui untuk potongan {date}. Pertama rencana yang harus ditolak validator: klaim yang tidak tersedia pada titik potong, atau ID yang tidak ada. Lalu rencana bersih.",
     "validatorButton": "Jalankan uji validator",
     "validatorRejected": "Ditolak",
     "validatorAccepted": "Diterima",
     "validatorReason": "Alasan validator: {reason}",
     "validatorWrongPlan": "Rencana fakta-masa-depan memakai {id}.",
-    "validatorCleanClaim": "Rencana bersih memakai {id}."
+    "validatorCleanClaim": "Rencana bersih memakai {id}.",
+    "validatorUnknownPlan": "Rencana klaim-tak-dikenal memakai {id}."
   },
   "import": {
     "title": "Impor",
@@ -330,7 +331,7 @@
     },
     "step9": {
       "title": "Metode dan validator",
-      "body": "Jalankan uji validator: rencana yang mengutip klaim yang faktanya baru terbit setelah titik potong snapshot ditolak, rencana bersih diterima. Validator yang sama memeriksa setiap jawaban langsung Qwen."
+      "body": "Jalankan uji validator: rencana yang mengutip klaim yang tidak tersedia pada titik potong snapshot, atau ID yang tidak ada, ditolak, dan rencana bersih diterima. Validator yang sama memeriksa setiap jawaban langsung Qwen."
     }
   },
   "footer": {

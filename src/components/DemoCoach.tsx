@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation, type MessageKey } from '../i18n';
 import { useContextStore } from '../store/contextStore';
@@ -39,6 +39,27 @@ export function DemoCoach() {
   const selectSession = useContextStore((state) => state.selectSession);
   const setScenario = useContextStore((state) => state.setScenario);
   const setBriefDate = useContextStore((state) => state.setBriefDate);
+  const dockTopLeft = TOP_LEFT_STEPS.has(coachStep);
+  const [dockTop, setDockTop] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!demoMode || !dockTopLeft) return;
+    let raf2 = 0;
+    const measure = () => {
+      const title = document.getElementById('stock-title');
+      const headerEl = title?.closest('header') ?? null;
+      setDockTop(headerEl ? Math.max(64, Math.ceil(headerEl.getBoundingClientRect().bottom) + 8) : null);
+    };
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(measure);
+    });
+    window.addEventListener('resize', measure);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      window.removeEventListener('resize', measure);
+    };
+  }, [demoMode, dockTopLeft, coachStep]);
 
   useEffect(() => {
     if (!demoMode || coachStep < 0 || coachStep >= STEP_COUNT) return;
@@ -66,13 +87,13 @@ export function DemoCoach() {
   const spec = STEPS[coachStep];
   if (!spec) return null;
   const key = stepKey(coachStep);
-  const dockTopLeft = TOP_LEFT_STEPS.has(coachStep);
   const isLast = coachStep === STEP_COUNT - 1;
 
   return (
     <aside
       aria-label={t('demo.title')}
       data-demo-coach={coachStep + 1}
+      style={dockTopLeft && dockTop !== null ? { top: dockTop } : undefined}
       className={`fixed z-50 w-[min(21rem,calc(100vw-2rem))] rounded-xl border border-white/15 bg-surface p-3 shadow-xl shadow-black/40 ${
         dockTopLeft ? 'left-4 top-16' : 'bottom-20 right-4 md:bottom-6'
       }`}
