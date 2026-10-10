@@ -53,9 +53,10 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
   const [typedAnswer, setTypedAnswer] = useState<TypedAnswer | null>(null);
   const [plans, setPlans] = useState<Record<string, PlanState>>({});
   const [live, setLive] = useState<LiveState>({ status: 'idle' });
-  // Endpoint and token are evaluator plumbing: they stay out of the way until
-  // asked for, and the tour step that mentions Ask live opens them.
-  const [settingsOpen, setSettingsOpen] = useState(liveEndpoint !== '' || demoToken !== '');
+  // Endpoint and token are evaluator plumbing: the panel starts collapsed even
+  // though the endpoint ships prefilled, and the tour step that mentions Ask
+  // live opens it.
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const liveCall = useRef(0);
 
   const sessionDate = approved.context.sessionDate;
