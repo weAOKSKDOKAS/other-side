@@ -4,7 +4,9 @@
 import { loadConfig, type ServerConfig } from './config';
 import { loadServerData } from './data';
 import { createExplainHandler } from './explain';
+import { createProviderHandler, isProviderPath } from './providerApi';
 import { createQwenProvider, probeStructuredOutputMode, QwenError, type QwenProvider } from './qwen';
+import { createQuoteAdapterFromEnv, createProviderTracker } from './quotes';
 import type { PlatformHandler } from './nodeHttp';
 
 export async function resolveProvider(config: ServerConfig): Promise<QwenProvider | null> {
@@ -56,4 +58,26 @@ export async function buildExplainHandlerFromEnv(): Promise<PlatformHandler> {
     allowedOrigin: config.allowedOrigin,
     upstreamTimeoutMs: config.qwen.upstreamTimeoutMs,
   });
+}
+
+// One handler for the whole API surface. The provider adapter is optional: when
+// QUOTE_ENABLED is not "true" the tracker reports a disabled deployment instead
+// of pretending a connection exists.
+export async function buildApiHandlerFromEnv(): Promise<PlatformHandler> {
+  const config = loadConfig(process.env);
+  const explain = await buildExplainHandlerFromEnv();
+  const adapter = createQuoteAdapterFromEnv(process.env);
+  if (adapter === null) {
+    console.log('quote provider disabled (QUOTE_ENABLED is not "true"); /api/quote answers DISABLED.');
+  }
+  const provider = createProviderHandler({
+    tracker: createProviderTracker(adapter),
+    demoToken: config.demoToken,
+    allowedOrigin: config.allowedOrigin,
+    upstreamTimeoutMs: config.quoteTimeoutMs,
+  });
+  return async function handleApi(request: Request): Promise<Response> {
+    const { pathname } = new URL(request.url);
+    return isProviderPath(pathname) ? provider(request) : explain(request);
+  };
 }

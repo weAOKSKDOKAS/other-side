@@ -8,6 +8,7 @@ export interface ServerConfig {
   demoToken: string;
   liveEnabled: boolean;
   allowedOrigin: string | null;
+  quoteTimeoutMs: number;
   qwen: {
     baseUrl: string;
     apiKey: string;
@@ -25,6 +26,7 @@ export function loadConfig(env: Record<string, string | undefined>): ServerConfi
     demoToken: env.DEMO_TOKEN ?? '',
     liveEnabled: env.LIVE_ENABLED === 'true',
     allowedOrigin: env.ALLOWED_ORIGIN ?? null,
+    quoteTimeoutMs: Number.parseInt(env.QUOTE_TIMEOUT_MS ?? '8000', 10),
     qwen: {
       baseUrl: (env.QWEN_BASE_URL ?? 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1').replace(/\/+$/, ''),
       apiKey: env.QWEN_API_KEY ?? '',

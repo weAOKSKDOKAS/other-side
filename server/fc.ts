@@ -4,13 +4,13 @@
 // answered by the same platform-neutral explain handler as the local server.
 // Deploy steps and throttling guidance: docs/deploy-fc.md.
 import type http from 'node:http';
-import { buildExplainHandlerFromEnv } from './app';
+import { buildApiHandlerFromEnv } from './app';
 import { loadConfig } from './config';
 import { hasValidDemoToken } from './explain';
 import { handleNodeRequest, type PlatformHandler } from './nodeHttp';
 
 const config = loadConfig(process.env);
-const handlerPromise: Promise<PlatformHandler> = buildExplainHandlerFromEnv();
+const handlerPromise: Promise<PlatformHandler> = buildApiHandlerFromEnv();
 
 export default async function handler(
   req: http.IncomingMessage,

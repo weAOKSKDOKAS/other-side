@@ -6,6 +6,7 @@ import {
   type Locale,
 } from '../engine/context';
 import type { Manifest } from '../engine/manifest';
+import { findInstrument, SAMPLE_PORTFOLIO } from '../data/instruments';
 
 export interface ViewSnapshot {
   route: string;
@@ -18,6 +19,78 @@ export interface ControlFocusRequest {
   token: number;
 }
 
+export type PortfolioList = 'owned' | 'watchlist';
+
+export interface PortfolioEntry {
+  ticker: string;
+  list: PortfolioList;
+  // Both are the evaluator's own optional inputs. Absent means unknown, never
+  // zero, and no value is inferred from them anywhere in the analysis.
+  quantityShares: number | null;
+  averagePrice: number | null;
+}
+
+const PORTFOLIO_STORAGE_KEY = 'other-side.portfolio.v1';
+
+// A fresh visit tracks the one verified case and owns nothing, so the Your
+// portfolio empty state is real while the Brief still has something to explain.
+const DEFAULT_PORTFOLIO: readonly PortfolioEntry[] = [
+  { ticker: 'SINI', list: 'watchlist', quantityShares: null, averagePrice: null },
+];
+
+function isPortfolioList(value: unknown): value is PortfolioList {
+  return value === 'owned' || value === 'watchlist';
+}
+
+function optionalAmount(value: unknown, allowZero: boolean): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (allowZero ? value < 0 : value <= 0) return null;
+  return value;
+}
+
+// Persisted input crosses a trust boundary, so every stored entry is validated
+// against the registry and dropped when it does not fit.
+function normalizePortfolio(value: unknown): PortfolioEntry[] {
+  if (!Array.isArray(value)) return [];
+  const entries: PortfolioEntry[] = [];
+  for (const raw of value) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const candidate = raw as Record<string, unknown>;
+    const ticker = typeof candidate.ticker === 'string' ? candidate.ticker.trim().toUpperCase() : '';
+    if (findInstrument(ticker) === null) continue;
+    if (entries.some((entry) => entry.ticker === ticker)) continue;
+    entries.push({
+      ticker,
+      list: isPortfolioList(candidate.list) ? candidate.list : 'watchlist',
+      quantityShares: optionalAmount(candidate.quantityShares, true),
+      averagePrice: optionalAmount(candidate.averagePrice, false),
+    });
+  }
+  return entries;
+}
+
+function readStoredPortfolio(): PortfolioEntry[] {
+  if (typeof localStorage === 'undefined') return [...DEFAULT_PORTFOLIO];
+  try {
+    const raw = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
+    if (raw === null) return [...DEFAULT_PORTFOLIO];
+    return normalizePortfolio(JSON.parse(raw) as unknown);
+  } catch {
+    return [...DEFAULT_PORTFOLIO];
+  }
+}
+
+function writeStoredPortfolio(entries: readonly PortfolioEntry[]): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(PORTFOLIO_STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    // A blocked or full storage must not break the session; portfolio inputs are
+    // the only thing ever written here, and tokens never reach this path.
+  }
+}
+
 export interface ContextStore extends AnalyticalContext {
   briefDate: string | null;
   demoMode: boolean;
@@ -27,6 +100,7 @@ export interface ContextStore extends AnalyticalContext {
   coachStep: number;
   viewSnapshot: ViewSnapshot | null;
   focusRequest: ControlFocusRequest | null;
+  portfolio: PortfolioEntry[];
   contextKey: string;
   setLocale: (locale: Locale) => void;
   setTicker: (ticker: string) => void;
@@ -43,6 +117,13 @@ export interface ContextStore extends AnalyticalContext {
   requestControlFocus: (selector: string, panel?: 'flow' | null) => void;
   clearFocusRequest: () => void;
   applyManifest: (manifest: Manifest | null) => void;
+  addHolding: (ticker: string, list?: PortfolioList) => void;
+  removeHolding: (ticker: string) => void;
+  setHoldingList: (ticker: string, list: PortfolioList) => void;
+  setHoldingQuantity: (ticker: string, quantityShares: number | null) => void;
+  setHoldingAveragePrice: (ticker: string, averagePrice: number | null) => void;
+  loadSamplePortfolio: () => void;
+  clearPortfolio: () => void;
 }
 
 export const initialAnalyticalContext: AnalyticalContext = {
@@ -65,6 +146,12 @@ export const useContextStore = create<ContextStore>()((set) => {
       const next: AnalyticalContext = { ...state, ...partial };
       return { ...partial, contextKey: computeContextKey(next) };
     });
+  const patchPortfolio = (update: (entries: PortfolioEntry[]) => PortfolioEntry[]) =>
+    set((state) => {
+      const portfolio = update(state.portfolio);
+      writeStoredPortfolio(portfolio);
+      return { portfolio };
+    });
 
   return {
     ...initialAnalyticalContext,
@@ -76,6 +163,7 @@ export const useContextStore = create<ContextStore>()((set) => {
     coachStep: -1,
     viewSnapshot: null,
     focusRequest: null,
+    portfolio: readStoredPortfolio(),
     contextKey: computeContextKey(initialAnalyticalContext),
 
     setLocale: (locale) => patchContext({ locale }),
@@ -114,5 +202,49 @@ export const useContextStore = create<ContextStore>()((set) => {
       });
       set({ dataThrough: manifest.dataThrough });
     },
+
+    addHolding: (ticker, list = 'owned') => {
+      const normalized = ticker.trim().toUpperCase();
+      if (findInstrument(normalized) === null) return;
+      patchPortfolio((entries) =>
+        entries.some((entry) => entry.ticker === normalized)
+          ? entries.map((entry) => (entry.ticker === normalized ? { ...entry, list } : entry))
+          : [...entries, { ticker: normalized, list, quantityShares: null, averagePrice: null }],
+      );
+    },
+    removeHolding: (ticker) =>
+      patchPortfolio((entries) => entries.filter((entry) => entry.ticker !== ticker.trim().toUpperCase())),
+    setHoldingList: (ticker, list) =>
+      patchPortfolio((entries) =>
+        entries.map((entry) => (entry.ticker === ticker.trim().toUpperCase() ? { ...entry, list } : entry)),
+      ),
+    setHoldingQuantity: (ticker, quantityShares) =>
+      patchPortfolio((entries) =>
+        entries.map((entry) =>
+          entry.ticker === ticker.trim().toUpperCase()
+            ? { ...entry, quantityShares: optionalAmount(quantityShares, true) }
+            : entry,
+        ),
+      ),
+    setHoldingAveragePrice: (ticker, averagePrice) =>
+      patchPortfolio((entries) =>
+        entries.map((entry) =>
+          entry.ticker === ticker.trim().toUpperCase()
+            ? { ...entry, averagePrice: optionalAmount(averagePrice, false) }
+            : entry,
+        ),
+      ),
+    // Only ever reached from an explicitly labelled control that has already
+    // asked for confirmation when the evaluator has entries of their own.
+    loadSamplePortfolio: () =>
+      patchPortfolio(() =>
+        SAMPLE_PORTFOLIO.map((entry) => ({
+          ticker: entry.ticker,
+          list: entry.list,
+          quantityShares: null,
+          averagePrice: null,
+        })),
+      ),
+    clearPortfolio: () => patchPortfolio(() => []),
   };
 });

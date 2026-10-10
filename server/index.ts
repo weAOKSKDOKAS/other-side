@@ -5,14 +5,14 @@ import http from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { loadConfig } from './config';
 import { loadEnvFile } from './loadEnvFile';
-import { buildExplainHandlerFromEnv } from './app';
+import { buildApiHandlerFromEnv } from './app';
 import { hasValidDemoToken } from './explain';
 import { handleNodeRequest } from './nodeHttp';
 
 async function main(): Promise<void> {
   loadEnvFile();
   const config = loadConfig(process.env);
-  const handler = await buildExplainHandlerFromEnv();
+  const handler = await buildApiHandlerFromEnv();
 
   const server = http.createServer((req, res) => {
     handleNodeRequest(req, res, handler, {
@@ -22,6 +22,7 @@ async function main(): Promise<void> {
 
   server.listen(config.port, () => {
     console.log(`other-side server listening on http://localhost:${config.port}/api/explain`);
+    console.log(`provider status at http://localhost:${config.port}/api/provider/status`);
   });
 }
 

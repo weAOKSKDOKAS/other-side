@@ -62,6 +62,9 @@ export type FactKey =
   | 'C25'
   | 'REF-INST-2SEP'
   | 'REF-INST-CUTOFF'
+  // Per-broker observed net-flow series built by engine/brokerSeries.ts. It is
+  // deliberately not part of buildFacts, whose 28 reviewed facts stay fixed.
+  | 'BRK-NET'
   | 'REF-XL-SELL';
 
 export type FactType =
@@ -272,12 +275,12 @@ export function factByKey(document: FactsDocument, key: FactKey): Fact | undefin
   return document.facts.find((fact) => fact.key === key);
 }
 
-function factId(ticker: string, key: string, period: FactPeriod, variant: string): string {
+export function factId(ticker: string, key: string, period: FactPeriod, variant: string): string {
   const compact = (date: string) => date.replaceAll('-', '');
   return `F-${ticker}-${key}-${compact(period.start)}-${compact(period.end)}-${variant}`;
 }
 
-function bilingual(format: (locale: 'en' | 'id') => string): BilingualText {
+export function bilingual(format: (locale: 'en' | 'id') => string): BilingualText {
   return { en: format('en'), id: format('id') };
 }
 

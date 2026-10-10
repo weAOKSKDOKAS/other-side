@@ -5,6 +5,8 @@ import { fetchManifest } from './engine/manifest';
 import { useContextStore } from './store/contextStore';
 import { BriefScreen } from './screens/BriefScreen';
 import { StockScreen } from './screens/StockScreen';
+import { StocksScreen } from './screens/StocksScreen';
+import { PortfolioScreen } from './screens/PortfolioScreen';
 import { MethodScreen } from './screens/MethodScreen';
 import { ImportScreen } from './screens/ImportScreen';
 
@@ -35,6 +37,8 @@ export default function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<BriefScreen />} />
+          <Route path="stocks" element={<StocksScreen />} />
+          <Route path="portfolio" element={<PortfolioScreen />} />
           <Route path="stock/:ticker" element={<StockScreen />} />
           <Route path="method" element={<MethodScreen />} />
           <Route path="import" element={<ImportScreen />} />

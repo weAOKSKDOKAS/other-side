@@ -1,6 +1,7 @@
 import { buildApprovedClaims, type ApprovedClaim } from '../ai/claims';
 import type { BrokerSide, EvidenceStrength, NormalizedBrokerRow } from '../data/schemas';
 import { buildFacts, type Fact, type FactsContext, type FactsData, type FactKey, type FactPeriod, type FactType } from './facts';
+import { buildBrokerSeries } from './brokerSeries';
 
 export interface EvidenceRowView {
   id: string;
@@ -63,7 +64,12 @@ export function buildEvidenceView(
   locale: 'en' | 'id',
 ): EvidenceView | null {
   const document = buildFacts(context, data);
-  const fact = document.facts.find((entry) => entry.fact_id === factId);
+  // Per-broker series facts live outside the fixed 28 reviewed facts, so the
+  // drawer resolves them from the same window and cutoff on demand.
+  const fact =
+    document.facts.find((entry) => entry.fact_id === factId) ??
+    buildBrokerSeries(context, data, [])?.facts.find((entry) => entry.fact_id === factId) ??
+    null;
   if (!fact) return null;
 
   const rowsById = new Map<string, NormalizedBrokerRow>(data.rows.map((row) => [row.id, row]));

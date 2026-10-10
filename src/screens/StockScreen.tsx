@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { ClaimCheck } from '../components/ClaimCheck';
+import { DataModeChip } from '../components/DataModeChip';
 import { EvidenceButton } from '../components/EvidenceButton';
 import { EvidenceDrawer } from '../components/EvidenceDrawer';
 import { ExploreLauncher } from '../components/ExploreLauncher';
@@ -15,6 +16,7 @@ import { WhatIfPanel } from '../components/WhatIfPanel';
 import { GroupNetChart as GroupNetChartSync } from '../components/charts/GroupNetChart';
 import { ProxyChart as ProxyChartSync } from '../components/charts/ProxyChart';
 import { StateBlock } from '../components/StateBlock';
+import { findInstrument, instrumentName } from '../data/instruments';
 import { usePublicData } from '../data/publicData';
 import { buildEvidenceView, type EvidenceView } from '../engine/evidence';
 import type { FactsContext } from '../engine/facts';
@@ -249,9 +251,12 @@ export function StockScreen() {
       <header id="stock-header" className="card px-4 py-3 sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
           <div className="min-w-0">
-            <h1 id="stock-title" className="text-lg font-semibold tracking-tight lg:text-xl">
-              {view.ticker} · {t('stock.companyName')}
-            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 id="stock-title" className="text-lg font-semibold tracking-tight lg:text-xl">
+                {view.ticker} · {instrumentName(view.ticker, locale, t('stock.companyName'))}
+              </h1>
+              <DataModeChip mode={findInstrument(view.ticker)?.dataMode ?? 'verified'} />
+            </div>
             <p className="mt-1 text-sm text-muted">
               {view.headerProxy.display !== null && view.headerProxy.date !== null && view.headerProxy.factId ? (
                 <EvidenceButton factId={view.headerProxy.factId} className="font-semibold text-ink" onActivate={openEvidence}>

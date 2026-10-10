@@ -242,7 +242,7 @@ function buildChangedStrip(document: FactsDocument): ChangedStripView | null {
   return { fromDate: from.date, toDate: to.date, factId: c25.fact_id, moves };
 }
 
-function effectiveWindow(context: FactsContext, data: FactsData): FactPeriod | null {
+export function effectiveWindow(context: FactsContext, data: FactsData): FactPeriod | null {
   const eligibleMarketSessions = data.sessions
     .filter(
       (session) =>

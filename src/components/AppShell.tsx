@@ -31,14 +31,22 @@ export function AppShell() {
   const briefSnapshot = onBrief && viewSnapshot?.route === '/' ? viewSnapshot.date : undefined;
   const pinnedDate = briefSnapshot !== undefined ? briefSnapshot : selectedSessionDate;
 
-  const routes: { to: string; end: boolean; label: string; icon: IconName }[] = [
+  const primaryRoutes: { to: string; end: boolean; label: string; icon: IconName }[] = [
     { to: '/', end: true, label: t('nav.brief'), icon: 'brief' },
-    { to: `/stock/${ticker}`, end: false, label: t('nav.stock'), icon: 'stock' },
-    { to: '/method', end: false, label: t('nav.method'), icon: 'method' },
-    { to: '/import', end: false, label: t('nav.import'), icon: 'import' },
+    { to: '/stocks', end: false, label: t('nav.stocks'), icon: 'stocks' },
+    { to: '/portfolio', end: false, label: t('nav.portfolio'), icon: 'portfolio' },
   ];
 
-  // Import stays reachable below the rail breakpoint through an overflow menu.
+  // Method and Import are secondary destinations: still one click away, but out
+  // of the reading path. The full stock replay stays reachable from here too.
+  const secondaryRoutes: { to: string; end: boolean; label: string; icon: IconName }[] = [
+    { to: `/stock/${ticker}`, end: false, label: `${t('nav.stock')} ${ticker}`, icon: 'stock' },
+    { to: '/method', end: false, label: t('nav.howItWorks'), icon: 'how' },
+    { to: '/import', end: false, label: t('nav.advanced'), icon: 'advanced' },
+  ];
+
+  // Both overflow menus share this dismiss logic; only one is ever on screen
+  // because the tablet header nav and the mobile bottom bar are disjoint.
   const [moreOpen, setMoreOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -113,7 +121,28 @@ export function AppShell() {
         </div>
 
         <nav aria-label="Primary" className="flex flex-col gap-1">
-          {routes.map((route) => (
+          {primaryRoutes.map((route) => (
+            <NavLink key={route.to} to={route.to} end={route.end} className={railLinkClass}>
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <span aria-hidden="true" className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r bg-brand" />
+                  ) : null}
+                  <span className="mr-2 text-white/45">
+                    <Icon name={route.icon} />
+                  </span>
+                  {route.label}
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+
+        <nav aria-label={t('nav.secondaryAria')} className="flex flex-col gap-1 border-t border-white/10 pt-4">
+          <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.09em] text-white/35">
+            {t('nav.secondaryAria')}
+          </p>
+          {secondaryRoutes.map((route) => (
             <NavLink key={route.to} to={route.to} end={route.end} className={railLinkClass}>
               {({ isActive }) => (
                 <>
@@ -180,7 +209,7 @@ export function AppShell() {
             <span className="text-xs text-muted lg:hidden">{replayBadge}</span>
             <div className="ml-auto flex items-center gap-3">
               <nav aria-label="Primary" className="hidden items-center gap-1 md:flex lg:hidden">
-                {routes.slice(0, 3).map((route) => (
+                {primaryRoutes.map((route) => (
                   <NavLink
                     key={route.to}
                     to={route.to}
@@ -214,7 +243,7 @@ export function AppShell() {
                       aria-label={t('nav.moreAria')}
                       className="absolute right-0 top-full z-30 mt-1 w-40 animate-panel-in rounded-xl border border-line bg-surface p-1 shadow-lift"
                     >
-                      {routes.slice(3).map((route) => (
+                      {secondaryRoutes.map((route) => (
                         <NavLink
                           key={route.to}
                           to={route.to}
@@ -245,24 +274,60 @@ export function AppShell() {
         </footer>
       </div>
 
-      <nav
-        aria-label={t('nav.mobileNavAria')}
-        className="fixed inset-x-0 bottom-0 z-20 grid h-16 grid-cols-4 border-t border-line bg-surface md:hidden"
-      >
-        {routes.map((route) => (
-          <NavLink key={route.to} to={route.to} end={route.end} className={mobileNavLinkClass}>
-            {({ isActive }) => (
-              <>
-                {isActive ? (
-                  <span aria-hidden="true" className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-brand" />
-                ) : null}
-                <Icon name={route.icon} className="h-[18px] w-[18px]" />
-                <span className="truncate px-1">{route.label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
-      </nav>
+      <div ref={moreRef} className="fixed inset-x-0 bottom-0 z-20 md:hidden">
+        {moreOpen ? (
+          <div
+            role="menu"
+            aria-label={t('nav.moreAria')}
+            className="mx-3 mb-2 animate-panel-in rounded-xl border border-line bg-surface p-1 shadow-lift"
+          >
+            {secondaryRoutes.map((route) => (
+              <NavLink
+                key={route.to}
+                to={route.to}
+                end={route.end}
+                role="menuitem"
+                onClick={() => setMoreOpen(false)}
+                className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-muted transition-colors hover:bg-canvas hover:text-ink"
+              >
+                <Icon name={route.icon} className="h-4 w-4" />
+                {route.label}
+              </NavLink>
+            ))}
+          </div>
+        ) : null}
+
+        <nav
+          aria-label={t('nav.mobileNavAria')}
+          className="grid h-16 grid-cols-4 border-t border-line bg-surface"
+        >
+          {primaryRoutes.map((route) => (
+            <NavLink key={route.to} to={route.to} end={route.end} className={mobileNavLinkClass}>
+              {({ isActive }) => (
+                <>
+                  {isActive ? (
+                    <span aria-hidden="true" className="absolute inset-x-6 top-0 h-0.5 rounded-b bg-brand" />
+                  ) : null}
+                  <Icon name={route.icon} className="h-[18px] w-[18px]" />
+                  <span className="truncate px-1">{route.label}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
+          <button
+            type="button"
+            onClick={() => setMoreOpen((open) => !open)}
+            aria-expanded={moreOpen}
+            aria-haspopup="menu"
+            className={`relative flex h-full flex-col items-center justify-center gap-1 text-xs transition-colors ${
+              moreOpen ? 'font-semibold text-brandDeep' : 'text-muted hover:text-ink'
+            }`}
+          >
+            <Icon name="more" className="h-[18px] w-[18px]" />
+            <span className="truncate px-1">{t('nav.more')}</span>
+          </button>
+        </nav>
+      </div>
 
       {demoMode ? <DemoCoach /> : null}
     </div>
