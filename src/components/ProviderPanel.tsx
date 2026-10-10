@@ -56,6 +56,12 @@ export function ProviderPanel({ defaultSymbol = '', bare = false }: { defaultSym
   const statusId = useRef(0);
   const quoteId = useRef(0);
   const searchId = useRef(0);
+  // Status has several writers, so a request id alone cannot order them: a
+  // quote lookup that reports provider status is fresher knowledge than a
+  // recheck started earlier. Every status write from a lookup moves this
+  // authority on, and a recheck response is only applied when it still holds
+  // the authority it was captured with.
+  const statusAuthority = useRef(0);
 
   // Changing the endpoint or the token invalidates every in-flight response:
   // all three request ids move on, so an answer addressed to an older context
@@ -64,6 +70,7 @@ export function ProviderPanel({ defaultSymbol = '', bare = false }: { defaultSym
     statusId.current += 1;
     quoteId.current += 1;
     searchId.current += 1;
+    statusAuthority.current += 1;
     setStatus({ kind: 'idle' });
     setQuote({ kind: 'idle' });
     setSearch({ kind: 'idle' });
@@ -73,9 +80,10 @@ export function ProviderPanel({ defaultSymbol = '', bare = false }: { defaultSym
   // check or a successful live lookup, so the panel starts honestly idle.
   const refreshStatus = useCallback(() => {
     const id = ++statusId.current;
+    const authorityAtStart = statusAuthority.current;
     setStatus({ kind: 'idle' });
     void fetchProviderStatus(liveEndpoint).then((result) => {
-      if (id !== statusId.current) return;
+      if (id !== statusId.current || authorityAtStart !== statusAuthority.current) return;
       if (isProviderStatus(result)) {
         setStatus({ kind: 'status', status: result });
         return;
@@ -97,11 +105,13 @@ export function ProviderPanel({ defaultSymbol = '', bare = false }: { defaultSym
       if (id !== quoteId.current) return;
       if (result.ok) {
         setQuote({ kind: 'quote', quote: result.quote });
+        statusAuthority.current += 1;
         setStatus({ kind: 'status', status: result.status });
         return;
       }
       setQuote({ kind: 'error', code: result.failure.kind === 'no-endpoint' ? 'NO_ENDPOINT' : result.failure.code, message: result.failure.kind === 'no-endpoint' ? 'no usable endpoint' : result.failure.message });
       if (result.failure.kind === 'error' && result.failure.status !== null) {
+        statusAuthority.current += 1;
         setStatus({ kind: 'status', status: result.failure.status });
       }
     });

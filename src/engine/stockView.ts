@@ -155,6 +155,7 @@ export function buildStockView(context: FactsContext, data: FactsData): StockVie
   const card: Record<CardSection, CardClaimView[]> = { observed: [], interpretation: [], unknown: [] };
   for (const claim of approved.claims) {
     if (!claim.available || claim.section === 'supports' || claim.section === 'contradicts') continue;
+    if (claim.cardExcerpt === false) continue;
     if (claim.thesis && claim.section === 'unknown') continue;
     card[claim.section].push(toCardClaim(claim, factsByKey, locale));
   }

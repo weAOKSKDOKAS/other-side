@@ -4,6 +4,7 @@ import type { Locale } from '../engine/context';
 import type { BilingualText, Fact, FactKey, FactValue, FactsContext, FactsDocument, GroupFocus } from '../engine/facts';
 import { focusValue, pickText } from '../engine/facts';
 import type { PredicateStatus } from '../engine/predicates';
+import { compareKind, type ComparisonKind } from '../engine/transactionLens';
 import {
   CAVEATS,
   CLAIM_TEMPLATES,
@@ -33,6 +34,10 @@ export interface Claim {
   predicate: ClaimPredicate;
   required_caveats: readonly CaveatKey[];
   thesis?: string;
+  // Claims that exist for sentence-level routing only (headlines, feed rows)
+  // can opt out of the card excerpt so the card sections keep their reviewed
+  // three-claim cap and order.
+  cardExcerpt?: boolean;
 }
 
 const VIS: CaveatKey[] = ['visible_sample'];
@@ -155,6 +160,14 @@ export const CLAIMS: readonly Claim[] = [
     required_caveats: UNK,
     thesis: 'T-PRICE-PROOF',
   },
+  {
+    claim_id: 'CL-OBS-C25-MOVE',
+    section: 'observed',
+    facts: ['C25'],
+    predicate: { type: 'fact_available', fact: 'C25' },
+    required_caveats: MAP_VIS,
+    cardExcerpt: false,
+  },
 ];
 
 export const CLAIMS_BY_ID: ReadonlyMap<string, Claim> = new Map(CLAIMS.map((claim) => [claim.claim_id, claim]));
@@ -231,6 +244,89 @@ function directionWord(amount: number, locale: Locale): string {
   if (amount > 0) return locale === 'id' ? 'pembeli bersih' : 'net buyers';
   if (amount < 0) return locale === 'id' ? 'penjual bersih' : 'net sellers';
   return locale === 'id' ? 'netral' : 'flat';
+}
+
+interface C25Move {
+  group: BrokerGroup;
+  fromLots: number;
+  toLots: number;
+  kind: ComparisonKind;
+}
+
+const MOVE_GROUPS: readonly BrokerGroup[] = ['app_facing', 'institution_facing', 'other_mixed', 'unknown'];
+
+// The headline move mirrors buildTransactionLens exactly: the largest changed
+// group by absolute lot delta, falling back to the first group when nothing
+// moved, so the approved sentence can never drift from the lens rows.
+function c25Move(value: FactValue): C25Move | null {
+  if (value.kind !== 'daily-group-nets' || value.days.length !== 2) return null;
+  const [from, to] = value.days;
+  if (!from || !to) return null;
+  const rows: C25Move[] = MOVE_GROUPS.map((group) => ({
+    group,
+    fromLots: from.groups[group],
+    toLots: to.groups[group],
+    kind: compareKind(from.groups[group], to.groups[group]),
+  }));
+  const changed = rows.filter((row) => row.kind !== 'flat');
+  return changed.slice().sort((a, b) => Math.abs(b.toLots - b.fromLots) - Math.abs(a.toLots - a.fromLots))[0] ?? rows[0] ?? null;
+}
+
+function moveGroupLabel(group: BrokerGroup, locale: Locale): string {
+  if (locale === 'zh-CN') {
+    if (group === 'app_facing') return '面向App的券商';
+    if (group === 'institution_facing') return '面向机构的券商';
+    if (group === 'other_mixed') return '其他/混合券商';
+    return '未分类券商';
+  }
+  if (locale === 'id') {
+    if (group === 'app_facing') return 'broker app-facing';
+    if (group === 'institution_facing') return 'broker institution-facing';
+    if (group === 'other_mixed') return 'broker lain / campuran';
+    return 'broker tak terklasifikasi';
+  }
+  if (group === 'app_facing') return 'app-facing brokers';
+  if (group === 'institution_facing') return 'institution-facing brokers';
+  if (group === 'other_mixed') return 'other / mixed brokers';
+  return 'unclassified brokers';
+}
+
+function moveDirectionPhrase(kind: ComparisonKind, locale: Locale): { text: string; tone: SlotTone } {
+  const tone: SlotTone = kind === 'flat' ? 'neutral' : kind === 'buying-increased' || kind === 'reversal-to-buying' ? 'buy' : 'sell';
+  if (locale === 'zh-CN') {
+    const zh: Record<ComparisonKind, string> = {
+      'buying-increased': '净买入增加',
+      'buying-decreased': '净买入减少',
+      'selling-increased': '净卖出增加',
+      'selling-decreased': '净卖出减少',
+      'reversal-to-buying': '从净卖出转为净买入',
+      'reversal-to-selling': '从净买入转为净卖出',
+      flat: '净手数基本持平',
+    };
+    return { text: zh[kind], tone };
+  }
+  if (locale === 'id') {
+    const id: Record<ComparisonKind, string> = {
+      'buying-increased': 'meningkatkan pembelian bersih',
+      'buying-decreased': 'mengurangi pembelian bersih',
+      'selling-increased': 'meningkatkan penjualan bersih',
+      'selling-decreased': 'mengurangi penjualan bersih',
+      'reversal-to-buying': 'berpindah dari penjualan bersih ke pembelian bersih',
+      'reversal-to-selling': 'berpindah dari pembelian bersih ke penjualan bersih',
+      flat: 'tidak berubah secara bersih',
+    };
+    return { text: id[kind], tone };
+  }
+  const en: Record<ComparisonKind, string> = {
+    'buying-increased': 'increased net buying',
+    'buying-decreased': 'reduced net buying',
+    'selling-increased': 'increased net selling',
+    'selling-decreased': 'reduced net selling',
+    'reversal-to-buying': 'moved from net selling to net buying',
+    'reversal-to-selling': 'moved from net buying to net selling',
+    flat: 'were unchanged on net',
+  };
+  return { text: en[kind], tone };
 }
 
 function slotAmount(value: FactValue, focus?: GroupFocus, which?: 'from' | 'to'): number | null {
@@ -345,6 +441,26 @@ function resolveSlot(
       const text =
         claimSlot.sign === 'explicit' ? formatSignedLots(entry.netLots, locale) : formatCompactLots(entry.netLots, locale);
       return { text, tone: toneOf(entry.netLots) };
+    }
+    case 'move_group': {
+      if (value.kind !== 'daily-group-nets') return null;
+      const move = c25Move(value);
+      if (!move) return null;
+      return { text: moveGroupLabel(move.group, locale), tone: 'neutral' };
+    }
+    case 'move_direction': {
+      if (value.kind !== 'daily-group-nets') return null;
+      const move = c25Move(value);
+      if (!move) return null;
+      return moveDirectionPhrase(move.kind, locale);
+    }
+    case 'move_lots': {
+      if (value.kind !== 'daily-group-nets') return null;
+      const move = c25Move(value);
+      if (!move) return null;
+      const amount = claimSlot.which === 'to' ? move.toLots : move.fromLots;
+      const text = claimSlot.sign === 'explicit' ? formatSignedLots(amount, locale) : formatCompactLots(amount, locale);
+      return { text, tone: toneOf(amount) };
     }
   }
 }

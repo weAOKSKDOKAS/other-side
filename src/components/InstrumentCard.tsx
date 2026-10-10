@@ -8,7 +8,7 @@ import type { Locale } from '../engine/context';
 import { pickText, type FactsContext, type FactsData } from '../engine/facts';
 import type { PredicateStatus } from '../engine/predicates';
 import type { CardClaimView, EventView, StockView } from '../engine/stockView';
-import type { ComparisonKind, LensRow, StreakCheckView } from '../engine/transactionLens';
+import type { LensRow, StreakCheckView } from '../engine/transactionLens';
 import { formatSessionDate, intlLocale, useTranslation, type MessageKey } from '../i18n';
 import { useContextStore, type PortfolioEntry } from '../store/contextStore';
 import { BrokerPickerDialog } from './BrokerPickerDialog';
@@ -70,6 +70,14 @@ export function InstrumentCard({
 
   const headline: CardClaimView | null = view?.card.observed[0] ?? null;
   const interpretation: CardClaimView | null = view?.card.interpretation[0] ?? null;
+  // The reviewed excerpt leads with a cumulative-period total, so the session
+  // headline is rerouted through the C25 comparison claim when it is available.
+  const moveClaim =
+    view?.approved.claims.find((claim) => claim.claim_id === 'CL-OBS-C25-MOVE' && claim.available) ?? null;
+  const compareClaim =
+    view?.approved.claims.find((claim) => claim.claim_id === 'CL-OBS-C25' && claim.available) ?? null;
+  const headlineParts = moveClaim?.parts.explained[locale] ?? headline?.parts ?? null;
+  const interpretationParts = compareClaim?.parts.explained[locale] ?? interpretation?.parts ?? null;
 
   const tabs: TabSpec[] =
     view === null || context === null || data === null
@@ -169,17 +177,17 @@ export function InstrumentCard({
       ) : (
         <>
           <div className="mt-4 border-l-2 border-brand/60 pl-3">
-            {headline === null ? (
+            {headlineParts === null ? (
               <p className="text-sm text-muted">{t('card.noHeadline')}</p>
             ) : (
               <p className="text-base font-semibold leading-snug tracking-tight text-ink lg:text-lg">
-                <ClaimParts parts={headline.parts} onOpenEvidence={onOpenEvidence} />
+                <ClaimParts parts={headlineParts} onOpenEvidence={onOpenEvidence} />
               </p>
             )}
-            {interpretation !== null ? (
+            {interpretationParts !== null ? (
               <p className="mt-2 text-sm leading-relaxed text-muted">
                 <span className="eyebrow mr-1.5">{t('card.interpretation')}</span>
-                <ClaimParts parts={interpretation.parts} onOpenEvidence={onOpenEvidence} />
+                <ClaimParts parts={interpretationParts} onOpenEvidence={onOpenEvidence} />
               </p>
             ) : null}
           </div>
@@ -196,7 +204,7 @@ export function InstrumentCard({
             <div className="mt-3 space-y-3">
               <FactIdList
                 label={t('preview.evidenceLabel')}
-                factIds={[...new Set([...(headline?.parts ?? []), ...(interpretation?.parts ?? [])].flatMap((part) => (part.factId ? [part.factId] : [])))]}
+                factIds={[...new Set([...(headlineParts ?? []), ...(interpretationParts ?? [])].flatMap((part) => (part.factId ? [part.factId] : [])))]}
                 onOpenEvidence={onOpenEvidence}
               />
               <RawFlowRows view={view} locale={locale} onOpenEvidence={onOpenEvidence} />
@@ -226,6 +234,11 @@ function OverviewTab({
   // Narrowing on lens.factId does not survive into the rows .map callback, so
   // the non-null fact id is captured once here.
   const lensFactId = lens.available && lens.factId !== null ? lens.factId : null;
+  // The directional sentence is the reviewed C25 comparison claim, never a
+  // dictionary key assembled in the component.
+  const moveStatement =
+    view.approved.claims.find((claim) => claim.claim_id === 'CL-OBS-C25-MOVE' && claim.available)?.parts
+      .short[locale] ?? null;
   return (
     <div>
       <div className="card-inset p-3">
@@ -268,7 +281,14 @@ function OverviewTab({
           )
         ) : lens.available && lens.fromDate !== null && lens.toDate !== null ? (
           <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
-            <SessionComparisonChart rows={lens.rows} fromDate={lens.fromDate} toDate={lens.toDate} locale={locale} />
+            <SessionComparisonChart
+              rows={lens.rows}
+              fromDate={lens.fromDate}
+              toDate={lens.toDate}
+              locale={locale}
+              factId={lensFactId}
+              onOpenEvidence={onOpenEvidence}
+            />
           </Suspense>
         ) : (
           <p className="py-6 text-center text-sm text-muted">{t('changed.noPrevious')}</p>
@@ -280,9 +300,9 @@ function OverviewTab({
           {lens.missingBetween > 0 ? (
             <p className="text-xs text-muted">{t('card.compareGap', { count: String(lens.missingBetween) })}</p>
           ) : null}
-          {lens.headline ? (
+          {moveStatement !== null ? (
             <p className={`${lens.missingBetween > 0 ? 'mt-1' : ''} text-sm leading-relaxed text-ink`}>
-              {t(compareWordingKey(lens.headline.kind), { group: groupText(lens.headline.group, t) })}
+              <ClaimParts parts={moveStatement} onOpenEvidence={onOpenEvidence} />
             </p>
           ) : null}
           <ul className="mt-1 divide-y divide-line">
@@ -686,27 +706,6 @@ function groupText(group: BrokerGroup, t: (key: MessageKey) => string): string {
   if (group === 'institution_facing') return t('stock.groupInstitution');
   if (group === 'other_mixed') return t('stock.groupOther');
   return t('stock.groupUnknown');
-}
-
-// The wording variant is selected by the engine's typed classification of the
-// observed net-lot move, so the same predicate always yields the same template.
-function compareWordingKey(kind: ComparisonKind): MessageKey {
-  switch (kind) {
-    case 'buying-increased':
-      return 'card.compareBuyingIncreased';
-    case 'buying-decreased':
-      return 'card.compareBuyingDecreased';
-    case 'selling-increased':
-      return 'card.compareSellingIncreased';
-    case 'selling-decreased':
-      return 'card.compareSellingDecreased';
-    case 'reversal-to-buying':
-      return 'card.compareReversalToBuying';
-    case 'reversal-to-selling':
-      return 'card.compareReversalToSelling';
-    default:
-      return 'card.compareFlatRow';
-  }
 }
 
 function signedClass(value: number): string {

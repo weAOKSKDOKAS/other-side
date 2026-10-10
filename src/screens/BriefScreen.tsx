@@ -468,12 +468,12 @@ function BriefCompactRow({
   const { t, locale } = useTranslation();
   const brief = useInstrumentBrief(ticker, morning);
   const snapshot = brief.resolution?.snapshot ?? null;
-  // The leading "What changed" sentence is the approved selected-session
-  // comparison (CL-OBS-C25) with its two dates, so a summary row describes a
-  // change instead of repeating a cumulative window total. It is looked up by
-  // id because unlisted claims sort last in card.observed.
+  // The leading "What changed" sentence is the approved C25 directional
+  // comparison (CL-OBS-C25-MOVE) naming the group and both dates, so a summary
+  // row describes an actual change instead of repeating a cumulative window
+  // total. It is looked up by id because it opts out of the card excerpt.
   const comparison =
-    brief.view?.approved.claims.find((claim) => claim.claim_id === 'CL-OBS-C25' && claim.available) ?? null;
+    brief.view?.approved.claims.find((claim) => claim.claim_id === 'CL-OBS-C25-MOVE' && claim.available) ?? null;
   const comparisonParts = comparison?.parts.short[locale] ?? null;
   const headline = brief.view?.card.observed[0] ?? null;
 

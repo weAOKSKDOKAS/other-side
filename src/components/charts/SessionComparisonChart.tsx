@@ -12,6 +12,7 @@ import {
 import type { BrokerGroup } from '../../data/schemas';
 import type { Locale } from '../../engine/context';
 import { formatSessionDate, intlLocale, useTranslation } from '../../i18n';
+import { EvidenceButton } from '../EvidenceButton';
 
 export interface ComparisonBarRow {
   group: BrokerGroup;
@@ -24,12 +25,23 @@ interface SessionComparisonChartProps {
   fromDate: string;
   toDate: string;
   locale: Locale;
+  // Evidence routing for the rendered values; without both, no evidence list
+  // is rendered and the chart stays a plain labelled image.
+  factId?: string | null;
+  onOpenEvidence?: (factId: string, trigger: HTMLButtonElement) => void;
 }
 
 // Horizontal paired bars for one group per lane, both sessions on the same
 // signed axis so the zero line stays visible and the two sessions compare
 // directly. Bar colour follows each value's own sign, never the session.
-export function SessionComparisonChart({ rows, fromDate, toDate, locale }: SessionComparisonChartProps) {
+export function SessionComparisonChart({
+  rows,
+  fromDate,
+  toDate,
+  locale,
+  factId = null,
+  onOpenEvidence,
+}: SessionComparisonChartProps) {
   const { t } = useTranslation();
   const intl = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 });
   const labelOf = (group: BrokerGroup) =>
@@ -51,7 +63,11 @@ export function SessionComparisonChart({ rows, fromDate, toDate, locale }: Sessi
   const prevName = `${t('card.comparePrevious')} ${formatSessionDate(fromDate, locale)}`;
   const latestName = `${t('card.compareSelected')} ${formatSessionDate(toDate, locale)}`;
 
+  const evidenceTarget = factId !== null && onOpenEvidence ? { factId, onOpenEvidence } : null;
+  const valueLabel = (label: string, name: string, value: number) =>
+    `${label} ${name}: ${intl.format(value)} ${t('stock.flowLotsUnit')}`;
   return (
+    <>
     <div
       role="img"
       aria-label={t('card.compareAria', {
@@ -110,5 +126,24 @@ export function SessionComparisonChart({ rows, fromDate, toDate, locale }: Sessi
         </BarChart>
       </ResponsiveContainer>
     </div>
+    {evidenceTarget !== null ? (
+      <ul className="sr-only">
+        {data.map((row) => (
+          <li key={`${row.group}-from`}>
+            <EvidenceButton factId={evidenceTarget.factId} onActivate={evidenceTarget.onOpenEvidence}>
+              {valueLabel(row.label, prevName, row.fromLots)}
+            </EvidenceButton>
+          </li>
+        ))}
+        {data.map((row) => (
+          <li key={`${row.group}-to`}>
+            <EvidenceButton factId={evidenceTarget.factId} onActivate={evidenceTarget.onOpenEvidence}>
+              {valueLabel(row.label, latestName, row.toLots)}
+            </EvidenceButton>
+          </li>
+        ))}
+      </ul>
+    ) : null}
+    </>
   );
 }

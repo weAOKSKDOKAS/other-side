@@ -13,7 +13,10 @@ export type ClaimValueSlot =
   | { kind: 'sensitivity_lots'; fact: FactKey; which: 'baseline' | 'overridden'; focus: GroupFocus }
   | { kind: 'dates_list'; fact: FactKey; which: 'excluded' | 'missing' }
   | { kind: 'rank_position'; fact: FactKey; broker: string }
-  | { kind: 'ranking_lots'; fact: FactKey; broker: string; sign: 'abs' | 'explicit' };
+  | { kind: 'ranking_lots'; fact: FactKey; broker: string; sign: 'abs' | 'explicit' }
+  | { kind: 'move_group'; fact: FactKey }
+  | { kind: 'move_direction'; fact: FactKey }
+  | { kind: 'move_lots'; fact: FactKey; which: 'from' | 'to'; sign: 'abs' | 'explicit' };
 
 export type TemplateNode = { kind: 'text'; text: BilingualText } | { kind: 'slot'; slot: ClaimValueSlot };
 
@@ -258,6 +261,34 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       text(' to ', ' ke ', ' 变为 '),
       slot({ kind: 'lots', fact: 'C25', focus: 'unknown', which: 'to', sign: 'explicit' }),
       text(' lots.', ' lot.', ' 手。'),
+    ],
+  },
+  'CL-OBS-C25-MOVE': {
+    short: [
+      text('Between ', 'Antara ', ''),
+      slot({ kind: 'fact_date', fact: 'C25', which: 'start' }),
+      text(' and ', ' dan ', ' 与 '),
+      slot({ kind: 'fact_date', fact: 'C25', which: 'end' }),
+      text(', ', ', ', ' 之间，'),
+      slot({ kind: 'move_group', fact: 'C25' }),
+      text(' ', ' ', ''),
+      slot({ kind: 'move_direction', fact: 'C25' }),
+      text('.', '.', '。'),
+    ],
+    explained: [
+      text('Between ', 'Antara ', ''),
+      slot({ kind: 'fact_date', fact: 'C25', which: 'start' }),
+      text(' and ', ' dan ', ' 与 '),
+      slot({ kind: 'fact_date', fact: 'C25', which: 'end' }),
+      text(', ', ', ', ' 之间，'),
+      slot({ kind: 'move_group', fact: 'C25' }),
+      text(' ', ' ', ''),
+      slot({ kind: 'move_direction', fact: 'C25' }),
+      text(' from ', ' dari ', '，从 '),
+      slot({ kind: 'move_lots', fact: 'C25', which: 'from', sign: 'explicit' }),
+      text(' to ', ' ke ', ' 手变为 '),
+      slot({ kind: 'move_lots', fact: 'C25', which: 'to', sign: 'explicit' }),
+      text(' lots (visible sample).', ' lot (sampel yang terlihat).', ' 手（可见样本）。'),
     ],
   },
   'CL-INT-C11': {

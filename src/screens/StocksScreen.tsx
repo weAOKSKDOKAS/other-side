@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { buildApprovedClaims, type RenderedPart } from '../ai/claims';
 import { DataModeChip } from '../components/DataModeChip';
 import { EvidenceButton } from '../components/EvidenceButton';
 import { EvidenceDrawer } from '../components/EvidenceDrawer';
@@ -19,7 +20,7 @@ import { usePublicData, type PublicData, type PublicDataState } from '../data/pu
 import type { BrokerGroup } from '../data/schemas';
 import { buildEvidenceView, type EvidenceView } from '../engine/evidence';
 import { dailyGroupNet } from '../engine/flows';
-import { factId, pickText, type FactsContext } from '../engine/facts';
+import { buildFacts, factId, pickText, type FactsContext } from '../engine/facts';
 import { sessionAvailableAt } from '../engine/predicates';
 import { compareKind, type ComparisonKind } from '../engine/transactionLens';
 import { formatSessionDate, intlLocale, useTranslation } from '../i18n';
@@ -137,6 +138,26 @@ export function StocksScreen() {
     () => datasetStates.flatMap((entry) => entry.feed.items).sort(compareItemsDesc),
     [datasetStates],
   );
+  // The directional sentence of each change row is the reviewed C25 comparison
+  // claim for that session pair, so the feed cannot phrase a move the claim
+  // registry has not approved.
+  const changeStatements = useMemo(() => {
+    const map = new Map<string, readonly RenderedPart[]>();
+    for (const entry of datasetStates) {
+      if (entry.feed.state.status !== 'ready') continue;
+      const data = entry.feed.state.data;
+      for (const item of entry.feed.items) {
+        if (item.kind !== 'change') continue;
+        const context = feedContext(data, item.ticker, item.toDate, locale);
+        const claim = buildApprovedClaims(context, buildFacts(context, data)).claims.find(
+          (candidate) => candidate.claim_id === 'CL-OBS-C25-MOVE' && candidate.available,
+        );
+        const parts = claim?.parts.short[locale] ?? null;
+        if (parts !== null) map.set(`${item.ticker}|${item.toDate}`, parts);
+      }
+    }
+    return map;
+  }, [datasetStates, locale]);
   const allLoading = datasetStates.length > 0 && datasetStates.every((entry) => entry.feed.state.status === 'loading');
   let verifiedError: string | null = null;
   for (const entry of datasetStates) {
@@ -326,6 +347,7 @@ export function StocksScreen() {
               <FeedRow
                 key={item.id}
                 item={item}
+                statement={item.kind === 'change' ? (changeStatements.get(`${item.ticker}|${item.toDate}`) ?? null) : null}
                 tracked={tracked.has(item.ticker)}
                 onOpen={openStock}
                 onFollow={() => addHolding(item.ticker, 'watchlist')}
@@ -507,12 +529,14 @@ function feedContext(data: PublicData, ticker: string, sessionDate: string, loca
 
 function FeedRow({
   item,
+  statement = null,
   tracked,
   onOpen,
   onFollow,
   onEvidence,
 }: {
   item: FeedItem;
+  statement?: readonly RenderedPart[] | null;
   tracked: boolean;
   onOpen: (ticker: string, sessionDate: string) => void;
   onFollow: () => void;
@@ -548,7 +572,14 @@ function FeedRow({
         {item.kind === 'change' ? (
           <>
             <p className="mt-2 text-sm font-medium leading-relaxed">
-              {t(COMPARE_KEY[item.compare], { group: t(GROUP_KEY[item.group]) })}
+              {statement !== null ? (
+                <StatementParts
+                  parts={statement}
+                  onEvidence={(factId, trigger) => onEvidence(item.ticker, item.toDate, factId, trigger)}
+                />
+              ) : (
+                t(COMPARE_KEY[item.compare], { group: t(GROUP_KEY[item.group]) })
+              )}
             </p>
             <p className="mt-1.5 text-sm tabular-nums">
               <EvidenceButton
@@ -610,6 +641,30 @@ function FeedRow({
         </div>
       </article>
     </li>
+  );
+}
+
+// Renders the reviewed claim parts; any value part keeps its evidence action so
+// a number in the sentence opens the same drawer as the numeric row below it.
+function StatementParts({
+  parts,
+  onEvidence,
+}: {
+  parts: readonly RenderedPart[];
+  onEvidence: (factId: string, trigger: HTMLButtonElement) => void;
+}) {
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.kind === 'value' && part.factId ? (
+          <EvidenceButton key={index} factId={part.factId} onActivate={onEvidence}>
+            {part.text}
+          </EvidenceButton>
+        ) : (
+          <span key={index}>{part.text}</span>
+        ),
+      )}
+    </>
   );
 }
 
