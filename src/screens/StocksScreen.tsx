@@ -1,75 +1,183 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DataModeChip } from '../components/DataModeChip';
+import { EvidenceButton } from '../components/EvidenceButton';
+import { EvidenceDrawer } from '../components/EvidenceDrawer';
 import { Icon } from '../components/Icon';
 import { ProviderPanel } from '../components/ProviderPanel';
 import { StateBlock } from '../components/StateBlock';
-import { INSTRUMENTS, instrumentExchange, instrumentNameText, type Instrument } from '../data/instruments';
-import { usePublicData } from '../data/publicData';
-import { formatSessionDate, useTranslation } from '../i18n';
+import { isEventAvailableAtCutoff } from '../data/events';
+import {
+  findInstrument,
+  INSTRUMENTS,
+  instrumentExchange,
+  instrumentNameText,
+  type DataMode,
+  type Instrument,
+} from '../data/instruments';
+import { usePublicData, type PublicData, type PublicDataState } from '../data/publicData';
+import type { BrokerGroup } from '../data/schemas';
+import { buildEvidenceView, type EvidenceView } from '../engine/evidence';
+import { dailyGroupNet } from '../engine/flows';
+import { factId, pickText, type FactsContext } from '../engine/facts';
+import { sessionAvailableAt } from '../engine/predicates';
+import { compareKind, type ComparisonKind } from '../engine/transactionLens';
+import { formatSessionDate, intlLocale, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 
 type FilterId = 'verified' | 'sample' | 'broker' | 'actions' | 'financials' | 'liquidity';
 
-interface InstrumentCoverage {
-  captured: number;
-  expected: number;
-  events: number;
-  through: string | null;
+const CATEGORY_KEYS = {
+  all: 'stocks.catAll',
+  changes: 'stocks.catChanges',
+  events: 'stocks.catEvents',
+  following: 'stocks.catFollowing',
+} as const;
+
+type CategoryId = keyof typeof CATEGORY_KEYS;
+
+type FeedItem =
+  | {
+      kind: 'change';
+      id: string;
+      ticker: string;
+      dataset: DataMode;
+      fromDate: string;
+      toDate: string;
+      group: BrokerGroup;
+      fromLots: number;
+      toLots: number;
+      compare: ComparisonKind;
+      factId: string;
+    }
+  | {
+      kind: 'event';
+      id: string;
+      ticker: string;
+      dataset: DataMode;
+      publicationDate: string;
+      text: string;
+      sourceName: string;
+      sourceUrl: string;
+    };
+
+interface InstrumentFeed {
+  items: FeedItem[];
+  state: PublicDataState;
 }
 
-// Everything the feed can say about an instrument comes from the reviewed
-// dataset or from the registry. A field nobody has is reported unavailable
-// rather than scored as a failure.
+interface EvidenceRequest {
+  ticker: string;
+  sessionDate: string;
+  factId: string;
+  trigger: HTMLButtonElement | null;
+}
+
+// Approved session-comparison wording, keyed by the shared change classifier so
+// the feed can never use a phrase the stock card cannot.
+const COMPARE_KEY: Record<ComparisonKind, 'card.compareBuyingIncreased' | 'card.compareBuyingDecreased' | 'card.compareSellingIncreased' | 'card.compareSellingDecreased' | 'card.compareReversalToBuying' | 'card.compareReversalToSelling' | 'card.compareFlatRow'> = {
+  'buying-increased': 'card.compareBuyingIncreased',
+  'buying-decreased': 'card.compareBuyingDecreased',
+  'selling-increased': 'card.compareSellingIncreased',
+  'selling-decreased': 'card.compareSellingDecreased',
+  'reversal-to-buying': 'card.compareReversalToBuying',
+  'reversal-to-selling': 'card.compareReversalToSelling',
+  flat: 'card.compareFlatRow',
+};
+
+const GROUP_KEY: Record<BrokerGroup, 'stock.groupApp' | 'stock.groupInstitution' | 'stock.groupOther' | 'stock.groupUnknown'> = {
+  app_facing: 'stock.groupApp',
+  institution_facing: 'stock.groupInstitution',
+  other_mixed: 'stock.groupOther',
+  unknown: 'stock.groupUnknown',
+};
+
+const FEED_GROUPS: readonly BrokerGroup[] = ['app_facing', 'institution_facing', 'other_mixed', 'unknown'];
+
 export function StocksScreen() {
   const { t, locale } = useTranslation();
-  const dataState = usePublicData('SINI');
+  const navigate = useNavigate();
   const portfolio = useContextStore((store) => store.portfolio);
   const addHolding = useContextStore((store) => store.addHolding);
+  const selectSession = useContextStore((store) => store.selectSession);
+  const cutoffOverride = useContextStore((store) => store.cutoffAt);
+  const selectedSessionDate = useContextStore((store) => store.selectedSessionDate);
 
   const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState<readonly FilterId[]>([]);
+  const [category, setCategory] = useState<CategoryId>('all');
+  const [criteria, setCriteria] = useState<readonly FilterId[]>([]);
+  const [evidence, setEvidence] = useState<EvidenceRequest | null>(null);
 
-  const coverage: InstrumentCoverage | null = useMemo(() => {
-    if (dataState.status !== 'ready') return null;
-    const { start, end } = dataState.data.defaultWindow;
-    // Counted inside the reviewed window only: the manifest also carries the
-    // quarantined 13 Aug session and dates after the window, and folding those
-    // in would state coverage the dataset never claimed.
-    const inWindow = dataState.data.sessions.filter((session) => session.date >= start && session.date <= end);
-    const expected = inWindow.filter(
-      (session) => session.status === 'captured' || session.status === 'missing' || session.status === 'excluded',
-    ).length;
-    const captured = inWindow.filter((session) => session.status === 'captured').length;
-    return {
-      captured,
-      expected,
-      events: dataState.data.events.length,
-      through: end,
-    };
-  }, [dataState]);
+  // The feed is part of the replay: when the visit is anchored to an earlier
+  // session or cutoff, items published later stay out of the list entirely.
+  const replayCutoff = useMemo(
+    () => cutoffOverride ?? (selectedSessionDate !== null ? sessionAvailableAt(selectedSessionDate) : null),
+    [cutoffOverride, selectedSessionDate],
+  );
+
+  const datasetInstruments = useMemo(() => INSTRUMENTS.filter((instrument) => instrument.hasBrokerDataset), []);
+  const feeds = [
+    useInstrumentItems(datasetInstruments[0] ?? null, replayCutoff, locale),
+    useInstrumentItems(datasetInstruments[1] ?? null, replayCutoff, locale),
+    useInstrumentItems(datasetInstruments[2] ?? null, replayCutoff, locale),
+  ];
+  const datasetStates = datasetInstruments
+    .map((instrument, index) => {
+      const feed = feeds[index];
+      return feed !== undefined ? { instrument, feed } : null;
+    })
+    .filter((entry): entry is { instrument: Instrument; feed: InstrumentFeed } => entry !== null);
+
+  const feedItems = useMemo(
+    () => datasetStates.flatMap((entry) => entry.feed.items).sort(compareItemsDesc),
+    [datasetStates],
+  );
+  const allLoading = datasetStates.length > 0 && datasetStates.every((entry) => entry.feed.state.status === 'loading');
+  let verifiedError: string | null = null;
+  for (const entry of datasetStates) {
+    if (entry.instrument.dataMode === 'verified' && entry.feed.state.status === 'error') {
+      verifiedError = entry.feed.state.message;
+      break;
+    }
+  }
 
   const tracked = new Set(portfolio.map((entry) => entry.ticker));
   const normalizedQuery = query.trim().toLowerCase();
 
-  const results = useMemo(() => {
-    return INSTRUMENTS.filter((instrument) => {
-      if (
-        normalizedQuery !== '' &&
-        !instrument.ticker.toLowerCase().includes(normalizedQuery) &&
-        !instrumentNameText(instrument.name, locale).toLowerCase().includes(normalizedQuery)
-      ) {
-        return false;
-      }
-      for (const filter of filters) {
-        if (!matchesFilter(instrument, filter, coverage)) return false;
-      }
-      return true;
-    });
-  }, [normalizedQuery, locale, filters, coverage]);
+  const visibleItems = feedItems.filter((item) => {
+    if (category === 'changes' && item.kind !== 'change') return false;
+    if (category === 'events' && item.kind !== 'event') return false;
+    if (category === 'following' && !tracked.has(item.ticker)) return false;
+    if (!matchesQuery(item.ticker, normalizedQuery, locale)) return false;
+    return criteria.every((filter) => matchesFilter(item, filter));
+  });
 
-  const toggleFilter = (id: FilterId) =>
-    setFilters((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
+  const registryMatches =
+    normalizedQuery === ''
+      ? []
+      : INSTRUMENTS.filter(
+          (instrument) =>
+            instrument.ticker.toLowerCase().includes(normalizedQuery) ||
+            instrumentNameText(instrument.name, locale).toLowerCase().includes(normalizedQuery),
+        );
+
+  const toggleCriterion = (id: FilterId) =>
+    setCriteria((current) => (current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id]));
+
+  const openStock = (ticker: string, sessionDate: string) => {
+    selectSession(sessionDate);
+    navigate(`/stock/${ticker}`);
+  };
+
+  const evidenceState = usePublicData(evidence?.ticker ?? null);
+  const evidenceContext = useMemo<FactsContext | null>(() => {
+    if (evidence === null || evidenceState.status !== 'ready') return null;
+    return feedContext(evidenceState.data, evidence.ticker, evidence.sessionDate, locale);
+  }, [evidence, evidenceState, locale]);
+  const evidenceView = useMemo<EvidenceView | null>(() => {
+    if (evidence === null || evidenceContext === null || evidenceState.status !== 'ready') return null;
+    return buildEvidenceView(evidence.factId, evidenceContext, evidenceState.data, locale);
+  }, [evidence, evidenceContext, evidenceState, locale]);
 
   const filterSpecs: { id: FilterId; label: string; unavailableForAll: boolean }[] = [
     { id: 'verified', label: t('stocks.filterVerified'), unavailableForAll: false },
@@ -83,9 +191,12 @@ export function StocksScreen() {
   return (
     <section aria-labelledby="stocks-title" className="space-y-4">
       <header id="stocks-header" className="card card-pad">
-        <h1 id="stocks-title" className="text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
-          {t('stocks.title')}
-        </h1>
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-brand" />
+          <h1 id="stocks-title" className="text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
+            {t('stocks.title')}
+          </h1>
+        </div>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{t('stocks.intro')}</p>
         <p className="note mt-2">{t('stocks.scopeNote', { count: String(INSTRUMENTS.length) })}</p>
         <p className="note mt-1.5">{t('stocks.noScores')}</p>
@@ -109,136 +220,379 @@ export function StocksScreen() {
           </div>
         </div>
 
-        <fieldset className="mt-4 border-t border-line pt-4">
-          <legend className="eyebrow">{t('stocks.filters')}</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {filterSpecs.map((spec) => {
-              const active = filters.includes(spec.id);
-              return (
-                <button
-                  key={spec.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => toggleFilter(spec.id)}
-                  title={spec.unavailableForAll ? t('stocks.matchFieldUnavailable', { field: spec.label }) : undefined}
-                  className={active ? 'chip chip-brand' : 'chip chip-line'}
-                >
-                  <span aria-hidden="true">{active ? '✓' : '○'}</span>
-                  {spec.label}
-                </button>
-              );
-            })}
-          </div>
-          <p className="note mt-2">
-            {t('stocks.matchFieldUnavailable', { field: `${t('stocks.filterFinancials')} · ${t('stocks.filterLiquidity')}` })}
-          </p>
-        </fieldset>
+        <div role="group" aria-label={t('stocks.categories')} className="mt-4 flex flex-wrap gap-2">
+          {(Object.keys(CATEGORY_KEYS) as CategoryId[]).map((id) => {
+            const active = category === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setCategory(id)}
+                className={active ? 'chip chip-brand' : 'chip chip-line'}
+              >
+                <span aria-hidden="true">{active ? '✓' : '○'}</span>
+                {t(CATEGORY_KEYS[id])}
+              </button>
+            );
+          })}
+        </div>
       </header>
 
-      {dataState.status === 'error' ? <StateBlock title={t('states.error')} body={dataState.message} /> : null}
-      {dataState.status === 'loading' ? <StateBlock title={t('states.loading')} /> : null}
+      <div className="grid gap-3 lg:grid-cols-2">
+        <details className="card card-pad">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
+            {t('stocks.filters')}
+            <Icon name="expand" className="h-4 w-4 text-mutedSoft" />
+          </summary>
+          <div className="mt-3 border-t border-line pt-3">
+            <div className="flex flex-wrap gap-2">
+              {filterSpecs.map((spec) => {
+                const active = criteria.includes(spec.id);
+                return (
+                  <button
+                    key={spec.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => toggleCriterion(spec.id)}
+                    title={
+                      spec.unavailableForAll
+                        ? t('stocks.matchFieldUnavailable', { field: spec.label })
+                        : undefined
+                    }
+                    className={active ? 'chip chip-brand' : 'chip chip-line'}
+                  >
+                    <span aria-hidden="true">{active ? '✓' : '○'}</span>
+                    {spec.label}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="note mt-2">
+              {t('stocks.matchFieldUnavailable', {
+                field: `${t('stocks.filterFinancials')} · ${t('stocks.filterLiquidity')}`,
+              })}
+            </p>
+          </div>
+        </details>
 
-      {results.length === 0 ? (
+        <details className="card card-pad">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
+            {t('stocks.dataDetails')}
+            <Icon name="expand" className="h-4 w-4 text-mutedSoft" />
+          </summary>
+          <div className="mt-3 space-y-3 border-t border-line pt-3">
+            {datasetStates.map((entry) => (
+              <DatasetDetails key={entry.instrument.ticker} instrument={entry.instrument} state={entry.feed} />
+            ))}
+          </div>
+        </details>
+      </div>
+
+      {verifiedError !== null ? (
+        <StateBlock title={t('states.error')} body={verifiedError} />
+      ) : allLoading ? (
+        <StateBlock title={t('states.loading')} />
+      ) : visibleItems.length === 0 ? (
         <div className="card card-pad">
-          <p className="text-sm text-muted">{t('stocks.noResults')}</p>
+          <p className="text-sm text-muted">{t('stocks.feedEmpty')}</p>
         </div>
       ) : (
         <ul className="space-y-4">
-          {results.map((instrument) => (
-            <li key={instrument.ticker}>
-              <StockRow
-                instrument={instrument}
-                // Only the verified instrument owns the loaded dataset in this
-                // screen. Sample fixtures describe their own synthetic rows and
-                // must never display coverage counted from SINI's capture.
-                coverage={instrument.dataMode === 'verified' ? coverage : null}
-                tracked={tracked.has(instrument.ticker)}
-                matchedBySearch={normalizedQuery !== ''}
-                onAdd={() => addHolding(instrument.ticker, 'watchlist')}
-              />
-            </li>
+          {visibleItems.map((item) => (
+            <FeedRow
+              key={item.id}
+              item={item}
+              tracked={tracked.has(item.ticker)}
+              onOpen={openStock}
+              onFollow={() => addHolding(item.ticker, 'watchlist')}
+              onEvidence={(ticker, sessionDate, factId, trigger) => setEvidence({ ticker, sessionDate, factId, trigger })}
+            />
           ))}
         </ul>
       )}
 
+      {registryMatches.length > 0 ? (
+        <div>
+          <h2 className="eyebrow">{t('stocks.registryMatches')}</h2>
+          <ul className="mt-2 space-y-3">
+            {registryMatches.map((instrument) => (
+              <RegistryRow
+                key={instrument.ticker}
+                instrument={instrument}
+                tracked={tracked.has(instrument.ticker)}
+                onAdd={() => addHolding(instrument.ticker, 'watchlist')}
+              />
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <ProviderPanel defaultSymbol={INSTRUMENTS[0]?.providerSymbol ?? ''} />
+
+      {evidence !== null && evidenceView !== null && evidenceContext !== null ? (
+        <EvidenceDrawer
+          view={evidenceView}
+          cutoffAt={evidenceContext.cutoffAt}
+          trigger={evidence.trigger}
+          onClose={() => setEvidence(null)}
+        />
+      ) : null}
     </section>
   );
 }
 
-function matchesFilter(instrument: Instrument, filter: FilterId, coverage: InstrumentCoverage | null): boolean {
+function matchesQuery(ticker: string, normalizedQuery: string, locale: 'en' | 'id' | 'zh-CN'): boolean {
+  if (normalizedQuery === '') return true;
+  if (ticker.toLowerCase().includes(normalizedQuery)) return true;
+  const instrument = findInstrument(ticker);
+  return instrument !== null && instrumentNameText(instrument.name, locale).toLowerCase().includes(normalizedQuery);
+}
+
+function matchesFilter(item: FeedItem, filter: FilterId): boolean {
   switch (filter) {
     case 'verified':
-      return instrument.dataMode === 'verified';
+      return item.dataset === 'verified';
     case 'sample':
-      return instrument.dataMode === 'sample';
+      return item.dataset === 'sample';
     case 'broker':
+      return item.kind === 'change';
     case 'actions':
-      // Outside the verified dataset the coverage counts are SINI's, so the
-      // honest signal is simply whether the instrument ships its own dataset.
-      return coverage !== null ? (filter === 'broker' ? coverage.captured > 0 : coverage.events > 0) : instrument.hasBrokerDataset;
+      return item.kind === 'event';
     case 'financials':
     case 'liquidity':
       // No reviewed financial or liquidity input exists in this prototype, so the
-      // honest answer for every instrument is unavailable, never a silent pass.
+      // honest answer for every item is unavailable, never a silent pass.
       return false;
   }
 }
 
-function StockRow({
-  instrument,
-  coverage,
+function compareItemsDesc(a: FeedItem, b: FeedItem): number {
+  const aAt = a.kind === 'change' ? a.toDate : a.publicationDate;
+  const bAt = b.kind === 'change' ? b.toDate : b.publicationDate;
+  return bAt.localeCompare(aAt) || a.ticker.localeCompare(b.ticker) || a.id.localeCompare(b.id);
+}
+
+// Feed items are baseline facts only: the what-if scenario is a stock screen
+// tool and never changes what the discovery feed counts.
+function useInstrumentItems(instrument: Instrument | null, cutoff: string | null, locale: 'en' | 'id' | 'zh-CN'): InstrumentFeed {
+  const state = usePublicData(instrument?.ticker ?? null);
+  const items = useMemo(
+    () =>
+      state.status === 'ready' && instrument !== null
+        ? [...changeItems(instrument, state.data, cutoff), ...eventItems(instrument, state.data, cutoff, locale)]
+        : [],
+    [state, instrument, cutoff, locale],
+  );
+  return { items, state };
+}
+
+function changeItems(instrument: Instrument, data: PublicData, cutoff: string | null): FeedItem[] {
+  const window = data.defaultWindow;
+  const captured = data.sessions
+    .filter((session) => session.status === 'captured' && session.date >= window.start && session.date <= window.end)
+    .map((session) => session.date)
+    .sort((a, b) => a.localeCompare(b));
+  const groupsByDate = new Map(dailyGroupNet(data.rows, data.brokers, window).map((day) => [day.date, day.groups]));
+  const items: FeedItem[] = [];
+  for (let index = 1; index < captured.length; index += 1) {
+    const toDate = captured[index];
+    const fromDate = captured[index - 1];
+    if (toDate === undefined || fromDate === undefined) continue;
+    if (cutoff !== null && Date.parse(sessionAvailableAt(toDate)) > Date.parse(cutoff)) continue;
+    const from = groupsByDate.get(fromDate);
+    const to = groupsByDate.get(toDate);
+    if (from === undefined || to === undefined) continue;
+    let headline: { group: BrokerGroup; fromLots: number; toLots: number } | null = null;
+    for (const group of FEED_GROUPS) {
+      const fromLots = from[group];
+      const toLots = to[group];
+      if (fromLots === toLots) continue;
+      if (headline === null || Math.abs(toLots - fromLots) > Math.abs(headline.toLots - headline.fromLots)) {
+        headline = { group, fromLots, toLots };
+      }
+    }
+    if (headline === null) continue;
+    items.push({
+      kind: 'change',
+      id: `${instrument.ticker}-C25-${fromDate}-${toDate}`,
+      ticker: instrument.ticker,
+      dataset: instrument.dataMode,
+      fromDate,
+      toDate,
+      group: headline.group,
+      fromLots: headline.fromLots,
+      toLots: headline.toLots,
+      compare: compareKind(headline.fromLots, headline.toLots),
+      // Matches the C25 fact the engine builds at session `toDate`, so the
+      // drawer's rebuilt document contains exactly this fact id.
+      factId: factId(instrument.ticker, 'C25', { start: fromDate, end: toDate }, 'baseline'),
+    });
+  }
+  return items;
+}
+
+function eventItems(
+  instrument: Instrument,
+  data: PublicData,
+  cutoff: string | null,
+  locale: 'en' | 'id' | 'zh-CN',
+): FeedItem[] {
+  return data.events
+    .filter((event) => cutoff === null || isEventAvailableAtCutoff(event, cutoff))
+    .map((event) => ({
+      kind: 'event' as const,
+      id: event.id,
+      ticker: instrument.ticker,
+      dataset: instrument.dataMode,
+      publicationDate: event.publicationDate,
+      text: pickText(event.text, locale),
+      sourceName: event.source.name,
+      sourceUrl: event.source.url,
+    }));
+}
+
+// Same facts context shape the stock screen builds, always at the baseline
+// scenario, so the drawer reconstructs the exact document the item cited.
+function feedContext(data: PublicData, ticker: string, sessionDate: string, locale: 'en' | 'id' | 'zh-CN'): FactsContext {
+  return {
+    ticker,
+    sessionDate,
+    cutoffAt: sessionAvailableAt(sessionDate),
+    periodStart: data.defaultWindow.start,
+    periodEnd: data.defaultWindow.end,
+    scenario: 'default',
+    locale,
+    dataVersion: data.versions.data,
+    taxonomyVersion: data.versions.taxonomy,
+    claimVersion: data.versions.claims,
+  };
+}
+
+function FeedRow({
+  item,
   tracked,
-  matchedBySearch,
+  onOpen,
+  onFollow,
+  onEvidence,
+}: {
+  item: FeedItem;
+  tracked: boolean;
+  onOpen: (ticker: string, sessionDate: string) => void;
+  onFollow: () => void;
+  onEvidence: (ticker: string, sessionDate: string, factId: string, trigger: HTMLButtonElement) => void;
+}) {
+  const { t, locale } = useTranslation();
+  const instrument = findInstrument(item.ticker);
+  const name = instrument !== null ? instrumentNameText(instrument.name, locale) : item.ticker;
+  const formatLots = (value: number) =>
+    new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0, signDisplay: 'exceptZero' }).format(value);
+
+  return (
+    <li>
+      <article aria-label={item.ticker} className="card card-pad">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
+            <h2 className="text-base font-semibold tracking-tight tabular-nums">{item.ticker}</h2>
+            <span className="text-sm text-muted">{name}</span>
+            <DataModeChip mode={item.dataset} />
+          </div>
+          {item.kind === 'change' ? (
+            <p className="text-xs tabular-nums text-mutedSoft">
+              {t('stocks.changeDates', {
+                to: formatSessionDate(item.toDate, locale),
+                from: formatSessionDate(item.fromDate, locale),
+              })}
+            </p>
+          ) : (
+            <p className="text-xs tabular-nums text-mutedSoft">{formatSessionDate(item.publicationDate, locale)}</p>
+          )}
+        </div>
+
+        {item.kind === 'change' ? (
+          <>
+            <p className="mt-2 text-sm font-medium leading-relaxed">
+              {t(COMPARE_KEY[item.compare], { group: t(GROUP_KEY[item.group]) })}
+            </p>
+            <p className="mt-1.5 text-sm tabular-nums">
+              <EvidenceButton
+                factId={item.factId}
+                onActivate={(factId, trigger) => onEvidence(item.ticker, item.toDate, factId, trigger)}
+              >
+                {t('stocks.changeLots', { from: formatLots(item.fromLots), to: formatLots(item.toLots) })}
+              </EvidenceButton>
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="mt-2 text-sm font-medium leading-relaxed">{item.text}</p>
+            <p className="mt-1.5 text-xs">
+              <a
+                href={item.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-brandDeep underline decoration-dotted underline-offset-4 hover:text-brand"
+              >
+                {item.sourceName}
+              </a>
+            </p>
+          </>
+        )}
+
+        <p className="note mt-2">
+          {item.kind === 'change'
+            ? t('stocks.whyChange', {
+                ticker: item.ticker,
+                group: t(GROUP_KEY[item.group]),
+                from: formatSessionDate(item.fromDate, locale),
+                to: formatSessionDate(item.toDate, locale),
+              })
+            : t('stocks.whyEvent', { ticker: item.ticker })}
+        </p>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          {item.kind === 'change' ? (
+            <button type="button" className="btn btn-quiet px-3 py-1.5 text-xs" onClick={() => onOpen(item.ticker, item.toDate)}>
+              {t('card.openFull')}
+            </button>
+          ) : (
+            <Link to={`/stock/${item.ticker}`} className="btn btn-quiet px-3 py-1.5 text-xs">
+              {t('card.openFull')}
+            </Link>
+          )}
+          {tracked ? (
+            <span className="chip chip-line">
+              <Icon name="check" className="h-3.5 w-3.5" />
+              {t('stocks.following')}
+            </span>
+          ) : (
+            <button type="button" className="btn btn-primary px-3 py-1.5 text-xs" onClick={onFollow}>
+              <Icon name="plus" className="h-3.5 w-3.5" />
+              {t('stocks.follow')}
+            </button>
+          )}
+        </div>
+      </article>
+    </li>
+  );
+}
+
+function RegistryRow({
+  instrument,
+  tracked,
   onAdd,
 }: {
   instrument: Instrument;
-  coverage: InstrumentCoverage | null;
   tracked: boolean;
-  matchedBySearch: boolean;
   onAdd: () => void;
 }) {
   const { t, locale } = useTranslation();
-  const sampleWithDataset = instrument.dataMode === 'sample' && instrument.hasBrokerDataset;
-
-  const fields: { label: string; available: boolean; detail: string }[] = [
-    {
-      label: t('stocks.filterBrokerActivity'),
-      available: coverage !== null || sampleWithDataset,
-      detail:
-        coverage !== null
-          ? t('stocks.matchBroker', { count: String(coverage.captured) })
-          : sampleWithDataset
-            ? t('stocks.matchSampleFixture')
-            : t('stocks.fieldUnavailable'),
-    },
-    {
-      label: t('stocks.filterCorporateActions'),
-      available: coverage !== null ? coverage.events > 0 : sampleWithDataset,
-      detail:
-        coverage !== null && coverage.events > 0
-          ? t('stocks.matchEvents', { count: String(coverage.events) })
-          : sampleWithDataset
-            ? t('stocks.matchSampleEvents')
-            : t('stocks.fieldUnavailable'),
-    },
-    { label: t('stocks.filterFinancials'), available: false, detail: t('stocks.fieldUnavailable') },
-    { label: t('stocks.filterLiquidity'), available: false, detail: t('stocks.fieldUnavailable') },
-  ];
-
-  const reasons: string[] = [];
-  if (matchedBySearch) reasons.push(t('stocks.matchSearch'));
-  if (coverage !== null) reasons.push(t('stocks.matchBroker', { count: String(coverage.captured) }));
-  if (coverage !== null && coverage.events > 0) reasons.push(t('stocks.matchEvents', { count: String(coverage.events) }));
-  if (sampleWithDataset) reasons.push(t('stocks.matchSampleFixture'));
-  else if (instrument.dataMode === 'sample') reasons.push(t('stocks.matchSample'));
-
   return (
-    <article aria-label={instrument.ticker} className="card card-pad">
+    <li className="card card-pad">
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-base font-semibold tracking-tight tabular-nums">{instrument.ticker}</h2>
+            <h3 className="text-base font-semibold tracking-tight tabular-nums">{instrument.ticker}</h3>
             <DataModeChip mode={instrument.dataMode} />
           </div>
           <p className="mt-1 text-sm text-muted">{instrumentNameText(instrument.name, locale)}</p>
@@ -253,85 +607,79 @@ function StockRow({
           {tracked ? (
             <span className="chip chip-line">
               <Icon name="check" className="h-3.5 w-3.5" />
-              {t('portfolio.added')}
+              {t('stocks.following')}
             </span>
           ) : (
             <button type="button" className="btn btn-primary px-3 py-1.5 text-xs" onClick={onAdd}>
               <Icon name="plus" className="h-3.5 w-3.5" />
-              {t('portfolio.add')}
+              {t('stocks.follow')}
             </button>
           )}
         </div>
       </div>
-
-      {coverage !== null ? (
-        <div className="mt-4 card-inset p-3">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <span className="eyebrow">{t('stocks.coverage')}</span>
-            <span className="text-xs tabular-nums text-muted">
-              {t('stocks.coverageValue', { captured: String(coverage.captured), expected: String(coverage.expected) })}
-            </span>
-          </div>
-          <div
-            role="img"
-            aria-label={t('stocks.coverageValue', { captured: String(coverage.captured), expected: String(coverage.expected) })}
-            className="mt-2 h-2 w-full overflow-hidden rounded-full bg-line"
-          >
-            <div
-              className="h-full rounded-full bg-buy"
-              style={{ width: `${coverage.expected === 0 ? 0 : Math.round((coverage.captured / coverage.expected) * 100)}%` }}
-            />
-          </div>
-          <p className="note mt-2">
-            {t('dataMode.verifiedNote', { date: formatSessionDate(coverage.through ?? instrument.verifiedThrough ?? '', locale) })}
-          </p>
-        </div>
-      ) : (
-        <p className="mt-4 rounded-lg border border-dashed border-unknown/50 px-3 py-2 text-xs leading-relaxed text-muted">
-          {sampleWithDataset ? t('dataMode.sampleDatasetNote') : t('dataMode.sampleNote')}
-        </p>
+      {instrument.hasBrokerDataset ? null : (
+        <p className="note mt-3">{t('portfolio.providerNote')}</p>
       )}
+    </li>
+  );
+}
 
-      <dl className="mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-2">
-        {fields.map((field) => (
-          <div key={field.label} className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-line pb-1.5">
-            <dt className="text-xs text-muted">{field.label}</dt>
-            <dd className="text-xs">
-              <span className={field.available ? 'font-semibold text-buy' : 'font-medium text-mutedSoft'}>
-                {field.available ? t('stocks.fieldAvailable') : t('stocks.fieldUnavailable')}
-              </span>
-              <span className="ml-2 text-mutedSoft">{field.detail}</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-
-      <div className="mt-4 border-t border-line pt-3">
-        <p className="eyebrow">{t('stocks.whyMatch')}</p>
-        {reasons.length === 0 ? (
-          <p className="mt-1.5 text-sm text-muted">{t('stocks.noResults')}</p>
-        ) : (
-          <ul className="mt-1.5 space-y-1">
-            {reasons.map((reason) => (
-              <li key={reason} className="flex items-start gap-2 text-sm text-muted">
-                <span aria-hidden="true" className="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-lineStrong" />
-                {reason}
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="note mt-3">
-          {t('stocks.source')}:{' '}
-          {instrument.dataMode === 'sample' ? t('stocks.sourceSample') : t('stocks.sourceVerified')}
-          {' · '}
-          {t('stocks.analysisDate')}:{' '}
-          {coverage?.through !== null && coverage?.through !== undefined
-            ? formatSessionDate(coverage.through, locale)
-            : sampleWithDataset && instrument.verifiedThrough !== null
-              ? formatSessionDate(instrument.verifiedThrough, locale)
-              : t('stocks.fieldUnavailable')}
+function DatasetDetails({ instrument, state }: { instrument: Instrument; state: InstrumentFeed }) {
+  const { t, locale } = useTranslation();
+  if (state.state.status !== 'ready') {
+    return (
+      <div className="card-inset p-3">
+        <p className="text-sm font-semibold tabular-nums">{instrument.ticker}</p>
+        <p className="note mt-1">
+          {state.state.status === 'error'
+            ? t('card.sampleDatasetUnavailable', { ticker: instrument.ticker })
+            : t('states.loading')}
         </p>
       </div>
-    </article>
+    );
+  }
+  const data = state.state.data;
+  const { start, end } = data.defaultWindow;
+  const inWindow = data.sessions.filter((session) => session.date >= start && session.date <= end);
+  const captured = inWindow.filter((session) => session.status === 'captured').length;
+  const expected = inWindow.filter(
+    (session) => session.status === 'captured' || session.status === 'missing' || session.status === 'excluded',
+  ).length;
+  const missing = inWindow.filter((session) => session.status === 'missing').map((session) => session.date);
+  const excluded = inWindow.filter((session) => session.status === 'excluded').map((session) => session.date);
+  const rows = data.rows.filter((row) => row.date >= start && row.date <= end).length;
+  const formatDateList = (dates: readonly string[]) => dates.map((date) => formatSessionDate(date, locale)).join(', ');
+  return (
+    <div className="card-inset p-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <p className="text-sm font-semibold tabular-nums">{instrument.ticker}</p>
+        <p className="text-xs tabular-nums text-muted">
+          {t('stocks.coverageValue', { captured: String(captured), expected: String(expected) })}
+        </p>
+      </div>
+      <dl className="mt-2 grid gap-x-6 gap-y-1 text-xs sm:grid-cols-2">
+        <div className="flex justify-between gap-3 border-b border-line pb-1">
+          <dt className="text-muted">{t('stocks.detailRows')}</dt>
+          <dd className="font-medium tabular-nums">{rows}</dd>
+        </div>
+        <div className="flex justify-between gap-3 border-b border-line pb-1">
+          <dt className="text-muted">{t('stocks.detailEvents')}</dt>
+          <dd className="font-medium tabular-nums">{data.events.length}</dd>
+        </div>
+        {missing.length > 0 ? (
+          <div className="flex flex-wrap justify-between gap-3 sm:col-span-2">
+            <dt className="text-muted">{t('stocks.detailMissing')}</dt>
+            <dd className="tabular-nums">{formatDateList(missing)}</dd>
+          </div>
+        ) : null}
+        {excluded.length > 0 ? (
+          <div className="flex flex-wrap justify-between gap-3 sm:col-span-2">
+            <dt className="text-muted">{t('stocks.detailExcluded')}</dt>
+            <dd className="tabular-nums">{formatDateList(excluded)}</dd>
+          </div>
+        ) : null}
+      </dl>
+      <p className="note mt-2">{t('stocks.dataIntro')}</p>
+    </div>
   );
 }

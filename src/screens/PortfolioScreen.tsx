@@ -47,9 +47,12 @@ export function PortfolioScreen() {
   return (
     <section aria-labelledby="portfolio-title" className="space-y-4">
       <header id="portfolio-header" className="card card-pad">
-        <h1 id="portfolio-title" className="text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
-          {t('portfolio.title')}
-        </h1>
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-brand" />
+          <h1 id="portfolio-title" className="text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
+            {t('portfolio.title')}
+          </h1>
+        </div>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{t('portfolio.intro')}</p>
 
         <div className="mt-5 border-t border-line pt-4">
@@ -114,7 +117,7 @@ export function PortfolioScreen() {
 
       <HoldingSection
         id="portfolio-owned"
-        heading={t('portfolio.owned')}
+        heading={t('portfolio.yourHoldings')}
         entries={owned}
         emptyText={t('portfolio.empty')}
         onRemove={removeHolding}
@@ -183,10 +186,10 @@ function RegistryRow({
         <div className="flex items-center gap-1.5">
           <button type="button" className="btn btn-primary px-3 py-1.5 text-xs" onClick={() => onAdd('owned')}>
             <Icon name="plus" className="h-3.5 w-3.5" />
-            {t('portfolio.add')}
+            {t('portfolio.ownThis')}
           </button>
           <button type="button" className="btn btn-quiet px-3 py-1.5 text-xs" onClick={() => onAdd('watchlist')}>
-            {t('brief.watchlist')}
+            {t('portfolio.followOnly')}
           </button>
         </div>
       )}
@@ -240,6 +243,7 @@ function HoldingSection({
                 <li key={entry.ticker}>
                   <ProviderEntryCard
                     entry={entry}
+                    inset
                     onList={(list) => onList(entry.ticker, list)}
                     onRemove={() => onRemove(entry.ticker)}
                   />
@@ -253,6 +257,9 @@ function HoldingSection({
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold tabular-nums text-ink">{instrument.ticker}</span>
                       <DataModeChip mode={instrument.dataMode} />
+                      <span className="chip chip-line">
+                        {entry.list === 'owned' ? t('portfolio.owned') : t('portfolio.watchlist')}
+                      </span>
                     </div>
                     <p className="mt-0.5 text-xs text-muted">{instrumentNameText(instrument.name, locale)}</p>
                   </div>
@@ -278,49 +285,54 @@ function HoldingSection({
                   </div>
                 </div>
 
-                <div className="mt-3 grid gap-2 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]">
-                  <label className="block">
-                    <span className="eyebrow">{t('portfolio.listLabel')}</span>
-                    <select
-                      className="field mt-1"
-                      value={entry.list}
-                      onChange={(event) => onList(entry.ticker, event.target.value === 'owned' ? 'owned' : 'watchlist')}
-                    >
-                      <option value="owned">{t('portfolio.owned')}</option>
-                      <option value="watchlist">{t('portfolio.watchlist')}</option>
-                    </select>
-                  </label>
-                  <label className="block">
-                    <span className="eyebrow">{t('portfolio.quantityLabel')}</span>
-                    <input
-                      type="number"
-                      min={0}
-                      step={100}
-                      inputMode="numeric"
-                      className="field mt-1 tabular-nums"
-                      value={entry.quantityShares === null ? '' : String(entry.quantityShares)}
-                      placeholder={t('card.notProvided')}
-                      onChange={(event) => onQuantity(entry.ticker, parseAmount(event.target.value))}
-                    />
-                  </label>
-                  <label className="block">
-                    <span className="eyebrow">{t('portfolio.averagePriceLabel')}</span>
-                    <input
-                      type="number"
-                      min={0}
-                      step={5}
-                      inputMode="decimal"
-                      className="field mt-1 tabular-nums"
-                      value={entry.averagePrice === null ? '' : String(entry.averagePrice)}
-                      placeholder={t('card.notProvided')}
-                      onChange={(event) => onAveragePrice(entry.ticker, parseAmount(event.target.value))}
-                    />
-                  </label>
-                </div>
-
-                <p className="note mt-2">
-                  {entry.quantityShares === null ? t('portfolio.trackedOnly') : `${t('card.optional')} · ${instrument.currency}`}
-                </p>
+                <details className="mt-2">
+                  <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-muted hover:text-ink">
+                    {t('portfolio.editDetails')}
+                    <Icon name="expand" className="h-3.5 w-3.5 text-mutedSoft" />
+                  </summary>
+                  <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-[11rem_minmax(0,1fr)_minmax(0,1fr)]">
+                    <label className="block">
+                      <span className="eyebrow">{t('portfolio.listLabel')}</span>
+                      <select
+                        className="field mt-1"
+                        value={entry.list}
+                        onChange={(event) => onList(entry.ticker, event.target.value === 'owned' ? 'owned' : 'watchlist')}
+                      >
+                        <option value="owned">{t('portfolio.owned')}</option>
+                        <option value="watchlist">{t('portfolio.watchlist')}</option>
+                      </select>
+                    </label>
+                    <label className="block">
+                      <span className="eyebrow">{t('portfolio.quantityLabel')}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={100}
+                        inputMode="numeric"
+                        className="field mt-1 tabular-nums"
+                        value={entry.quantityShares === null ? '' : String(entry.quantityShares)}
+                        placeholder={t('card.notProvided')}
+                        onChange={(event) => onQuantity(entry.ticker, parseAmount(event.target.value))}
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="eyebrow">{t('portfolio.averagePriceLabel')}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        step={5}
+                        inputMode="decimal"
+                        className="field mt-1 tabular-nums"
+                        value={entry.averagePrice === null ? '' : String(entry.averagePrice)}
+                        placeholder={t('card.notProvided')}
+                        onChange={(event) => onAveragePrice(entry.ticker, parseAmount(event.target.value))}
+                      />
+                    </label>
+                  </div>
+                  <p className="note mt-2">
+                    {entry.quantityShares === null ? t('portfolio.trackedOnly') : `${t('card.optional')} · ${instrument.currency}`}
+                  </p>
+                </details>
               </li>
             );
           })}

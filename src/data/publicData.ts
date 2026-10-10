@@ -79,13 +79,17 @@ export async function loadPublicData(ticker: string, fetchImpl: typeof fetch = f
   };
 }
 
-export function usePublicData(ticker: string): PublicDataState {
+export function usePublicData(ticker: string | null): PublicDataState {
   const [state, setState] = useState<PublicDataState>({ status: 'loading' });
 
   useEffect(() => {
+    if (ticker === null) {
+      setState({ status: 'loading' });
+      return;
+    }
     let cancelled = false;
     setState({ status: 'loading' });
-    loadPublicData(ticker)
+    loadPublicDataCached(ticker)
       .then((data) => {
         if (!cancelled) setState({ status: 'ready', data });
       })
@@ -100,4 +104,19 @@ export function usePublicData(ticker: string): PublicDataState {
   }, [ticker]);
 
   return state;
+}
+
+// Several screens now load several instruments side by side (Brief panels,
+// feed rows). The four JSON files per instrument are static in this prototype,
+// so one shared in-flight promise per ticker keeps repeat mounts free without
+// changing what any screen is allowed to show.
+const datasetCache = new Map<string, Promise<PublicData>>();
+
+function loadPublicDataCached(ticker: string): Promise<PublicData> {
+  const cached = datasetCache.get(ticker);
+  if (cached !== undefined) return cached;
+  const promise = loadPublicData(ticker);
+  promise.catch(() => datasetCache.delete(ticker));
+  datasetCache.set(ticker, promise);
+  return promise;
 }

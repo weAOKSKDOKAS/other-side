@@ -1,44 +1,63 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { RenderedPart } from '../ai/claims';
 import { BriefingPreview } from '../components/BriefingPreview';
+import { DataModeChip } from '../components/DataModeChip';
+import { EvidenceButton } from '../components/EvidenceButton';
 import { EvidenceDrawer } from '../components/EvidenceDrawer';
-import { ExploreLauncher } from '../components/ExploreLauncher';
 import { Icon } from '../components/Icon';
 import { InstrumentCard } from '../components/InstrumentCard';
 import { ProviderEntryCard } from '../components/ProviderEntryCard';
-import { ReplayRadar } from '../components/ReplayRadar';
 import { StateBlock } from '../components/StateBlock';
 import { findInstrument } from '../data/instruments';
-import { usePublicData } from '../data/publicData';
-import { briefMorningDates, resolveBrief } from '../engine/brief';
+import { usePublicData, type PublicData } from '../data/publicData';
+import { briefMorningDates, resolveBrief, type BriefResolution } from '../engine/brief';
+import type { Locale } from '../engine/context';
 import { buildEvidenceView, type EvidenceView } from '../engine/evidence';
-import type { FactsContext, FactsData } from '../engine/facts';
+import type { FactsContext } from '../engine/facts';
 import { sessionAvailableAt } from '../engine/predicates';
-import { buildStockView, type StockView } from '../engine/stockView';
+import { buildStockView } from '../engine/stockView';
 import { WHAT_IF_PREFIX, whatIfBrokerCode } from '../engine/whatIf';
 import { formatSessionDate, useTranslation } from '../i18n';
 import { useContextStore, type PortfolioEntry } from '../store/contextStore';
 
+// The briefing calendar (mornings, holidays, gaps) is market level and shared by
+// every dataset in this prototype, so it is anchored to the verified case instead
+// of the last visited stock, which Brief no longer follows.
+const CALENDAR_TICKER = 'SINI';
+
 type BriefLayer =
-  | { kind: 'preview'; trigger: HTMLButtonElement | null }
-  | { kind: 'evidence'; factId: string; trigger: HTMLButtonElement | null; fallback: HTMLElement | null };
+  | { kind: 'preview'; ticker: string; trigger: HTMLButtonElement | null }
+  | {
+      kind: 'evidence';
+      ticker: string;
+      sessionDate: string;
+      factId: string;
+      trigger: HTMLButtonElement | null;
+      fallback: HTMLElement | null;
+    };
+
+type OpenBriefEvidence = (
+  ticker: string,
+  sessionDate: string,
+  factId: string,
+  trigger: HTMLButtonElement,
+  fallback?: HTMLElement | null,
+) => void;
 
 export function BriefScreen() {
   const { t, locale } = useTranslation();
-  const navigate = useNavigate();
-  const ticker = useContextStore((state) => state.ticker);
   const scenario = useContextStore((state) => state.scenario);
   const briefDate = useContextStore((state) => state.briefDate);
   const portfolio = useContextStore((state) => state.portfolio);
   const setBriefDate = useContextStore((state) => state.setBriefDate);
-  const selectSession = useContextStore((state) => state.selectSession);
   const setScenario = useContextStore((state) => state.setScenario);
   const setViewSnapshot = useContextStore((state) => state.setViewSnapshot);
-  const state = usePublicData(ticker);
+  const calendar = usePublicData(CALENDAR_TICKER);
 
   const mornings = useMemo(
-    () => (state.status === 'ready' ? briefMorningDates(state.data.sessions) : []),
-    [state],
+    () => (calendar.status === 'ready' ? briefMorningDates(calendar.data.sessions) : []),
+    [calendar],
   );
 
   const selectedMorning = useMemo(() => {
@@ -55,41 +74,37 @@ export function BriefScreen() {
   }, [selectedMorning, briefDate, setBriefDate]);
 
   const resolution = useMemo(
-    () => (state.status === 'ready' && selectedMorning !== null ? resolveBrief(state.data.sessions, selectedMorning) : null),
-    [state, selectedMorning],
+    () =>
+      calendar.status === 'ready' && selectedMorning !== null
+        ? resolveBrief(calendar.data.sessions, selectedMorning)
+        : null,
+    [calendar, selectedMorning],
   );
 
   useEffect(() => {
     setViewSnapshot('/', resolution?.snapshot ?? null);
   }, [resolution, setViewSnapshot]);
 
-  const factsContext = useMemo<FactsContext | null>(() => {
-    if (state.status !== 'ready' || resolution?.snapshot == null) return null;
-    const whatIfCode = whatIfBrokerCode(scenario);
-    return {
-      ticker,
-      sessionDate: resolution.snapshot,
-      cutoffAt: sessionAvailableAt(resolution.snapshot),
-      periodStart: state.data.defaultWindow.start,
-      periodEnd: state.data.defaultWindow.end,
-      scenario,
-      ...(whatIfCode !== null ? { unknownBrokerCodes: [whatIfCode] as const } : {}),
-      locale,
-      dataVersion: state.data.versions.data,
-      taxonomyVersion: state.data.versions.taxonomy,
-      claimVersion: state.data.versions.claims,
-    };
-  }, [state, resolution, ticker, scenario, locale]);
+  const owned = portfolio.filter((entry) => entry.list === 'owned');
+  const watchlist = portfolio.filter((entry) => entry.list === 'watchlist');
 
-  const stockView = useMemo(() => {
-    if (factsContext === null || state.status !== 'ready') return null;
-    return buildStockView(factsContext, state.data);
-  }, [factsContext, state]);
-  const changed = stockView?.changed ?? null;
+  // Derived selections: an explicit choice only survives while its entry exists,
+  // otherwise the first entry takes over, so panels stay valid after removals.
+  const [ownedChoice, setOwnedChoice] = useState<string | null>(null);
+  const [watchChoice, setWatchChoice] = useState<string | null>(null);
+  const selectedOwned =
+    ownedChoice !== null && owned.some((entry) => entry.ticker === ownedChoice)
+      ? ownedChoice
+      : owned[0]?.ticker ?? null;
+  const selectedWatch =
+    watchChoice !== null && watchlist.some((entry) => entry.ticker === watchChoice)
+      ? watchChoice
+      : watchlist[0]?.ticker ?? null;
 
   // One stack, topmost layer mounted: opening evidence from the preview swaps
   // the preview out instead of stacking two focus traps, and closing the drawer
-  // brings the preview back with focus on its own close control.
+  // brings the preview back. Evidence layers carry their instrument and session
+  // so the drawer rebuilds the exact facts context the panel used.
   const [layers, setLayers] = useState<BriefLayer[]>([]);
   const top = layers.length > 0 ? (layers[layers.length - 1] ?? null) : null;
   const previewLayer = top?.kind === 'preview' ? top : null;
@@ -97,46 +112,55 @@ export function BriefScreen() {
 
   useEffect(() => {
     setLayers([]);
-  }, [selectedMorning, scenario]);
-
-  const evidenceFactId = evidenceLayer?.factId ?? null;
-  const evidenceView: EvidenceView | null = useMemo(
-    () =>
-      evidenceFactId !== null && factsContext !== null && state.status === 'ready'
-        ? buildEvidenceView(evidenceFactId, factsContext, state.data, locale)
-        : null,
-    [evidenceFactId, factsContext, state, locale],
-  );
+  }, [selectedMorning, scenario, selectedOwned, selectedWatch]);
 
   const popLayer = () => setLayers((prev) => prev.slice(0, -1));
-  const openEvidence = (factId: string, trigger: HTMLButtonElement, fallback: HTMLElement | null = null) =>
-    setLayers((prev) => [...prev, { kind: 'evidence', factId, trigger, fallback }]);
-  const openPreview = (trigger: HTMLButtonElement) =>
-    setLayers((prev) => [...prev, { kind: 'preview', trigger }]);
+  const openEvidence: OpenBriefEvidence = (ticker, sessionDate, factId, trigger, fallback = null) =>
+    setLayers((prev) => [...prev, { kind: 'evidence', ticker, sessionDate, factId, trigger, fallback }]);
+  const openPreview = (ticker: string, trigger: HTMLButtonElement) =>
+    setLayers((prev) => [...prev, { kind: 'preview', ticker, trigger }]);
 
-  const openStock = () => {
-    if (resolution?.snapshot == null) return;
-    selectSession(resolution.snapshot);
-    navigate(`/stock/${ticker}`);
-  };
+  const evidenceState = usePublicData(evidenceLayer?.ticker ?? null);
+  const evidenceContext = useMemo<FactsContext | null>(() => {
+    if (evidenceLayer === null || evidenceState.status !== 'ready') return null;
+    return briefContext(evidenceState.data, evidenceLayer.ticker, evidenceLayer.sessionDate, scenario, locale);
+  }, [evidenceLayer, evidenceState, scenario, locale]);
+  const evidenceView: EvidenceView | null = useMemo(
+    () =>
+      evidenceLayer !== null && evidenceContext !== null && evidenceState.status === 'ready'
+        ? buildEvidenceView(evidenceLayer.factId, evidenceContext, evidenceState.data, locale)
+        : null,
+    [evidenceLayer, evidenceContext, evidenceState, locale],
+  );
 
-  const owned = portfolio.filter((entry) => entry.list === 'owned');
-  const watchlist = portfolio.filter((entry) => entry.list === 'watchlist');
+  // The overflow preview analyses the instrument on screen: the selected holding
+  // when it has a dataset, otherwise the selected watchlist stock.
+  const previewTicker = useMemo(() => {
+    for (const candidate of [selectedOwned, selectedWatch]) {
+      if (candidate !== null && findInstrument(candidate)?.hasBrokerDataset) return candidate;
+    }
+    return null;
+  }, [selectedOwned, selectedWatch]);
+  const moreRef = useRef<HTMLDetailsElement>(null);
 
-  if (state.status === 'error') {
+  const ownedEntry = selectedOwned !== null ? (owned.find((entry) => entry.ticker === selectedOwned) ?? null) : null;
+  const watchEntry =
+    selectedWatch !== null ? (watchlist.find((entry) => entry.ticker === selectedWatch) ?? null) : null;
+
+  if (calendar.status === 'error') {
     return (
       <section aria-labelledby="brief-title">
         <h1 id="brief-title" className="text-2xl font-semibold tracking-tight">
           {t('brief.heading')}
         </h1>
         <div className="mt-6">
-          <StateBlock title={t('states.error')} body={state.message} />
+          <StateBlock title={t('states.error')} body={calendar.message} />
         </div>
       </section>
     );
   }
 
-  if (state.status === 'loading' || resolution === null) {
+  if (calendar.status === 'loading' || resolution === null) {
     return (
       <section aria-labelledby="brief-title">
         <h1 id="brief-title" className="text-2xl font-semibold tracking-tight">
@@ -155,32 +179,63 @@ export function BriefScreen() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="eyebrow">{t('brief.title')}</p>
-            <h1 id="brief-title" className="mt-1 text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
-              {t('brief.heading')}
-            </h1>
+            <div className="mt-1 flex items-center gap-2.5">
+              <span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-brand" />
+              <h1 id="brief-title" className="text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
+                {t('brief.heading')}
+              </h1>
+            </div>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{t('brief.subheading')}</p>
             <p className="mt-2 text-xs text-mutedSoft">
-              {resolution.snapshot !== null
-                ? `${t('scrubber.replayRule', { date: formatSessionDate(resolution.snapshot, locale) })} · ${formatSessionDate(selectedMorning ?? '', locale)}`
+              {resolution.snapshot !== null && selectedMorning !== null
+                ? `${t('scrubber.replayRule', { date: formatSessionDate(resolution.snapshot, locale) })} · ${t('badge.replayShort', { date: formatSessionDate(selectedMorning, locale) })}`
                 : t('brief.noSnapshot')}
             </p>
           </div>
-          <div className="w-full max-w-[15rem]">
-            <label htmlFor="brief-date" className="eyebrow">
-              {t('brief.dateLabel')}
-            </label>
-            <select
-              id="brief-date"
-              value={selectedMorning ?? ''}
-              onChange={(event) => setBriefDate(event.target.value)}
-              className="field mt-1.5"
-            >
-              {mornings.map((morning) => (
-                <option key={morning} value={morning}>
-                  {formatSessionDate(morning, locale)}
-                </option>
-              ))}
-            </select>
+          <div className="flex shrink-0 items-start gap-2">
+            <details className="relative">
+              <summary className="btn btn-quiet cursor-pointer gap-1.5 px-3 py-2 text-sm">
+                <Icon name="expand" className="h-3.5 w-3.5" />
+                {t('brief.historyLabel')}
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-line bg-surface p-3 shadow-lift">
+                <label htmlFor="brief-date" className="eyebrow">
+                  {t('brief.dateLabel')}
+                </label>
+                <select
+                  id="brief-date"
+                  value={selectedMorning ?? ''}
+                  onChange={(event) => setBriefDate(event.target.value)}
+                  className="field mt-1.5"
+                >
+                  {mornings.map((morning) => (
+                    <option key={morning} value={morning}>
+                      {formatSessionDate(morning, locale)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </details>
+            <details ref={moreRef} className="relative">
+              <summary aria-label={t('nav.more')} className="btn btn-quiet cursor-pointer px-2.5">
+                <Icon name="more" className="h-4 w-4" />
+              </summary>
+              <div className="absolute right-0 z-20 mt-2 w-56 rounded-xl border border-line bg-surface p-1 shadow-lift">
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    if (previewTicker === null) return;
+                    moreRef.current?.removeAttribute('open');
+                    openPreview(previewTicker, event.currentTarget);
+                  }}
+                  disabled={previewTicker === null}
+                  className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-canvas disabled:cursor-not-allowed disabled:text-muted"
+                >
+                  <Icon name="mail" className="h-3.5 w-3.5 shrink-0" />
+                  {t('preview.button')}
+                </button>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -200,88 +255,135 @@ export function BriefScreen() {
         ) : null}
       </header>
 
-      <BriefSection
-        id="brief-owned"
-        heading={t('brief.yourPortfolio')}
-        entries={owned}
-        emptyText={t('brief.emptyPortfolio')}
-        datasetTicker={ticker}
-        analysisDate={resolution.snapshot}
-        view={stockView}
-        context={factsContext}
-        data={state.status === 'ready' ? state.data : null}
-        onOpenEvidence={openEvidence}
-      />
-
-      <BriefSection
-        id="brief-watchlist"
-        heading={t('brief.watchlist')}
-        entries={watchlist}
-        emptyText={t('brief.emptyWatchlist')}
-        datasetTicker={ticker}
-        analysisDate={resolution.snapshot}
-        view={stockView}
-        context={factsContext}
-        data={state.status === 'ready' ? state.data : null}
-        onOpenEvidence={openEvidence}
-      />
-
-      <section aria-labelledby="brief-secondary" className="card card-pad">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 id="brief-secondary" className="text-base font-semibold tracking-tight">
-              {t('brief.secondary')}
-            </h2>
-            <p className="note mt-1">{t('brief.secondaryHint')}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={(event) => openPreview(event.currentTarget)}
-              disabled={resolution.snapshot === null || stockView === null}
-              className="btn btn-quiet"
-            >
-              <Icon name="mail" className="h-3.5 w-3.5" />
-              {t('preview.button')}
-            </button>
-            <button
-              type="button"
-              onClick={openStock}
-              disabled={resolution.snapshot === null}
-              className="btn btn-primary"
-            >
-              {t('brief.open')} {ticker}
-            </button>
-          </div>
+      <section aria-labelledby="brief-owned">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
+          <h2 id="brief-owned" className="text-lg font-semibold tracking-tight lg:text-xl">
+            {t('brief.yourPortfolio')}
+          </h2>
+          <span className="chip chip-line tabular-nums">
+            {t('portfolio.entriesCount', { count: String(owned.length) })}
+          </span>
         </div>
-        <div className="mt-4">
-          <ExploreLauncher variant="compact" />
-        </div>
+
+        {owned.length === 0 ? (
+          <div className="mt-2 rounded-xl border border-dashed border-line bg-surfaceAlt p-4">
+            <p className="text-sm text-muted">{t('brief.emptyPortfolio')}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link to="/portfolio" className="btn btn-primary">
+                <Icon name="plus" className="h-3.5 w-3.5" />
+                {t('brief.addStock')}
+              </Link>
+              <Link to="/stocks" className="btn btn-quiet">
+                {t('nav.stocks')}
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-2 space-y-4">
+            <div className="card card-pad">
+              <p className="eyebrow">{t('brief.latestChanges')}</p>
+              <ul className="mt-1 divide-y divide-line">
+                {owned.map((entry) => (
+                  <BriefCompactRow
+                    key={entry.ticker}
+                    ticker={entry.ticker}
+                    morning={selectedMorning}
+                    onOpenEvidence={openEvidence}
+                  />
+                ))}
+              </ul>
+              {owned.length > 1 && selectedOwned !== null ? (
+                <div className="mt-3 max-w-xs">
+                  <label htmlFor="brief-owned-select" className="eyebrow">
+                    {t('brief.selectHolding')}
+                  </label>
+                  <select
+                    id="brief-owned-select"
+                    value={selectedOwned}
+                    onChange={(event) => setOwnedChoice(event.target.value)}
+                    className="field mt-1.5"
+                  >
+                    {owned.map((entry) => (
+                      <option key={entry.ticker} value={entry.ticker}>
+                        {entry.ticker}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+            </div>
+            {ownedEntry !== null ? (
+              <AnalysisPanel entry={ownedEntry} morning={selectedMorning} onOpenEvidence={openEvidence} />
+            ) : null}
+          </div>
+        )}
       </section>
 
-      {stockView ? (
-        <ReplayRadar approved={stockView.approved} variant="brief" onOpenEvidence={openEvidence} />
-      ) : null}
+      <section aria-labelledby="brief-watchlist">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
+          <h2 id="brief-watchlist" className="text-lg font-semibold tracking-tight lg:text-xl">
+            {t('brief.watchlist')}
+          </h2>
+          <span className="chip chip-line tabular-nums">
+            {t('portfolio.entriesCount', { count: String(watchlist.length) })}
+          </span>
+        </div>
 
-      {previewLayer && stockView && resolution.snapshot !== null && selectedMorning !== null ? (
-        <BriefingPreview
-          ticker={ticker}
+        {watchlist.length === 0 ? (
+          <div className="mt-2 rounded-xl border border-dashed border-line bg-surfaceAlt p-4">
+            <p className="text-sm text-muted">{t('brief.emptyWatchlist')}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link to="/portfolio" className="btn btn-primary">
+                <Icon name="plus" className="h-3.5 w-3.5" />
+                {t('brief.addStock')}
+              </Link>
+              <Link to="/stocks" className="btn btn-quiet">
+                {t('nav.stocks')}
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="mt-2 space-y-3">
+            {watchlist.length > 1 && selectedWatch !== null ? (
+              <div className="max-w-xs">
+                <label htmlFor="brief-watch-select" className="eyebrow">
+                  {t('brief.selectWatch')}
+                </label>
+                <select
+                  id="brief-watch-select"
+                  value={selectedWatch}
+                  onChange={(event) => setWatchChoice(event.target.value)}
+                  className="field mt-1.5"
+                >
+                  {watchlist.map((entry) => (
+                    <option key={entry.ticker} value={entry.ticker}>
+                      {entry.ticker}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+            {watchEntry !== null ? (
+              <AnalysisPanel entry={watchEntry} morning={selectedMorning} onOpenEvidence={openEvidence} />
+            ) : null}
+          </div>
+        )}
+      </section>
+
+      {previewLayer !== null ? (
+        <PreviewLayer
+          ticker={previewLayer.ticker}
           morning={selectedMorning}
-          snapshot={resolution.snapshot}
-          marketClosed={resolution.marketClosedToday}
-          gaps={resolution.gaps}
-          changed={changed}
-          approved={stockView.approved}
           trigger={previewLayer.trigger}
           onClose={popLayer}
-          onOpenEvidence={(factId, trigger) => openEvidence(factId, trigger, previewLayer.trigger)}
+          onOpenEvidence={openEvidence}
         />
       ) : null}
 
-      {evidenceLayer && evidenceView ? (
+      {evidenceLayer !== null && evidenceView !== null && evidenceContext !== null ? (
         <EvidenceDrawer
           view={evidenceView}
-          cutoffAt={factsContext !== null ? factsContext.cutoffAt : ''}
+          cutoffAt={evidenceContext.cutoffAt}
           trigger={evidenceLayer.trigger}
           fallbackTrigger={evidenceLayer.fallback}
           onClose={popLayer}
@@ -292,78 +394,207 @@ export function BriefScreen() {
   );
 }
 
-function BriefSection({
-  id,
-  heading,
-  entries,
-  emptyText,
-  datasetTicker,
-  analysisDate,
-  view,
-  context,
-  data,
+// Every panel resolves its own facts context from its own dataset, so a sample
+// instrument never borrows the verified case's session, cutoff or versions.
+function briefContext(
+  data: PublicData,
+  ticker: string,
+  sessionDate: string,
+  scenario: string,
+  locale: Locale,
+): FactsContext {
+  const whatIfCode = whatIfBrokerCode(scenario);
+  return {
+    ticker,
+    sessionDate,
+    cutoffAt: sessionAvailableAt(sessionDate),
+    periodStart: data.defaultWindow.start,
+    periodEnd: data.defaultWindow.end,
+    scenario,
+    ...(whatIfCode !== null ? { unknownBrokerCodes: [whatIfCode] as const } : {}),
+    locale,
+    dataVersion: data.versions.data,
+    taxonomyVersion: data.versions.taxonomy,
+    claimVersion: data.versions.claims,
+  };
+}
+
+function useInstrumentBrief(ticker: string, morning: string | null) {
+  const { locale } = useTranslation();
+  const scenario = useContextStore((state) => state.scenario);
+  const state = usePublicData(ticker);
+  const instrument = findInstrument(ticker);
+  const hasDataset = instrument?.hasBrokerDataset ?? false;
+
+  const resolution = useMemo<BriefResolution | null>(
+    () => (hasDataset && state.status === 'ready' && morning !== null ? resolveBrief(state.data.sessions, morning) : null),
+    [hasDataset, state, morning],
+  );
+  const context = useMemo<FactsContext | null>(
+    () =>
+      hasDataset && state.status === 'ready' && resolution !== null && resolution.snapshot !== null
+        ? briefContext(state.data, ticker, resolution.snapshot, scenario, locale)
+        : null,
+    [hasDataset, state, resolution, ticker, scenario, locale],
+  );
+  const view = useMemo(
+    () => (context !== null && state.status === 'ready' ? buildStockView(context, state.data) : null),
+    [context, state],
+  );
+
+  return {
+    instrument,
+    status: state.status,
+    message: state.status === 'error' ? state.message : null,
+    resolution,
+    context,
+    view,
+    data: state.status === 'ready' ? state.data : null,
+  };
+}
+
+function BriefCompactRow({
+  ticker,
+  morning,
   onOpenEvidence,
 }: {
-  id: string;
-  heading: string;
-  entries: PortfolioEntry[];
-  emptyText: string;
-  datasetTicker: string;
-  analysisDate: string | null;
-  view: StockView | null;
-  context: FactsContext | null;
-  data: FactsData | null;
-  onOpenEvidence: (factId: string, trigger: HTMLButtonElement, fallback?: HTMLElement | null) => void;
+  ticker: string;
+  morning: string | null;
+  onOpenEvidence: OpenBriefEvidence;
 }) {
   const { t } = useTranslation();
+  const brief = useInstrumentBrief(ticker, morning);
+  const headline = brief.view?.card.observed[0] ?? null;
+  const snapshot = brief.resolution?.snapshot ?? null;
 
   return (
-    <section aria-labelledby={id}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-        <h2 id={id} className="text-lg font-semibold tracking-tight lg:text-xl">
-          {heading}
-        </h2>
-        <span className="chip chip-line tabular-nums">
-          {t('portfolio.entriesCount', { count: String(entries.length) })}
-        </span>
-      </div>
+    <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5">
+      <span className="shrink-0 font-semibold tracking-tight tabular-nums text-ink">{ticker}</span>
+      {brief.instrument !== null ? <DataModeChip mode={brief.instrument.dataMode} /> : <DataModeChip mode="provider" />}
+      <span className="min-w-0 flex-1 text-sm leading-relaxed text-muted">
+        {headline !== null && snapshot !== null ? (
+          <ClaimText
+            parts={headline.parts}
+            onOpenEvidence={(factId, trigger) => onOpenEvidence(ticker, snapshot, factId, trigger)}
+          />
+        ) : brief.status === 'loading' ? (
+          t('states.loading')
+        ) : brief.status === 'error' ? (
+          t('states.error')
+        ) : brief.instrument === null ? (
+          t('portfolio.providerNote')
+        ) : (
+          t('card.unavailableAnalysis', { ticker })
+        )}
+      </span>
+    </li>
+  );
+}
 
-      {entries.length === 0 ? (
-        <div className="mt-2 rounded-xl border border-dashed border-line bg-surfaceAlt p-4">
-          <p className="text-sm text-muted">{emptyText}</p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link to="/portfolio" className="btn btn-primary">
-              <Icon name="plus" className="h-3.5 w-3.5" />
-              {t('brief.addStock')}
-            </Link>
-            <Link to="/stocks" className="btn btn-quiet">
-              {t('nav.stocks')}
-            </Link>
-          </div>
-        </div>
-      ) : (
-        <div className="mt-2 space-y-4">
-          {entries.map((entry) => {
-            const instrument = findInstrument(entry.ticker);
-            if (instrument === null) {
-              return <ProviderEntryCard key={entry.ticker} entry={entry} />;
-            }
-            const hasDataset = instrument.hasBrokerDataset && instrument.ticker === datasetTicker;
-            return (
-              <InstrumentCard
-                key={entry.ticker}
-                instrument={instrument}
-                entry={entry}
-                analysisDate={hasDataset ? analysisDate : null}
-                view={hasDataset ? view : null}
-                context={hasDataset ? context : null}
-                data={hasDataset ? data : null}
-                onOpenEvidence={onOpenEvidence}
-              />
-            );
-          })}
-        </div>
+function AnalysisPanel({
+  entry,
+  morning,
+  onOpenEvidence,
+}: {
+  entry: PortfolioEntry;
+  morning: string | null;
+  onOpenEvidence: OpenBriefEvidence;
+}) {
+  const { t } = useTranslation();
+  const brief = useInstrumentBrief(entry.ticker, morning);
+
+  if (brief.instrument === null) return <ProviderEntryCard entry={entry} />;
+  if (brief.status === 'loading') {
+    return (
+      <div className="card card-pad">
+        <p className="text-sm text-muted">{t('states.loading')}</p>
+      </div>
+    );
+  }
+  if (brief.status === 'error') {
+    return <StateBlock title={t('states.error')} body={brief.message ?? ''} />;
+  }
+
+  const sessionDate = brief.resolution?.snapshot ?? null;
+  return (
+    <InstrumentCard
+      instrument={brief.instrument}
+      entry={entry}
+      analysisDate={sessionDate}
+      view={brief.view}
+      context={brief.context}
+      data={brief.data}
+      onOpenEvidence={(factId, trigger) => {
+        if (sessionDate !== null) onOpenEvidence(entry.ticker, sessionDate, factId, trigger);
+      }}
+    />
+  );
+}
+
+function PreviewLayer({
+  ticker,
+  morning,
+  trigger,
+  onClose,
+  onOpenEvidence,
+}: {
+  ticker: string;
+  morning: string | null;
+  trigger: HTMLButtonElement | null;
+  onClose: () => void;
+  onOpenEvidence: OpenBriefEvidence;
+}) {
+  const brief = useInstrumentBrief(ticker, morning);
+  if (morning === null || brief.resolution === null || brief.resolution.snapshot === null) return null;
+  if (brief.context === null || brief.view === null) return null;
+  const snapshot = brief.resolution.snapshot;
+  return (
+    <BriefingPreview
+      ticker={ticker}
+      morning={morning}
+      snapshot={snapshot}
+      marketClosed={brief.resolution.marketClosedToday}
+      gaps={brief.resolution.gaps}
+      changed={brief.view.changed}
+      approved={brief.view.approved}
+      trigger={trigger}
+      onClose={onClose}
+      onOpenEvidence={(factId, evidenceTrigger) =>
+        onOpenEvidence(ticker, snapshot, factId, evidenceTrigger, trigger)
+      }
+    />
+  );
+}
+
+const TONE_CLASS: Record<string, string> = {
+  buy: 'font-semibold text-buy',
+  sell: 'font-semibold text-sell',
+  neutral: '',
+};
+
+function ClaimText({
+  parts,
+  onOpenEvidence,
+}: {
+  parts: RenderedPart[];
+  onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
+}) {
+  return (
+    <>
+      {parts.map((part, index) =>
+        part.kind === 'value' && part.factId ? (
+          <EvidenceButton
+            key={index}
+            factId={part.factId}
+            className={TONE_CLASS[part.tone ?? 'neutral']}
+            onActivate={onOpenEvidence}
+          >
+            {part.text}
+          </EvidenceButton>
+        ) : (
+          <span key={index}>{part.text}</span>
+        ),
       )}
-    </section>
+    </>
   );
 }

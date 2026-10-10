@@ -9,6 +9,7 @@ import { StocksScreen } from './screens/StocksScreen';
 import { PortfolioScreen } from './screens/PortfolioScreen';
 import { MethodScreen } from './screens/MethodScreen';
 import { ImportScreen } from './screens/ImportScreen';
+import { GuidedTourScreen } from './screens/GuidedTourScreen';
 
 export default function App() {
   const applyManifest = useContextStore((state) => state.applyManifest);
@@ -41,6 +42,7 @@ export default function App() {
           <Route path="portfolio" element={<PortfolioScreen />} />
           <Route path="stock/:ticker" element={<StockScreen />} />
           <Route path="method" element={<MethodScreen />} />
+          <Route path="tour" element={<GuidedTourScreen />} />
           <Route path="import" element={<ImportScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

@@ -19,7 +19,6 @@ export function AppShell() {
   const { t, locale } = useTranslation();
   const location = useLocation();
   const setLocale = useContextStore((state) => state.setLocale);
-  const ticker = useContextStore((state) => state.ticker);
   const demoMode = useContextStore((state) => state.demoMode);
   const dataThrough = useContextStore((state) => state.dataThrough);
   const selectedSessionDate = useContextStore((state) => state.selectedSessionDate);
@@ -37,11 +36,12 @@ export function AppShell() {
     { to: '/portfolio', end: false, label: t('nav.portfolio'), icon: 'portfolio' },
   ];
 
-  // Method and Import are secondary destinations: still one click away, but out
-  // of the reading path. The full stock replay stays reachable from here too.
+  // Secondary destinations: still one click away, but out of the reading path.
+  // Full stock analysis is reached through contextual links instead of a
+  // per-ticker nav entry.
   const secondaryRoutes: { to: string; end: boolean; label: string; icon: IconName }[] = [
-    { to: `/stock/${ticker}`, end: false, label: `${t('nav.stock')} ${ticker}`, icon: 'stock' },
     { to: '/method', end: false, label: t('nav.howItWorks'), icon: 'how' },
+    { to: '/tour', end: false, label: t('nav.tour'), icon: 'tour' },
     { to: '/import', end: false, label: t('nav.advanced'), icon: 'advanced' },
   ];
 

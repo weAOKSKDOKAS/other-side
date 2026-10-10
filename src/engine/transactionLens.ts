@@ -1,6 +1,12 @@
 import type { BrokerGroup } from '../data/schemas';
-import { factByKey, type BilingualText, type Fact, type FactsData, type FactsDocument } from './facts';
-import type { PredicateStatus } from './predicates';
+import { factByKey, type BilingualText, type Fact, type FactsContext, type FactsData, type FactsDocument } from './facts';
+import {
+  isSessionEligibleAtCutoff,
+  rowsEligibleAtCutoff,
+  streakDayCells,
+  type PredicateStatus,
+  type StreakDayCell,
+} from './predicates';
 
 export type ComparisonKind =
   | 'buying-increased'
@@ -26,6 +32,9 @@ export interface StreakCheckView {
   approximate: BilingualText | null;
   note: BilingualText | null;
   unavailableReason: BilingualText | null;
+  // Per-day predicate outcomes across the same five-session window the fact
+  // used; empty when the window itself is not fully captured.
+  cells: StreakDayCell[];
 }
 
 export interface TransactionLensView {
@@ -64,7 +73,7 @@ export function buildTransactionLens(data: FactsData, document: FactsDocument): 
     missingBetween: 0,
     rows: [],
     headline: null,
-    checks: [streakCheck(document, 'C12'), streakCheck(document, 'C13')],
+    checks: [streakCheck(data, document.context, document, 'C12', 'positive'), streakCheck(data, document.context, document, 'C13', 'main-buyer')],
   };
   if (!c25?.available || c25.value?.kind !== 'daily-group-nets' || c25.value.days.length !== 2) return view;
   const [from, to] = c25.value.days;
@@ -92,10 +101,16 @@ export function buildTransactionLens(data: FactsData, document: FactsDocument): 
   return view;
 }
 
-function streakCheck(document: FactsDocument, key: 'C12' | 'C13'): StreakCheckView {
+function streakCheck(
+  data: FactsData,
+  context: FactsContext,
+  document: FactsDocument,
+  key: 'C12' | 'C13',
+  flavour: 'positive' | 'main-buyer',
+): StreakCheckView {
   const fact: Fact | undefined = factByKey(document, key);
   if (!fact) {
-    return { key, factId: '', available: false, status: null, approximate: null, note: null, unavailableReason: null };
+    return { key, factId: '', available: false, status: null, approximate: null, note: null, unavailableReason: null, cells: [] };
   }
   const value = fact.available && fact.value?.kind === 'streak' ? fact.value : null;
   return {
@@ -106,5 +121,35 @@ function streakCheck(document: FactsDocument, key: 'C12' | 'C13'): StreakCheckVi
     approximate: fact.approximate,
     note: fact.coverage_note,
     unavailableReason: fact.unavailable_reason ?? null,
+    cells: fact.available ? lensStreakCells(data, context, flavour) : [],
   };
+}
+
+// Recomputes the per-day outcomes over the same cutoff-filtered sessions, rows
+// and window buildStreak used for this document, so the cells can never show a
+// window other than the one behind the fact's own status.
+function lensStreakCells(data: FactsData, context: FactsContext, flavour: 'positive' | 'main-buyer'): StreakDayCell[] {
+  const periodSessions = data.sessions
+    .filter(
+      (session) =>
+        isSessionEligibleAtCutoff(session.date, context.cutoffAt) && session.date >= context.periodStart,
+    )
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const market = periodSessions.filter((session) => session.status !== 'holiday' && session.status !== 'weekend');
+  const visibleEnd = market[market.length - 1]?.date ?? context.sessionDate;
+  const endingDate = context.sessionDate <= visibleEnd ? context.sessionDate : visibleEnd;
+  const scenario =
+    context.unknownBrokerCodes && context.unknownBrokerCodes.length > 0
+      ? { unknownBrokerCodes: [...context.unknownBrokerCodes] }
+      : undefined;
+  return streakDayCells(
+    flavour,
+    rowsEligibleAtCutoff(data.rows, context.cutoffAt),
+    data.brokers,
+    periodSessions,
+    'institution_facing',
+    endingDate,
+    5,
+    scenario,
+  );
 }

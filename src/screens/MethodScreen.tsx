@@ -1,12 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { ClaimCheck } from '../components/ClaimCheck';
+import { EvidenceDrawer } from '../components/EvidenceDrawer';
 import { ExploreLauncher } from '../components/ExploreLauncher';
+import { ReplayRadar } from '../components/ReplayRadar';
 import { usePublicData } from '../data/publicData';
 import { buildApprovedClaims } from '../ai/claims';
 import { validateModelResponse, type ValidationResult } from '../ai/validate';
+import { buildEvidenceView, type EvidenceView } from '../engine/evidence';
 import type { Locale } from '../engine/context';
-import { buildFacts } from '../engine/facts';
+import { buildFacts, type FactsContext } from '../engine/facts';
 import { sessionAvailableAt } from '../engine/predicates';
-import { intlLocale, useTranslation } from '../i18n';
+import { WHAT_IF_PREFIX, whatIfBrokerCode } from '../engine/whatIf';
+import { formatSessionDate, intlLocale, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 
 const VALIDATOR_SESSION = '2026-08-24';
@@ -21,11 +26,17 @@ interface ValidatorOutcome {
   wrongIsUnknownId: boolean;
 }
 
+type MethodLayer = { kind: 'evidence'; factId: string; trigger: HTMLButtonElement | null; fallback: HTMLElement | null };
+
 export function MethodScreen() {
-  const { t } = useTranslation();
-  const locale = useContextStore((state) => state.locale);
+  const { t, locale } = useTranslation();
+  const scenario = useContextStore((state) => state.scenario);
+  const setScenario = useContextStore((state) => state.setScenario);
   const state = usePublicData('SINI');
   const [outcome, setOutcome] = useState<ValidatorOutcome | null>(null);
+  const [layers, setLayers] = useState<MethodLayer[]>([]);
+  const top = layers.length > 0 ? (layers[layers.length - 1] ?? null) : null;
+  const evidenceLayer = top?.kind === 'evidence' ? top : null;
 
   const cards = [
     { title: t('method.sourceTitle'), body: t('method.sourceBody') },
@@ -106,6 +117,58 @@ export function MethodScreen() {
     [ready, locale],
   );
 
+  // Replay tools anchor to the latest captured session so they demo the fullest
+  // window; the validator demo stays pinned to 24 Aug regardless.
+  const latestSession = useMemo(() => {
+    if (state.status !== 'ready') return null;
+    const captured = state.data.sessions
+      .filter((session) => session.status === 'captured')
+      .map((session) => session.date)
+      .sort();
+    return captured[captured.length - 1] ?? null;
+  }, [state]);
+
+  const whatIfCode = whatIfBrokerCode(scenario);
+
+  const toolsContext = useMemo<FactsContext | null>(() => {
+    if (state.status !== 'ready' || latestSession === null) return null;
+    return {
+      ticker: 'SINI',
+      sessionDate: latestSession,
+      cutoffAt: sessionAvailableAt(latestSession),
+      periodStart: state.data.defaultWindow.start,
+      periodEnd: state.data.defaultWindow.end,
+      scenario,
+      ...(whatIfCode !== null ? { unknownBrokerCodes: [whatIfCode] as const } : {}),
+      locale,
+      dataVersion: state.data.versions.data,
+      taxonomyVersion: state.data.versions.taxonomy,
+      claimVersion: state.data.versions.claims,
+    };
+  }, [state, latestSession, scenario, whatIfCode, locale]);
+
+  const toolsApproved = useMemo(() => {
+    if (toolsContext === null || state.status !== 'ready') return null;
+    return buildApprovedClaims(toolsContext, buildFacts(toolsContext, state.data));
+  }, [toolsContext, state]);
+
+  useEffect(() => {
+    setLayers([]);
+  }, [latestSession, scenario]);
+
+  const popLayer = () => setLayers((prev) => prev.slice(0, -1));
+
+  const openEvidence = (factId: string, trigger: HTMLButtonElement, fallback: HTMLElement | null = null) =>
+    setLayers((prev) => [...prev, { kind: 'evidence', factId, trigger, fallback }]);
+
+  const evidenceView: EvidenceView | null = useMemo(
+    () =>
+      evidenceLayer !== null && toolsContext !== null && state.status === 'ready'
+        ? buildEvidenceView(evidenceLayer.factId, toolsContext, state.data, locale)
+        : null,
+    [evidenceLayer, toolsContext, state, locale],
+  );
+
   return (
     <section aria-labelledby="method-title">
       <header>
@@ -184,6 +247,35 @@ export function MethodScreen() {
           ) : null}
         </article>
       </div>
+
+      <section aria-label={t('method.toolsTitle')} className="mt-8 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold tracking-tight">{t('method.toolsTitle')}</h2>
+          {latestSession !== null ? (
+            <span className="chip chip-line">{t('brief.analysisDate', { date: formatSessionDate(latestSession, locale) })}</span>
+          ) : null}
+        </div>
+        <p className="max-w-prose text-sm leading-relaxed text-muted">{t('method.toolsIntro')}</p>
+        {toolsApproved !== null ? (
+          <>
+            <ReplayRadar approved={toolsApproved} onOpenEvidence={openEvidence} />
+            <ClaimCheck approved={toolsApproved} onOpenEvidence={openEvidence} />
+          </>
+        ) : (
+          <p className="card card-pad text-sm text-muted">{t('states.loading')}</p>
+        )}
+      </section>
+
+      {evidenceLayer !== null && evidenceView !== null && toolsContext !== null ? (
+        <EvidenceDrawer
+          view={evidenceView}
+          cutoffAt={toolsContext.cutoffAt}
+          trigger={evidenceLayer.trigger}
+          fallbackTrigger={evidenceLayer.fallback}
+          onClose={popLayer}
+          onAssumeBroker={(code) => setScenario(`${WHAT_IF_PREFIX}${code}`)}
+        />
+      ) : null}
     </section>
   );
 }

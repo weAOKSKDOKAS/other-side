@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  apiOrigin,
   fetchProviderQuote,
   fetchProviderSearch,
   fetchProviderStatus,
@@ -65,8 +64,8 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
     setSearch({ kind: 'idle' });
   }, [liveEndpoint, demoToken]);
 
-  const origin = apiOrigin(liveEndpoint);
-
+  // No status fetch on mount: connected state is earned only by an explicit
+  // check or a successful live lookup, so the panel starts honestly idle.
   const refreshStatus = useCallback(() => {
     const id = ++requestId.current;
     setStatus({ kind: 'idle' });
@@ -83,14 +82,6 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
       );
     });
   }, [liveEndpoint]);
-
-  useEffect(() => {
-    if (origin === null) {
-      setStatus({ kind: 'error', code: 'NO_ENDPOINT', message: 'no usable endpoint' });
-      return;
-    }
-    refreshStatus();
-  }, [origin, refreshStatus]);
 
   const lookUp = () => {
     const trimmed = symbol.trim();

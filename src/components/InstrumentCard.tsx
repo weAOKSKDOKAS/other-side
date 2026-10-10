@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import type { RenderedPart } from '../ai/claims';
 import type { BrokerGroup } from '../data/schemas';
 import { instrumentNameText, type Instrument } from '../data/instruments';
@@ -10,7 +10,7 @@ import type { PredicateStatus } from '../engine/predicates';
 import type { CardClaimView, EventView, StockView } from '../engine/stockView';
 import type { ComparisonKind, LensRow, StreakCheckView } from '../engine/transactionLens';
 import { formatSessionDate, intlLocale, useTranslation, type MessageKey } from '../i18n';
-import type { PortfolioEntry } from '../store/contextStore';
+import { useContextStore, type PortfolioEntry } from '../store/contextStore';
 import { BrokerPickerDialog } from './BrokerPickerDialog';
 import { BrokerFlowChart as BrokerFlowChartSync } from './charts/BrokerFlowChart';
 import { GroupNetChart as GroupNetChartSync } from './charts/GroupNetChart';
@@ -64,6 +64,8 @@ export function InstrumentCard({
   onOpenEvidence,
 }: InstrumentCardProps) {
   const { t, locale } = useTranslation();
+  const navigate = useNavigate();
+  const selectSession = useContextStore((state) => state.selectSession);
   const idPrefix = `card-${instrument.ticker.toLowerCase()}`;
 
   const headline: CardClaimView | null = view?.card.observed[0] ?? null;
@@ -118,7 +120,7 @@ export function InstrumentCard({
               {instrument.ticker}
             </h3>
             <DataModeChip mode={instrument.dataMode} />
-            <span className="chip chip-line">{entry.list === 'owned' ? t('portfolio.owned') : t('brief.watchlist')}</span>
+            <span className="chip chip-line">{entry.list === 'owned' ? t('portfolio.owned') : t('portfolio.watchlist')}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{instrumentNameText(instrument.name, locale)}</p>
         </div>
@@ -128,10 +130,17 @@ export function InstrumentCard({
               date: analysisDate === null ? t('stocks.fieldUnavailable') : formatSessionDate(analysisDate, locale),
             })}
           </span>
-          {instrument.hasBrokerDataset ? (
-            <Link to={`/stock/${instrument.ticker}`} className="btn btn-quiet px-3 py-1.5 text-xs">
+          {instrument.hasBrokerDataset && analysisDate !== null ? (
+            <button
+              type="button"
+              onClick={() => {
+                selectSession(analysisDate);
+                navigate(`/stock/${instrument.ticker}`);
+              }}
+              className="btn btn-quiet px-3 py-1.5 text-xs"
+            >
               {t('card.openFull')}
-            </Link>
+            </button>
           ) : null}
         </div>
       </div>
@@ -500,6 +509,24 @@ function ChecksPanel({
                   <span className="chip chip-line shrink-0 text-muted">{t('status.notEnough')}</span>
                 )}
               </div>
+              {check.available && check.cells.length > 0 ? (
+                <div className="mt-2">
+                  <p className="text-[11px] text-mutedSoft">{t('card.flowChecksDaily')}</p>
+                  <ul className="mt-1 flex flex-wrap gap-1.5">
+                    {check.cells.map((cell) => (
+                      <li
+                        key={cell.date}
+                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] tabular-nums ${
+                          cell.ok ? 'border-buy/40 text-buy' : 'border-sell/40 text-sell'
+                        }`}
+                      >
+                        <span aria-hidden="true">{cell.ok ? '✓' : '✕'}</span>
+                        {formatSessionDate(cell.date, locale)}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
               {!check.available && check.unavailableReason ? (
                 <p className="mt-1 text-xs text-muted">{pickText(check.unavailableReason, locale)}</p>
               ) : null}

@@ -9,10 +9,12 @@ export function ProviderEntryCard({
   entry,
   onRemove,
   onList,
+  inset = false,
 }: {
   entry: PortfolioEntry;
   onRemove?: () => void;
   onList?: (list: PortfolioList) => void;
+  inset?: boolean;
 }) {
   const { t } = useTranslation();
   const record =
@@ -21,14 +23,14 @@ export function ProviderEntryCard({
     ) ?? null;
 
   return (
-    <article aria-label={entry.ticker} className="card card-pad">
+    <article aria-label={entry.ticker} className={inset ? 'card-inset p-3' : 'card card-pad'}>
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-base font-semibold tracking-tight tabular-nums">{entry.ticker}</h3>
             <DataModeChip mode="provider" />
             <span className="chip chip-line">
-              {entry.list === 'owned' ? t('portfolio.owned') : t('brief.watchlist')}
+              {entry.list === 'owned' ? t('portfolio.owned') : t('portfolio.watchlist')}
             </span>
           </div>
           {record?.name !== null && record?.name !== undefined ? (

@@ -1,14 +1,11 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
-import { ClaimCheck } from '../components/ClaimCheck';
 import { DataModeChip } from '../components/DataModeChip';
 import { EvidenceButton } from '../components/EvidenceButton';
 import { EvidenceDrawer } from '../components/EvidenceDrawer';
-import { ExploreLauncher } from '../components/ExploreLauncher';
 import { FocusView } from '../components/FocusView';
 import { Icon } from '../components/Icon';
 import { OtherSideCard } from '../components/OtherSideCard';
-import { ReplayRadar } from '../components/ReplayRadar';
 import { SessionScrubber } from '../components/SessionScrubber';
 import { ThesisChips } from '../components/ThesisChips';
 import { TradeContextSheet } from '../components/TradeContextSheet';
@@ -74,6 +71,7 @@ export function StockScreen() {
   const focusRequest = useContextStore((state) => state.focusRequest);
   const clearFocusRequest = useContextStore((state) => state.clearFocusRequest);
   const [requestedPanel, setRequestedPanel] = useState<PanelKey | null>(null);
+  const [primaryChart, setPrimaryChart] = useState<'groups' | 'proxy'>('groups');
 
   useEffect(() => {
     if (routeTicker) setTicker(routeTicker);
@@ -250,30 +248,28 @@ export function StockScreen() {
   return (
     <section aria-labelledby="stock-title" className="space-y-3">
       <header id="stock-header" className="card px-4 py-3 sm:px-5">
-        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 id="stock-title" className="text-lg font-semibold tracking-tight lg:text-xl">
-                {view.ticker} · {instrumentName(view.ticker, locale, t('stock.companyName'))}
-              </h1>
-              <DataModeChip mode={findInstrument(view.ticker)?.dataMode ?? 'verified'} />
-            </div>
-            <p className="mt-1 text-sm text-muted">
-              {view.headerProxy.display !== null && view.headerProxy.date !== null && view.headerProxy.factId ? (
-                <EvidenceButton factId={view.headerProxy.factId} className="font-semibold text-ink" onActivate={openEvidence}>
-                  ≈Rp{formatInt(view.headerProxy.display, locale)} · {formatShortDate(view.headerProxy.date, locale)}
-                </EvidenceButton>
-              ) : (
-                <span>—</span>
-              )}{' '}
-              <span className="text-xs">· {t('stock.proxyDisclaimer')}</span>
-            </p>
-            <p className="mt-0.5 text-xs text-muted">
-              {t('stock.periodLabel')}: {formatSessionDate(view.effectiveWindow.start, locale)} →{' '}
-              {formatSessionDate(view.effectiveWindow.end, locale)}
-            </p>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-brand" />
+            <h1 id="stock-title" className="text-lg font-semibold tracking-tight lg:text-xl">
+              {view.ticker} · {instrumentName(view.ticker, locale, t('stock.companyName'))}
+            </h1>
+            <DataModeChip mode={findInstrument(view.ticker)?.dataMode ?? 'verified'} />
           </div>
-          <SimulationActions onOpen={openSimulation} />
+          <p className="mt-1 text-sm text-muted">
+            {view.headerProxy.display !== null && view.headerProxy.date !== null && view.headerProxy.factId ? (
+              <EvidenceButton factId={view.headerProxy.factId} className="font-semibold text-ink" onActivate={openEvidence}>
+                ≈Rp{formatInt(view.headerProxy.display, locale)} · {formatShortDate(view.headerProxy.date, locale)}
+              </EvidenceButton>
+            ) : (
+              <span>—</span>
+            )}{' '}
+            <span className="text-xs">· {t('stock.proxyDisclaimer')}</span>
+          </p>
+          <p className="mt-0.5 text-xs text-muted">
+            {t('stock.periodLabel')}: {formatSessionDate(view.effectiveWindow.start, locale)} →{' '}
+            {formatSessionDate(view.effectiveWindow.end, locale)}
+          </p>
         </div>
       </header>
 
@@ -283,8 +279,9 @@ export function StockScreen() {
 
       {whatIfView && whatIfCode ? <WhatIfPanel view={whatIfView} onReset={resetWhatIf} /> : null}
 
-      {/* First screen: the explanation and the main chart, side by side on
-          desktop, explanation first on mobile. */}
+      {/* First screen: the explanation and one primary chart, side by side on
+          desktop, explanation first on mobile. The second chart is one toggle
+          away instead of stacked below. */}
       <div className="grid items-start gap-3 lg:grid-cols-2">
         <OtherSideCard
           card={view.card}
@@ -292,25 +289,44 @@ export function StockScreen() {
           onExpand={(trigger) => openFocus('card', trigger)}
         />
         <Panel
-          title={t('stock.groupNetChartTitle')}
-          onExpand={view.cumulativePoints.length > 0 ? (trigger) => openFocus('group', trigger) : undefined}
+          title={primaryChart === 'groups' ? t('stock.groupNetChartTitle') : t('stock.proxyChartTitle')}
+          onExpand={
+            primaryChart === 'groups'
+              ? view.cumulativePoints.length > 0
+                ? (trigger) => openFocus('group', trigger)
+                : undefined
+              : view.proxyPoints.length > 0
+                ? (trigger) => openFocus('proxy', trigger)
+                : undefined
+          }
         >
-          {view.cumulativePoints.length > 0 ? (
-            <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
-              <GroupNetChart points={view.cumulativePoints} locale={locale} />
-            </Suspense>
-          ) : (
-            <StateBlock title={t('states.empty')} />
-          )}
-        </Panel>
-      </div>
-
-      <div className="grid items-start gap-3 lg:grid-cols-2">
-        <Panel
-          title={t('stock.proxyChartTitle')}
-          onExpand={view.proxyPoints.length > 0 ? (trigger) => openFocus('proxy', trigger) : undefined}
-        >
-          {view.proxyPoints.length > 0 ? (
+          <div role="group" aria-label={t('stock.chartViewLabel')} className="mb-2.5 flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              aria-pressed={primaryChart === 'groups'}
+              onClick={() => setPrimaryChart('groups')}
+              className={primaryChart === 'groups' ? 'chip chip-brand' : 'chip chip-line'}
+            >
+              {t('stock.chartGroups')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={primaryChart === 'proxy'}
+              onClick={() => setPrimaryChart('proxy')}
+              className={primaryChart === 'proxy' ? 'chip chip-brand' : 'chip chip-line'}
+            >
+              {t('stock.chartProxy')}
+            </button>
+          </div>
+          {primaryChart === 'groups' ? (
+            view.cumulativePoints.length > 0 ? (
+              <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
+                <GroupNetChart points={view.cumulativePoints} locale={locale} />
+              </Suspense>
+            ) : (
+              <StateBlock title={t('states.empty')} />
+            )
+          ) : view.proxyPoints.length > 0 ? (
             <Suspense fallback={<div className="h-48 w-full" aria-hidden="true" />}>
               <ProxyChart points={view.proxyPoints} selectedSessionDate={view.selectedSessionDate} locale={locale} />
             </Suspense>
@@ -318,15 +334,9 @@ export function StockScreen() {
             <StateBlock title={t('states.empty')} />
           )}
         </Panel>
-
-        <ChangedStrip strip={view.changed} onOpenEvidence={openEvidence} />
       </div>
 
-      <ExploreLauncher variant="compact" />
-
-      <ReplayRadar approved={view.approved} onOpenEvidence={openEvidence} />
-
-      <ClaimCheck approved={view.approved} onOpenEvidence={openEvidence} />
+      <ChangedStrip strip={view.changed} onOpenEvidence={openEvidence} />
 
       <ThesisChips approved={view.approved} onOpenEvidence={openEvidence} />
 
@@ -336,6 +346,17 @@ export function StockScreen() {
         onOpenEvidence={openEvidence}
         onAssumeBroker={assumeBroker}
       />
+
+      <details className="card px-4 py-3 sm:px-5">
+        <summary className="flex cursor-pointer items-center gap-1.5 text-sm font-semibold tracking-tight">
+          {t('stock.demoTools')}
+          <Icon name="expand" className="h-4 w-4 text-mutedSoft" />
+        </summary>
+        <div className="mt-3 border-t border-line pt-3">
+          <SimulationActions onOpen={openSimulation} />
+          <p className="note mt-2">{t('stock.demoToolsNote')}</p>
+        </div>
+      </details>
 
       {evidenceLayer && evidenceView ? (
         <EvidenceDrawer
@@ -687,7 +708,7 @@ function EventList({ events }: { events: EventView[] }) {
 function SimulationActions({ onOpen }: { onOpen: (kind: 'sell' | 'buy', trigger: HTMLButtonElement) => void }) {
   const { t } = useTranslation();
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+    <div className="flex shrink-0 flex-wrap items-center justify-start gap-2">
       {(['sell', 'buy'] as const).map((kind) => (
         <button
           key={kind}

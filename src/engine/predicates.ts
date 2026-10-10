@@ -127,6 +127,39 @@ export function mainBuyerStreak(
   return { status: 'passes', dates: windowSessions.map((session) => session.date), reason: `${group} is positive and strictly largest for all required sessions`, evidence };
 }
 
+export interface StreakDayCell {
+  date: string;
+  ok: boolean;
+}
+
+// One cell per session inside the streak window: that day's own predicate
+// outcome, so a panel can show which session carried or broke the run.
+export function streakDayCells(
+  flavour: 'positive' | 'main-buyer',
+  rows: readonly NormalizedBrokerRow[],
+  brokers: readonly Pick<BrokerProfile, 'code' | 'group'>[],
+  sessions: readonly SessionSummary[],
+  group: BrokerGroup,
+  endingDate: string,
+  length: number,
+  scenario?: FlowScenario,
+): StreakDayCell[] {
+  const result =
+    flavour === 'positive'
+      ? positiveStreak(rows, brokers, sessions, group, endingDate, length, scenario)
+      : mainBuyerStreak(rows, brokers, sessions, group, endingDate, length, scenario);
+  if (result.status === 'not_enough_data') return [];
+  return result.evidence.map((entry) => {
+    if (flavour === 'positive') return { date: entry.date, ok: (entry.value ?? 0) > 0 };
+    const groups = entry.groups;
+    if (!groups) return { date: entry.date, ok: false };
+    const candidate = groups[group];
+    if (candidate <= 0) return { date: entry.date, ok: false };
+    const largerOrEqual = GROUPS.filter((other) => other !== group).find((other) => groups[other] >= candidate);
+    return { date: entry.date, ok: largerOrEqual === undefined };
+  });
+}
+
 export function brokerObservedNet(
   rows: readonly NormalizedBrokerRow[],
   brokerCode: string,
