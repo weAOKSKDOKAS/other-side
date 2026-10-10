@@ -13,7 +13,7 @@ import { WhatIfPanel } from '../components/WhatIfPanel';
 import { GroupNetChart as GroupNetChartSync } from '../components/charts/GroupNetChart';
 import { ProxyChart as ProxyChartSync } from '../components/charts/ProxyChart';
 import { StateBlock } from '../components/StateBlock';
-import { findInstrument, instrumentName } from '../data/instruments';
+import { findInstrument, instrumentExchange, instrumentName, instrumentNameText } from '../data/instruments';
 import { usePublicData } from '../data/publicData';
 import { buildEvidenceView, type EvidenceView } from '../engine/evidence';
 import type { Locale } from '../engine/context';
@@ -81,7 +81,11 @@ export function StockScreen() {
     setViewSnapshot(`/stock/${ticker}`, selectedSessionDate);
   }, [ticker, selectedSessionDate, setViewSnapshot]);
 
-  const state = usePublicData(ticker);
+  // Registry instruments without a reviewed dataset (SMPC) never start a fetch:
+  // the expected case renders its honest unavailable card below instead of a
+  // raw 404 parse message. Unknown tickers keep the fetching error path.
+  const instrument = findInstrument(ticker);
+  const state = usePublicData(instrument !== null && !instrument.hasBrokerDataset ? null : ticker);
 
   useEffect(() => {
     if (state.status === 'ready' && (periodStart === null || periodEnd === null)) {
@@ -164,8 +168,9 @@ export function StockScreen() {
 
   // An Explore shortcut hands over a control to focus; the target can be a
   // render or two away because the session change rebuilds the view first.
+  // Claim Check requests belong to the Method page and are ignored here.
   useEffect(() => {
-    if (focusRequest === null) return;
+    if (focusRequest === null || focusRequest.panel === 'claim-check') return;
     setLayers([]);
     if (focusRequest.panel === 'flow') setRequestedPanel('flow');
     let attempts = 0;
@@ -218,6 +223,29 @@ export function StockScreen() {
     setLayers((prev) => [...prev, { kind: 'focus', view: kind, trigger }]);
   const assumeBroker = (code: string) => setScenario(`${WHAT_IF_PREFIX}${code}`);
   const resetWhatIf = () => setScenario('default');
+
+  if (instrument !== null && !instrument.hasBrokerDataset) {
+    return (
+      <section aria-labelledby="stock-title" className="space-y-3">
+        <header id="stock-header" className="card px-4 py-3 sm:px-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span aria-hidden="true" className="h-5 w-1 shrink-0 rounded-full bg-brand" />
+              <h1 id="stock-title" className="text-lg font-semibold tracking-tight lg:text-xl">
+                {instrument.ticker} · {instrumentNameText(instrument.name, locale)}
+              </h1>
+              <DataModeChip mode={instrument.dataMode} />
+            </div>
+            <p className="mt-1 text-xs text-mutedSoft">{instrumentExchange(instrument, locale)}</p>
+          </div>
+        </header>
+        <p className="rounded-lg border border-dashed border-unknown/50 px-3 py-3 text-sm leading-relaxed text-muted">
+          {t('card.unavailableAnalysis', { ticker: instrument.ticker })}{' '}
+          {instrument.dataMode === 'sample' ? t('dataMode.sampleNote') : ''}
+        </p>
+      </section>
+    );
+  }
 
   if (state.status === 'error') {
     return (

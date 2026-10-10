@@ -514,14 +514,17 @@ function ChecksPanel({
                   <p className="text-[11px] text-mutedSoft">{t('card.flowChecksDaily')}</p>
                   <ul className="mt-1 flex flex-wrap gap-1.5">
                     {check.cells.map((cell) => (
-                      <li
-                        key={cell.date}
-                        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] tabular-nums ${
-                          cell.ok ? 'border-buy/40 text-buy' : 'border-sell/40 text-sell'
-                        }`}
-                      >
-                        <span aria-hidden="true">{cell.ok ? '✓' : '✕'}</span>
-                        {formatSessionDate(cell.date, locale)}
+                      <li key={cell.date}>
+                        <EvidenceButton
+                          factId={check.factId}
+                          onActivate={onOpenEvidence}
+                          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] tabular-nums no-underline ${
+                            cell.ok ? 'border-buy/40 text-buy' : 'border-sell/40 text-sell'
+                          }`}
+                        >
+                          <span aria-hidden="true">{cell.ok ? '✓' : '✕'}</span>
+                          {formatSessionDate(cell.date, locale)}
+                        </EvidenceButton>
                       </li>
                     ))}
                   </ul>

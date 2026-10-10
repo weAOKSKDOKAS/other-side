@@ -41,6 +41,17 @@ export function ExploreLauncher({ variant = 'full' }: ExploreLauncherProps) {
     navigate(`/stock/${ticker}`);
   };
 
+  // The Claim Check example lives on the Method page, pinned to its own
+  // snapshot; the shortcut goes there instead of hunting a selector the stock
+  // screen no longer carries.
+  const openMethod = (sessionDate: string, selector: string) => {
+    setCoachStep(-1);
+    setScenario('default');
+    selectSession(sessionDate);
+    requestControlFocus(selector, 'claim-check');
+    navigate('/method');
+  };
+
   const target = (sessionDate: string) =>
     t('explore.target', { ticker, date: formatSessionDate(sessionDate, locale) });
 
@@ -54,8 +65,8 @@ export function ExploreLauncher({ variant = 'full' }: ExploreLauncherProps) {
     {
       icon: 'check',
       label: t('explore.claim'),
-      hint: target(CLAIM_CHECK_SESSION),
-      onClick: () => openStock(CLAIM_CHECK_SESSION, '[data-claim-check="C12"]'),
+      hint: t('explore.claimHint', { date: formatSessionDate(CLAIM_CHECK_SESSION, locale) }),
+      onClick: () => openMethod(CLAIM_CHECK_SESSION, '[data-claim-check="C12"]'),
     },
     {
       icon: 'thesis',

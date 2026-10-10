@@ -93,7 +93,7 @@
     "flowTitle": "Flow",
     "flowTopBuyers": "Top net buyers (visible)",
     "flowTopSellers": "Top net sellers (visible)",
-    "flowLotsNote": "Net lots in the visible sample. Missing broker entries are unknown, not zero.",
+    "flowLotsNote": "Net lots in the visible sample. One lot is 100 shares. Missing broker entries are unknown, not zero.",
     "flowLotsUnit": "lots",
     "panelsLabel": "Panels",
     "strength": {
@@ -329,7 +329,8 @@
     "validatorCleanClaim": "Clean plan used {id}.",
     "validatorUnknownPlan": "Unknown-claim plan used {id}.",
     "toolsTitle": "Replay tools",
-    "toolsIntro": "Replay Radar and Claim Check operate on the verified SINI replay at the latest captured session. Every number opens its evidence."
+    "toolsIntro": "Replay Radar operates on the verified SINI replay at the latest captured session. The pinned Claim Check example below stays on its own fixed snapshot. Every number opens its evidence.",
+    "pinnedChip": "Pinned example · {date}"
   },
   "import": {
     "title": "Import",
@@ -426,6 +427,7 @@
     "restartTour": "Restart tour",
     "tourHint": "Nine steps through the pinned replay dates.",
     "claim": "Check a claim",
+    "claimHint": "Opens Claim Check at the {date} snapshot.",
     "thesis": "Challenge a thesis",
     "assumption": "Change an assumption",
     "target": "Opens {ticker} on {date}, default view."
@@ -586,10 +588,13 @@
     "whyEvent": "Why this appears: this event is published in the reviewed event record for {ticker}. Publication date, not effective date, decides when it appears.",
     "registryMatches": "Registry matches",
     "feedEmpty": "No reviewed items match this view. Nothing is hidden behind a score.",
-    "matchFieldUnavailable": "{field} is unavailable for every instrument in this prototype"
+    "matchFieldUnavailable": "{field} is unavailable for every instrument in this prototype",
+    "loadMore": "Load more",
+    "showingCount": "Showing {shown} of {total}"
   },
   "provider": {
     "title": "Market data provider",
+    "disclosure": "Provider quotes and symbol search",
     "intro": "A replaceable server-side adapter for current quotes and instrument search. Current quotes are never merged with the historical broker replay.",
     "statusConnected": "Connected",
     "statusUnavailable": "Not connected",

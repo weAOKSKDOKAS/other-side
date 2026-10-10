@@ -233,9 +233,14 @@ function directionWord(amount: number, locale: Locale): string {
   return locale === 'id' ? 'netral' : 'flat';
 }
 
-function slotAmount(value: FactValue, focus?: GroupFocus): number | null {
+function slotAmount(value: FactValue, focus?: GroupFocus, which?: 'from' | 'to'): number | null {
   if (value.kind === 'group-nets') return focus ? focusValue(value.nets, focus) : null;
   if (value.kind === 'daily-broker-nets') return value.days.reduce((sum, day) => sum + day.netLots, 0);
+  if (value.kind === 'daily-group-nets') {
+    if (!focus) return null;
+    const day = which === 'to' ? value.days[value.days.length - 1] : value.days[0];
+    return day ? focusValue(day.groups, focus) : null;
+  }
   return null;
 }
 
@@ -275,7 +280,7 @@ function resolveSlot(
       if (value.kind === 'reversal') {
         amount = claimSlot.which === 'to' ? value.reversal.toNetLots : value.reversal.fromNetLots;
       } else {
-        amount = slotAmount(value, claimSlot.focus);
+        amount = slotAmount(value, claimSlot.focus, claimSlot.which);
       }
       if (amount === null) return null;
       const text =

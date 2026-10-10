@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { DataModeChip } from '../components/DataModeChip';
 import { EvidenceButton } from '../components/EvidenceButton';
@@ -94,6 +94,10 @@ const GROUP_KEY: Record<BrokerGroup, 'stock.groupApp' | 'stock.groupInstitution'
 
 const FEED_GROUPS: readonly BrokerGroup[] = ['app_facing', 'institution_facing', 'other_mixed', 'unknown'];
 
+// The feed opens with a manageable page; everything older stays one click away
+// instead of pushing provider tools off the first mobile screen.
+const FEED_PAGE_SIZE = 10;
+
 export function StocksScreen() {
   const { t, locale } = useTranslation();
   const navigate = useNavigate();
@@ -107,6 +111,7 @@ export function StocksScreen() {
   const [category, setCategory] = useState<CategoryId>('all');
   const [criteria, setCriteria] = useState<readonly FilterId[]>([]);
   const [evidence, setEvidence] = useState<EvidenceRequest | null>(null);
+  const [visibleCount, setVisibleCount] = useState(FEED_PAGE_SIZE);
 
   // The feed is part of the replay: when the visit is anchored to an earlier
   // session or cutoff, items published later stay out of the list entirely.
@@ -151,6 +156,13 @@ export function StocksScreen() {
     if (!matchesQuery(item.ticker, normalizedQuery, locale)) return false;
     return criteria.every((filter) => matchesFilter(item, filter));
   });
+
+  // Any change to the search, category or criteria narrows the list, so the
+  // page resets to the first items instead of stranding the visitor mid-feed.
+  useEffect(() => {
+    setVisibleCount(FEED_PAGE_SIZE);
+  }, [query, category, criteria]);
+  const pageItems = visibleItems.slice(0, visibleCount);
 
   const registryMatches =
     normalizedQuery === ''
@@ -237,6 +249,16 @@ export function StocksScreen() {
             );
           })}
         </div>
+
+        <details className="mt-4 border-t border-line pt-3">
+          <summary className="flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
+            {t('provider.disclosure')}
+            <Icon name="expand" className="h-4 w-4 text-mutedSoft" />
+          </summary>
+          <div className="mt-3">
+            <ProviderPanel bare defaultSymbol={INSTRUMENTS[0]?.providerSymbol ?? ''} />
+          </div>
+        </details>
       </header>
 
       <div className="grid gap-3 lg:grid-cols-2">
@@ -283,7 +305,7 @@ export function StocksScreen() {
           </summary>
           <div className="mt-3 space-y-3 border-t border-line pt-3">
             {datasetStates.map((entry) => (
-              <DatasetDetails key={entry.instrument.ticker} instrument={entry.instrument} state={entry.feed} />
+              <DatasetDetails key={entry.instrument.ticker} instrument={entry.instrument} state={entry.feed} cutoff={replayCutoff} />
             ))}
           </div>
         </details>
@@ -298,18 +320,34 @@ export function StocksScreen() {
           <p className="text-sm text-muted">{t('stocks.feedEmpty')}</p>
         </div>
       ) : (
-        <ul className="space-y-4">
-          {visibleItems.map((item) => (
-            <FeedRow
-              key={item.id}
-              item={item}
-              tracked={tracked.has(item.ticker)}
-              onOpen={openStock}
-              onFollow={() => addHolding(item.ticker, 'watchlist')}
-              onEvidence={(ticker, sessionDate, factId, trigger) => setEvidence({ ticker, sessionDate, factId, trigger })}
-            />
-          ))}
-        </ul>
+        <div className="space-y-4">
+          <ul className="space-y-4">
+            {pageItems.map((item) => (
+              <FeedRow
+                key={item.id}
+                item={item}
+                tracked={tracked.has(item.ticker)}
+                onOpen={openStock}
+                onFollow={() => addHolding(item.ticker, 'watchlist')}
+                onEvidence={(ticker, sessionDate, factId, trigger) => setEvidence({ ticker, sessionDate, factId, trigger })}
+              />
+            ))}
+          </ul>
+          {visibleItems.length > visibleCount ? (
+            <div className="flex flex-col items-center gap-2 border-t border-line pt-4">
+              <p className="text-xs tabular-nums text-muted">
+                {t('stocks.showingCount', { shown: String(pageItems.length), total: String(visibleItems.length) })}
+              </p>
+              <button
+                type="button"
+                className="btn btn-quiet"
+                onClick={() => setVisibleCount((count) => count + FEED_PAGE_SIZE)}
+              >
+                {t('stocks.loadMore')}
+              </button>
+            </div>
+          ) : null}
+        </div>
       )}
 
       {registryMatches.length > 0 ? (
@@ -327,8 +365,6 @@ export function StocksScreen() {
           </ul>
         </div>
       ) : null}
-
-      <ProviderPanel defaultSymbol={INSTRUMENTS[0]?.providerSymbol ?? ''} />
 
       {evidence !== null && evidenceView !== null && evidenceContext !== null ? (
         <EvidenceDrawer
@@ -624,7 +660,7 @@ function RegistryRow({
   );
 }
 
-function DatasetDetails({ instrument, state }: { instrument: Instrument; state: InstrumentFeed }) {
+function DatasetDetails({ instrument, state, cutoff }: { instrument: Instrument; state: InstrumentFeed; cutoff: string | null }) {
   const { t, locale } = useTranslation();
   if (state.state.status !== 'ready') {
     return (
@@ -640,14 +676,23 @@ function DatasetDetails({ instrument, state }: { instrument: Instrument; state: 
   }
   const data = state.state.data;
   const { start, end } = data.defaultWindow;
-  const inWindow = data.sessions.filter((session) => session.date >= start && session.date <= end);
+  // Data details are part of the replay too: sessions, rows, events and the
+  // missing/excluded lists only count information eligible at the active
+  // cutoff, so an earlier snapshot never exposes later coverage.
+  const eligibleAtCutoff = (date: string) =>
+    cutoff === null || Date.parse(sessionAvailableAt(date)) <= Date.parse(cutoff);
+  const inWindow = data.sessions.filter(
+    (session) => session.date >= start && session.date <= end && eligibleAtCutoff(session.date),
+  );
   const captured = inWindow.filter((session) => session.status === 'captured').length;
   const expected = inWindow.filter(
     (session) => session.status === 'captured' || session.status === 'missing' || session.status === 'excluded',
   ).length;
   const missing = inWindow.filter((session) => session.status === 'missing').map((session) => session.date);
   const excluded = inWindow.filter((session) => session.status === 'excluded').map((session) => session.date);
-  const rows = data.rows.filter((row) => row.date >= start && row.date <= end).length;
+  const rows = data.rows.filter((row) => row.date >= start && row.date <= end && eligibleAtCutoff(row.date)).length;
+  const eventCount =
+    cutoff === null ? data.events.length : data.events.filter((event) => isEventAvailableAtCutoff(event, cutoff)).length;
   const formatDateList = (dates: readonly string[]) => dates.map((date) => formatSessionDate(date, locale)).join(', ');
   return (
     <div className="card-inset p-3">
@@ -664,7 +709,7 @@ function DatasetDetails({ instrument, state }: { instrument: Instrument; state: 
         </div>
         <div className="flex justify-between gap-3 border-b border-line pb-1">
           <dt className="text-muted">{t('stocks.detailEvents')}</dt>
-          <dd className="font-medium tabular-nums">{data.events.length}</dd>
+          <dd className="font-medium tabular-nums">{eventCount}</dd>
         </div>
         {missing.length > 0 ? (
           <div className="flex flex-wrap justify-between gap-3 sm:col-span-2">

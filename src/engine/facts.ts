@@ -306,7 +306,7 @@ function compactLots(value: number, locale: Locale): string {
 
 function aboutLots(value: number, locale: Locale): string {
   if (locale === 'id') return `sekitar ${compactLots(value, locale)} lot`;
-  if (locale === 'zh-CN') return `约${compactLots(value, locale)}股`;
+  if (locale === 'zh-CN') return `约${compactLots(value, locale)}手`;
   return `about ${compactLots(value, locale)} lots`;
 }
 
@@ -621,7 +621,7 @@ function buildGroupNet(
       zh:
         focus === 'residual'
           ? '残差是可见样本的带符号总数；样本并非整个市场。'
-          : `${FOCUS_LABEL[focus].zh}在可见的前九大每边样本中的净股数；分组标签仅为团队映射。`,
+          : `${FOCUS_LABEL[focus].zh}在可见的前九大每边样本中的净手数；分组标签仅为团队映射。`,
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -756,7 +756,7 @@ function buildRanking(
     coverage_note: {
       en: `Ranking of visible net ${label} by lots inside the top-nine-per-side sample; brokers outside the sample are unknown.`,
       id: `Peringkat ${label} bersih yang terlihat berdasarkan lot di dalam sampel sembilan teratas per sisi; broker di luar sampel tidak diketahui.`,
-      zh: `对可见的前九大每边样本中的净${side === 'buyers' ? '买入' : '卖出'}方按股数排名；样本外的券商未知。`,
+      zh: `对可见的前九大每边样本中的净${side === 'buyers' ? '买入' : '卖出'}方按净手数排名；样本外的券商未知。`,
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -1003,7 +1003,7 @@ function buildStreak(
           : 'Memeriksa apakah broker institution-facing adalah grup pembeli bersih terlihat yang terbesar secara ketat di masing-masing dari lima sesi pasar aktif terakhir.',
       zh:
         flavour === 'positive'
-          ? '检查面向机构的券商净股数在最近五个实际市场时段中的每一个是否为正。'
+          ? '检查面向机构的券商净手数在最近五个实际市场时段中的每一个是否为正。'
           : '检查面向机构的券商在最近五个实际市场时段中的每一个是否都是严格最大的可见净买入组。',
     },
     evidence: {
@@ -1088,7 +1088,7 @@ function buildC14(
     coverage_note: {
       en: 'Per-session group nets for captured sessions only; missing or excluded dates are absent.',
       id: 'Lot bersih grup per sesi hanya untuk sesi tertangkap; tanggal yang hilang atau dikeluarkan tidak ada.',
-      zh: '仅针对已捕获时段的每组每时段净股数；缺失或被排除的日期不出现。',
+      zh: '仅针对已捕获时段的每组每时段净手数；缺失或被排除的日期不出现。',
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -1148,7 +1148,7 @@ function buildC15(
     coverage_note: {
       en: 'ES net lots per visible session; days outside the top-nine sample are unknown.',
       id: 'Lot bersih ES per sesi yang terlihat; hari di luar sampel sembilan teratas tidak diketahui.',
-      zh: 'ES 每个可见时段的净股数；前九大样本之外的日期未知。',
+      zh: 'ES 每个可见时段的净手数；前九大样本之外的日期未知。',
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -1232,7 +1232,7 @@ function buildReversal(
     coverage_note: {
       en: `${brokerCode} observed net lots on the most recent pair of consecutive market sessions with opposite visible signs; a missing or excluded session breaks adjacency.`,
       id: `Lot bersih terobservasi ${brokerCode} pada pasangan sesi pasar berurutan terbaru dengan tanda berlawanan yang terlihat; sesi yang hilang atau dikeluarkan memutus keberurutan.`,
-      zh: `${brokerCode} 在最近一对可见符号相反的连续市场时段上的净股数；缺失或被排除的时段会打断相邻关系。`,
+      zh: `${brokerCode} 在最近一对可见符号相反的连续市场时段上的净手数；缺失或被排除的时段会打断相邻关系。`,
     },
     available_at: sessionAvailableAt(reversal.toDate),
     evidence: {
@@ -1514,7 +1514,7 @@ function buildC25(
     coverage_note: {
       en: `Group nets for ${previous.date} and the selected session ${selected}.`,
       id: `Lot grup untuk ${previous.date} dan sesi yang dipilih ${selected}.`,
-      zh: `${previous.date} 与所选时段 ${selected} 的各组净股数。`,
+      zh: `${previous.date} 与所选时段 ${selected} 的各组净手数。`,
     },
     evidence: {
       strength: 'Moderate',

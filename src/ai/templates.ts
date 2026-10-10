@@ -69,13 +69,13 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
     ],
   },
   'CL-OBS-C04': {
-    short: [text('Net lots of app-facing brokers.', 'Lot bersih broker app-facing.', '面向App的券商净股数。')],
+    short: [text('Net lots of app-facing brokers.', 'Lot bersih broker app-facing.', '面向App的券商净手数。')],
     explained: [
       text('App-facing brokers were ', 'Broker app-facing menjadi ', '面向App的券商为'),
       slot({ kind: 'direction', fact: 'C04', focus: 'app_facing' }),
       text(' of about ', ' sekitar ', '，净额约 '),
       slot({ kind: 'lots', fact: 'C04', focus: 'app_facing', sign: 'abs' }),
-      text(' lots from ', ' lot dari ', ' 股，时间从 '),
+      text(' lots from ', ' lot dari ', ' 手，时间从 '),
       slot({ kind: 'fact_date', fact: 'C04', which: 'start' }),
       text(' to ', ' hingga ', ' 到 '),
       slot({ kind: 'fact_date', fact: 'C04', which: 'end' }),
@@ -83,13 +83,13 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
     ],
   },
   'CL-OBS-C05': {
-    short: [text('Net lots of institution-facing brokers.', 'Lot bersih broker institution-facing.', '面向机构的券商净股数。')],
+    short: [text('Net lots of institution-facing brokers.', 'Lot bersih broker institution-facing.', '面向机构的券商净手数。')],
     explained: [
       text('Institution-facing brokers were ', 'Broker institution-facing menjadi ', '面向机构的券商为'),
       slot({ kind: 'direction', fact: 'C05', focus: 'institution_facing' }),
       text(' of about ', ' sekitar ', '，净额约 '),
       slot({ kind: 'lots', fact: 'C05', focus: 'institution_facing', sign: 'abs' }),
-      text(' lots from ', ' lot dari ', ' 股，时间从 '),
+      text(' lots from ', ' lot dari ', ' 手，时间从 '),
       slot({ kind: 'fact_date', fact: 'C05', which: 'start' }),
       text(' to ', ' hingga ', ' 到 '),
       slot({ kind: 'fact_date', fact: 'C05', which: 'end' }),
@@ -101,7 +101,7 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       text(
         'Net lots of other / mixed and unclassified brokers.',
         'Lot bersih broker lain / campuran dan tak terklasifikasi.',
-        '其他/混合及未分类券商净股数。',
+        '其他/混合及未分类券商净手数。',
       ),
     ],
     explained: [
@@ -109,7 +109,7 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       slot({ kind: 'direction', fact: 'C06', focus: 'combined_other' }),
       text(' of about ', ' sekitar ', '，净额约 '),
       slot({ kind: 'lots', fact: 'C06', focus: 'combined_other', sign: 'abs' }),
-      text(' lots in the visible sample.', ' lot dalam sampel yang terlihat.', ' 股（可见样本内）。'),
+      text(' lots in the visible sample.', ' lot dalam sampel yang terlihat.', ' 手（可见样本内）。'),
     ],
   },
   'CL-OBS-C07': {
@@ -117,7 +117,7 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
     explained: [
       text('The visible sample residual (all brokers) was ', 'Residu sampel yang terlihat (semua broker) adalah ', '可见样本残差（所有券商）为 '),
       slot({ kind: 'lots', fact: 'C07', focus: 'residual', sign: 'explicit' }),
-      text(' lots between ', ' lot antara ', ' 股，介于 '),
+      text(' lots between ', ' lot antara ', ' 手，介于 '),
       slot({ kind: 'fact_date', fact: 'C07', which: 'start' }),
       text(' and ', ' dan ', ' 与 '),
       slot({ kind: 'fact_date', fact: 'C07', which: 'end' }),
@@ -125,22 +125,22 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
     ],
   },
   'CL-OBS-C08': {
-    short: [text('Largest visible net buyers by lots.', 'Pembeli bersih terlihat terbesar berdasarkan lot.', '按股数排名的最大可见净买入方。')],
+    short: [text('Largest visible net buyers by lots.', 'Pembeli bersih terlihat terbesar berdasarkan lot.', '按手数排名的最大可见净买入方。')],
     explained: [
       text(
         'Brokers ranked by visible net-buy lots inside the top-nine-per-side sample.',
         'Broker diperingkat berdasarkan lot beli bersih yang terlihat di dalam sampel sembilan teratas per sisi.',
-        '在前九大每边样本内，按可见净买入股数对券商排名。',
+        '在前九大每边样本内，按可见净买入手数对券商排名。',
       ),
     ],
   },
   'CL-OBS-C09': {
-    short: [text('Largest visible net sellers by lots.', 'Penjual bersih terlihat terbesar berdasarkan lot.', '按股数排名的最大可见净卖出方。')],
+    short: [text('Largest visible net sellers by lots.', 'Penjual bersih terlihat terbesar berdasarkan lot.', '按手数排名的最大可见净卖出方。')],
     explained: [
       text(
         'Brokers ranked by visible net-sell lots inside the top-nine-per-side sample.',
         'Broker diperingkat berdasarkan lot jual bersih yang terlihat di dalam sampel sembilan teratas per sisi.',
-        '在前九大每边样本内，按可见净卖出股数对券商排名。',
+        '在前九大每边样本内，按可见净卖出手数对券商排名。',
       ),
     ],
   },
@@ -191,7 +191,7 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       slot({ kind: 'direction', fact: 'C15' }),
       text(' of about ', ' sekitar ', '，净额约 '),
       slot({ kind: 'lots', fact: 'C15', sign: 'abs' }),
-      text(' lots across ', ' lot selama ', ' 股，跨 '),
+      text(' lots across ', ' lot selama ', ' 手，跨 '),
       slot({ kind: 'count', fact: 'C15' }),
       text(' visible sessions (', ' sesi terlihat (', ' 个可见时段（'),
       slot({ kind: 'day_span', fact: 'C15', which: 'first' }),
@@ -205,11 +205,11 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
     explained: [
       text('CC swung from ', 'CC berayun dari ', 'CC 从 '),
       slot({ kind: 'lots', fact: 'C16', which: 'from', sign: 'explicit' }),
-      text(' lots on ', ' lot pada ', ' 股（'),
+      text(' lots on ', ' lot pada ', ' 手（'),
       slot({ kind: 'fact_date', fact: 'C16', which: 'start' }),
       text(' to ', ' menjadi ', '）变为 '),
       slot({ kind: 'lots', fact: 'C16', which: 'to', sign: 'explicit' }),
-      text(' lots on ', ' lot pada ', ' 股（'),
+      text(' lots on ', ' lot pada ', ' 手（'),
       slot({ kind: 'fact_date', fact: 'C16', which: 'end' }),
       text('.', '.', '）。'),
     ],
@@ -219,23 +219,45 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
     explained: [
       text('AZ swung from ', 'AZ berayun dari ', 'AZ 从 '),
       slot({ kind: 'lots', fact: 'C17', which: 'from', sign: 'explicit' }),
-      text(' lots on ', ' lot pada ', ' 股（'),
+      text(' lots on ', ' lot pada ', ' 手（'),
       slot({ kind: 'fact_date', fact: 'C17', which: 'start' }),
       text(' to ', ' menjadi ', '）变为 '),
       slot({ kind: 'lots', fact: 'C17', which: 'to', sign: 'explicit' }),
-      text(' lots on ', ' lot pada ', ' 股（'),
+      text(' lots on ', ' lot pada ', ' 手（'),
       slot({ kind: 'fact_date', fact: 'C17', which: 'end' }),
       text('.', '.', '）。'),
     ],
   },
   'CL-OBS-C25': {
-    short: [text('Change versus the previous session.', 'Perubahan terhadap sesi sebelumnya.', '相对上一时段的变化。')],
+    short: [
+      text('Change from ', 'Perubahan dari ', '自 '),
+      slot({ kind: 'fact_date', fact: 'C25', which: 'start' }),
+      text(' to ', ' hingga ', ' 至 '),
+      slot({ kind: 'fact_date', fact: 'C25', which: 'end' }),
+      text('.', '.', ' 的变化。'),
+    ],
     explained: [
-      text(
-        'Group nets of the previous captured session and the selected session.',
-        'Lot grup dari sesi tertangkap sebelumnya dan sesi yang dipilih.',
-        '上一已捕获时段与所选时段的各组净股数。',
-      ),
+      text('Compared with ', 'Dibandingkan dengan ', '与 '),
+      slot({ kind: 'fact_date', fact: 'C25', which: 'start' }),
+      text(', group nets on the selected session ', ', lot grup pada sesi terpilih ', ' 相比，所选时段 '),
+      slot({ kind: 'fact_date', fact: 'C25', which: 'end' }),
+      text(': app-facing from ', ': app-facing dari ', ' 的各组净手数：面向App从 '),
+      slot({ kind: 'lots', fact: 'C25', focus: 'app_facing', which: 'from', sign: 'explicit' }),
+      text(' to ', ' ke ', ' 变为 '),
+      slot({ kind: 'lots', fact: 'C25', focus: 'app_facing', which: 'to', sign: 'explicit' }),
+      text(' lots, institution-facing from ', ' lot, institution-facing dari ', ' 手，面向机构从 '),
+      slot({ kind: 'lots', fact: 'C25', focus: 'institution_facing', which: 'from', sign: 'explicit' }),
+      text(' to ', ' ke ', ' 变为 '),
+      slot({ kind: 'lots', fact: 'C25', focus: 'institution_facing', which: 'to', sign: 'explicit' }),
+      text(' lots, other / mixed from ', ' lot, lain / campuran dari ', ' 手，其他/混合从 '),
+      slot({ kind: 'lots', fact: 'C25', focus: 'other_mixed', which: 'from', sign: 'explicit' }),
+      text(' to ', ' ke ', ' 变为 '),
+      slot({ kind: 'lots', fact: 'C25', focus: 'other_mixed', which: 'to', sign: 'explicit' }),
+      text(' lots, unclassified from ', ' lot, tak terklasifikasi dari ', ' 手，未分类从 '),
+      slot({ kind: 'lots', fact: 'C25', focus: 'unknown', which: 'from', sign: 'explicit' }),
+      text(' to ', ' ke ', ' 变为 '),
+      slot({ kind: 'lots', fact: 'C25', focus: 'unknown', which: 'to', sign: 'explicit' }),
+      text(' lots.', ' lot.', ' 手。'),
     ],
   },
   'CL-INT-C11': {
@@ -263,9 +285,9 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
         '（可见的最大面向机构净买入方）被移至未分类，面向机构净额将从约 ',
       ),
       slot({ kind: 'sensitivity_lots', fact: 'C18', which: 'baseline', focus: 'institution_facing' }),
-      text(' to ', ' ke ', ' 股降至 '),
+      text(' to ', ' ke ', ' 手降至 '),
       slot({ kind: 'sensitivity_lots', fact: 'C18', which: 'overridden', focus: 'institution_facing' }),
-      text(' lots.', ' lot.', ' 股。'),
+      text(' lots.', ' lot.', ' 手。'),
     ],
   },
   'CL-UNK-C01': {
@@ -312,7 +334,7 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       text(
         'Institution-facing brokers had positive visible net lots and a passing five-session positive streak.',
         'Broker institution-facing memiliki lot bersih positif yang terlihat dan rentetan positif lima sesi yang lulus.',
-        '面向机构券商的可见净股数为正，且五个时段的正净额连续记录通过。',
+        '面向机构券商的可见净手数为正，且五个时段的正净额连续记录通过。',
       ),
     ],
   },
@@ -322,14 +344,14 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       text(
         'Institution-facing visible net lots were not positive, or the five-session positive streak failed.',
         'Lot bersih institution-facing yang terlihat tidak positif, atau rentetan positif lima sesi gagal.',
-        '面向机构券商的可见净股数不为正，或五个时段的正净额连续记录未通过。',
+        '面向机构券商的可见净手数不为正，或五个时段的正净额连续记录未通过。',
       ),
     ],
   },
   'CL-SUP-APP-SELLING': {
     short: [text('Supports: app-facing brokers were net sellers.', 'Mendukung: broker app-facing menjadi penjual bersih.', '支持：面向App的券商为净卖出方。')],
     explained: [
-      text('App-facing brokers’ visible net lots are negative between ', 'Lot bersih broker app-facing yang terlihat negatif antara ', '面向App券商的可见净股数在 '),
+      text('App-facing brokers’ visible net lots are negative between ', 'Lot bersih broker app-facing yang terlihat negatif antara ', '面向App券商的可见净手数在 '),
       slot({ kind: 'fact_date', fact: 'C04', which: 'start' }),
       text(' and ', ' dan ', ' 与 '),
       slot({ kind: 'fact_date', fact: 'C04', which: 'end' }),
@@ -339,7 +361,7 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
   'CL-CON-APP-SELLING': {
     short: [text('Contradicts: app-facing selling.', 'Menentang: penjualan app-facing.', '反对：面向App的券商卖出。')],
     explained: [
-      text('App-facing brokers’ visible net lots are positive between ', 'Lot bersih broker app-facing yang terlihat positif antara ', '面向App券商的可见净股数在 '),
+      text('App-facing brokers’ visible net lots are positive between ', 'Lot bersih broker app-facing yang terlihat positif antara ', '面向App券商的可见净手数在 '),
       slot({ kind: 'fact_date', fact: 'C04', which: 'start' }),
       text(' and ', ' dan ', ' 与 '),
       slot({ kind: 'fact_date', fact: 'C04', which: 'end' }),
@@ -357,7 +379,7 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       slot({ kind: 'fact_date', fact: 'C08', which: 'end' }),
       text(' with about ', ' dengan sekitar ', ' 之间，净买入约 '),
       slot({ kind: 'ranking_lots', fact: 'C08', broker: 'HP', sign: 'abs' }),
-      text(' net-bought lots.', ' lot beli bersih.', ' 股。'),
+      text(' net-bought lots.', ' lot beli bersih.', ' 手。'),
     ],
   },
   'CL-CON-HP-SELLER': {
@@ -371,7 +393,7 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       slot({ kind: 'fact_date', fact: 'C09', which: 'end' }),
       text(' with about ', ' dengan sekitar ', ' 之间，净卖出约 '),
       slot({ kind: 'ranking_lots', fact: 'C09', broker: 'HP', sign: 'abs' }),
-      text(' net-sold lots.', ' lot jual bersih.', ' 股。'),
+      text(' net-sold lots.', ' lot jual bersih.', ' 手。'),
     ],
   },
   'CL-SUP-PRICE-RISE': {

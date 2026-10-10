@@ -15,7 +15,10 @@ export interface ViewSnapshot {
 
 export interface ControlFocusRequest {
   selector: string;
-  panel: 'flow' | null;
+  // 'flow' belongs to the stock screen's Flow panel; 'claim-check' belongs to
+  // the pinned Claim Check example on the Method page. Each screen services
+  // only its own panel kind and ignores the rest.
+  panel: 'flow' | 'claim-check' | null;
   token: number;
 }
 
@@ -194,7 +197,7 @@ export interface ContextStore extends AnalyticalContext {
   setLiveEndpoint: (liveEndpoint: string) => void;
   setCoachStep: (coachStep: number) => void;
   setViewSnapshot: (route: string, date: string | null) => void;
-  requestControlFocus: (selector: string, panel?: 'flow' | null) => void;
+  requestControlFocus: (selector: string, panel?: 'flow' | 'claim-check' | null) => void;
   clearFocusRequest: () => void;
   applyManifest: (manifest: Manifest | null) => void;
   addHolding: (ticker: string, list?: PortfolioList) => void;

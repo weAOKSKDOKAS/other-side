@@ -37,8 +37,9 @@ function formatStamp(iso: string, locale: Locale): string {
 
 // Current market data lives in its own panel with its own timestamp. It is never
 // merged into a historical broker snapshot, and the connection is only reported
-// as verified after a lookup has actually succeeded.
-export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }) {
+// as verified after a lookup has actually succeeded. `bare` renders the panel
+// without its own card chrome so a host can wrap it in a disclosure.
+export function ProviderPanel({ defaultSymbol = '', bare = false }: { defaultSymbol?: string; bare?: boolean }) {
   const { t, locale } = useTranslation();
   const liveEndpoint = useContextStore((state) => state.liveEndpoint);
   const demoToken = useContextStore((state) => state.demoToken);
@@ -49,17 +50,21 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
   const [quote, setQuote] = useState<QuoteState>({ kind: 'idle' });
   const [searchQuery, setSearchQuery] = useState('');
   const [search, setSearch] = useState<SearchState>({ kind: 'idle' });
-  // Stale answers are dropped: only the newest lookup for this endpoint is kept.
-  const requestId = useRef(0);
+  // Stale answers are dropped per operation: status, quote and search each keep
+  // their own request id, so one recheck can never invalidate a lookup or leave
+  // its button loading forever.
+  const statusId = useRef(0);
+  const quoteId = useRef(0);
   const searchId = useRef(0);
 
-  // Changing the endpoint or the token invalidates every in-flight quote or
-  // search: the request ids move on, so an answer addressed to an older
-  // context can never match again. Declared before the status effect so a
-  // fresh status fetch started afterwards keeps the newest id.
+  // Changing the endpoint or the token invalidates every in-flight response:
+  // all three request ids move on, so an answer addressed to an older context
+  // can never match again, and every control returns to a usable idle state.
   useEffect(() => {
-    requestId.current += 1;
+    statusId.current += 1;
+    quoteId.current += 1;
     searchId.current += 1;
+    setStatus({ kind: 'idle' });
     setQuote({ kind: 'idle' });
     setSearch({ kind: 'idle' });
   }, [liveEndpoint, demoToken]);
@@ -67,10 +72,10 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
   // No status fetch on mount: connected state is earned only by an explicit
   // check or a successful live lookup, so the panel starts honestly idle.
   const refreshStatus = useCallback(() => {
-    const id = ++requestId.current;
+    const id = ++statusId.current;
     setStatus({ kind: 'idle' });
     void fetchProviderStatus(liveEndpoint).then((result) => {
-      if (id !== requestId.current) return;
+      if (id !== statusId.current) return;
       if (isProviderStatus(result)) {
         setStatus({ kind: 'status', status: result });
         return;
@@ -86,10 +91,10 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
   const lookUp = () => {
     const trimmed = symbol.trim();
     if (trimmed === '') return;
-    const id = ++requestId.current;
+    const id = ++quoteId.current;
     setQuote({ kind: 'loading' });
     void fetchProviderQuote(liveEndpoint, demoToken, trimmed).then((result) => {
-      if (id !== requestId.current) return;
+      if (id !== quoteId.current) return;
       if (result.ok) {
         setQuote({ kind: 'quote', quote: result.quote });
         setStatus({ kind: 'status', status: result.status });
@@ -117,7 +122,7 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
   };
 
   return (
-    <section aria-labelledby="provider-title" className="card card-pad">
+    <section aria-labelledby="provider-title" className={bare ? '' : 'card card-pad'}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="provider-title" className="text-base font-semibold tracking-tight">

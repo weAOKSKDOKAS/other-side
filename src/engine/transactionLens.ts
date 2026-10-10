@@ -53,13 +53,16 @@ export interface TransactionLensView {
 const LENS_GROUPS: readonly BrokerGroup[] = ['app_facing', 'institution_facing', 'other_mixed', 'unknown'];
 
 // Classifies the observed net-lot move between the previous captured session
-// and the selected one. Ties stay flat; zero endpoints fall on the buying or
-// selling side of the target sign rather than counting as a reversal.
+// and the selected one. Ties stay flat; a reversal needs opposite nonzero
+// signs. Moving to zero shrinks the starting side (selling or buying decreased
+// to zero), and moving off zero grows the landing side — never the other way.
 export function compareKind(fromLots: number, toLots: number): ComparisonKind {
   if (fromLots === toLots) return 'flat';
   if (fromLots < 0 && toLots > 0) return 'reversal-to-buying';
   if (fromLots > 0 && toLots < 0) return 'reversal-to-selling';
-  if (toLots >= 0) return toLots > fromLots ? 'buying-increased' : 'buying-decreased';
+  if (toLots === 0) return fromLots < 0 ? 'selling-decreased' : 'buying-decreased';
+  if (fromLots === 0) return toLots > 0 ? 'buying-increased' : 'selling-increased';
+  if (toLots > 0) return toLots > fromLots ? 'buying-increased' : 'buying-decreased';
   return Math.abs(toLots) > Math.abs(fromLots) ? 'selling-increased' : 'selling-decreased';
 }
 

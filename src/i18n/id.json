@@ -93,7 +93,7 @@
     "flowTitle": "Arus",
     "flowTopBuyers": "Pembeli bersih teratas (terlihat)",
     "flowTopSellers": "Penjual bersih teratas (terlihat)",
-    "flowLotsNote": "Lot bersih dalam sampel terlihat. Entri broker yang hilang tidak diketahui, bukan nol.",
+    "flowLotsNote": "Lot bersih dalam sampel terlihat. Satu lot sama dengan 100 lembar. Entri broker yang hilang tidak diketahui, bukan nol.",
     "flowLotsUnit": "lot",
     "panelsLabel": "Panel",
     "strength": {
@@ -329,7 +329,8 @@
     "validatorCleanClaim": "Rencana bersih memakai {id}.",
     "validatorUnknownPlan": "Rencana klaim-tak-dikenal memakai {id}.",
     "toolsTitle": "Alat replay",
-    "toolsIntro": "Replay Radar dan Claim Check beroperasi pada replay SINI terverifikasi pada sesi tangkapan terbaru. Setiap angka membuka buktinya."
+    "toolsIntro": "Replay Radar beroperasi pada replay SINI terverifikasi pada sesi tangkapan terbaru. Contoh Claim Check terpatok di bawah tetap pada snapshot tetapnya sendiri. Setiap angka membuka buktinya.",
+    "pinnedChip": "Contoh terpatok · {date}"
   },
   "import": {
     "title": "Impor",
@@ -426,6 +427,7 @@
     "restartTour": "Mulai ulang tur",
     "tourHint": "Sembilan langkah melalui tanggal replay yang dipatok.",
     "claim": "Periksa klaim",
+    "claimHint": "Membuka Claim Check pada snapshot {date}.",
     "thesis": "Uji tesis",
     "assumption": "Ubah asumsi",
     "target": "Membuka {ticker} pada {date}, tampilan default."
@@ -586,10 +588,13 @@
     "whyEvent": "Alasan muncul: peristiwa ini diterbitkan dalam catatan peristiwa tinjauan untuk {ticker}. Tanggal terbit, bukan tanggal efektif, menentukan kapan ia muncul.",
     "registryMatches": "Hasil registri",
     "feedEmpty": "Tidak ada item tinjauan yang cocok dengan tampilan ini. Tidak ada yang disembunyikan di balik skor.",
-    "matchFieldUnavailable": "{field} tidak tersedia untuk semua instrumen dalam prototipe ini"
+    "matchFieldUnavailable": "{field} tidak tersedia untuk semua instrumen dalam prototipe ini",
+    "loadMore": "Muat lebih banyak",
+    "showingCount": "Menampilkan {shown} dari {total}"
   },
   "provider": {
     "title": "Penyedia data pasar",
+    "disclosure": "Kutipan dan pencarian simbol dari penyedia",
     "intro": "Adaptor sisi server yang dapat diganti untuk kuotasi terkini dan pencarian instrumen. Kuotasi terkini tidak pernah digabung dengan replay broker historis.",
     "statusConnected": "Terhubung",
     "statusUnavailable": "Tidak terhubung",

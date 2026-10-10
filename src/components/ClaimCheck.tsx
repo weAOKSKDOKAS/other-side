@@ -12,10 +12,13 @@ const QUESTIONS = [
 
 interface ClaimCheckProps {
   approved: ApprovedClaimsDocument;
+  // Present only for the pinned Method-page example: names the fixed snapshot
+  // so it is never confused with the latest-session tools above it.
+  pinnedLabel?: string;
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
 }
 
-export function ClaimCheck({ approved, onOpenEvidence }: ClaimCheckProps) {
+export function ClaimCheck({ approved, pinnedLabel, onOpenEvidence }: ClaimCheckProps) {
   const { t, locale } = useTranslation();
   const [revealed, setRevealed] = useState<Record<string, boolean>>({});
   const { ticker, sessionDate, periodStart, periodEnd, scenario } = approved.context;
@@ -29,7 +32,10 @@ export function ClaimCheck({ approved, onOpenEvidence }: ClaimCheckProps) {
 
   return (
     <section aria-label={t('claim.title')} className="card card-pad border-l-4 border-l-buy">
-      <h2 className="text-base font-semibold tracking-tight">{t('claim.title')}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold tracking-tight">{t('claim.title')}</h2>
+        {pinnedLabel !== undefined ? <span className="chip chip-line">{pinnedLabel}</span> : null}
+      </div>
       <p className="mt-1 text-sm text-muted">{t('claim.intro')}</p>
       <ul className="mt-4 divide-y divide-line">
         {QUESTIONS.map((question) => {

@@ -26,7 +26,15 @@ interface ValidatorOutcome {
   wrongIsUnknownId: boolean;
 }
 
-type MethodLayer = { kind: 'evidence'; factId: string; trigger: HTMLButtonElement | null; fallback: HTMLElement | null };
+type MethodLayer = {
+  kind: 'evidence';
+  // The context the fact belongs to: tools facts resolve against the
+  // latest-session document, pinned claim-check facts against the 24 Aug one.
+  context: FactsContext;
+  factId: string;
+  trigger: HTMLButtonElement | null;
+  fallback: HTMLElement | null;
+};
 
 export function MethodScreen() {
   const { t, locale } = useTranslation();
@@ -152,21 +160,71 @@ export function MethodScreen() {
     return buildApprovedClaims(toolsContext, buildFacts(toolsContext, state.data));
   }, [toolsContext, state]);
 
+  // The claim-check example is pinned to the 24 Aug snapshot — the validator's
+  // session — so its checked answers stay stable no matter which session the
+  // replay tools anchor to.
+  const pinnedContext = useMemo<FactsContext | null>(() => {
+    if (state.status !== 'ready') return null;
+    return {
+      ticker: 'SINI',
+      sessionDate: VALIDATOR_SESSION,
+      cutoffAt: sessionAvailableAt(VALIDATOR_SESSION),
+      periodStart: state.data.defaultWindow.start,
+      periodEnd: state.data.defaultWindow.end,
+      scenario: 'default',
+      locale,
+      dataVersion: state.data.versions.data,
+      taxonomyVersion: state.data.versions.taxonomy,
+      claimVersion: state.data.versions.claims,
+    };
+  }, [state, locale]);
+
+  const pinnedApproved = useMemo(() => {
+    if (pinnedContext === null || state.status !== 'ready') return null;
+    return buildApprovedClaims(pinnedContext, buildFacts(pinnedContext, state.data));
+  }, [pinnedContext, state]);
+
+  const focusRequest = useContextStore((state) => state.focusRequest);
+  const clearFocusRequest = useContextStore((state) => state.clearFocusRequest);
+
+  // The Explore "Check a claim" shortcut lands on this page: scroll to the
+  // pinned claim-check control and hand it focus once the section rendered.
+  useEffect(() => {
+    if (focusRequest === null || focusRequest.panel !== 'claim-check') return;
+    let attempts = 0;
+    const timer = window.setInterval(() => {
+      attempts += 1;
+      const target = document.querySelector<HTMLElement>(focusRequest.selector);
+      if (target) {
+        window.clearInterval(timer);
+        clearFocusRequest();
+        target.scrollIntoView({ block: 'center' });
+        target.focus({ preventScroll: true });
+        return;
+      }
+      if (attempts >= 20) {
+        window.clearInterval(timer);
+        clearFocusRequest();
+      }
+    }, 75);
+    return () => window.clearInterval(timer);
+  }, [focusRequest, clearFocusRequest]);
+
   useEffect(() => {
     setLayers([]);
   }, [latestSession, scenario]);
 
   const popLayer = () => setLayers((prev) => prev.slice(0, -1));
 
-  const openEvidence = (factId: string, trigger: HTMLButtonElement, fallback: HTMLElement | null = null) =>
-    setLayers((prev) => [...prev, { kind: 'evidence', factId, trigger, fallback }]);
+  const openEvidence = (context: FactsContext, factId: string, trigger: HTMLButtonElement, fallback: HTMLElement | null = null) =>
+    setLayers((prev) => [...prev, { kind: 'evidence', context, factId, trigger, fallback }]);
 
   const evidenceView: EvidenceView | null = useMemo(
     () =>
-      evidenceLayer !== null && toolsContext !== null && state.status === 'ready'
-        ? buildEvidenceView(evidenceLayer.factId, toolsContext, state.data, locale)
+      evidenceLayer !== null && state.status === 'ready'
+        ? buildEvidenceView(evidenceLayer.factId, evidenceLayer.context, state.data, locale)
         : null,
-    [evidenceLayer, toolsContext, state, locale],
+    [evidenceLayer, state, locale],
   );
 
   return (
@@ -256,20 +314,24 @@ export function MethodScreen() {
           ) : null}
         </div>
         <p className="max-w-prose text-sm leading-relaxed text-muted">{t('method.toolsIntro')}</p>
-        {toolsApproved !== null ? (
+        {toolsApproved !== null && toolsContext !== null && pinnedApproved !== null && pinnedContext !== null ? (
           <>
-            <ReplayRadar approved={toolsApproved} onOpenEvidence={openEvidence} />
-            <ClaimCheck approved={toolsApproved} onOpenEvidence={openEvidence} />
+            <ReplayRadar approved={toolsApproved} onOpenEvidence={(factId, trigger) => openEvidence(toolsContext, factId, trigger)} />
+            <ClaimCheck
+              approved={pinnedApproved}
+              pinnedLabel={t('method.pinnedChip', { date: formatSessionDate(VALIDATOR_SESSION, locale) })}
+              onOpenEvidence={(factId, trigger) => openEvidence(pinnedContext, factId, trigger)}
+            />
           </>
         ) : (
           <p className="card card-pad text-sm text-muted">{t('states.loading')}</p>
         )}
       </section>
 
-      {evidenceLayer !== null && evidenceView !== null && toolsContext !== null ? (
+      {evidenceLayer !== null && evidenceView !== null ? (
         <EvidenceDrawer
           view={evidenceView}
-          cutoffAt={toolsContext.cutoffAt}
+          cutoffAt={evidenceLayer.context.cutoffAt}
           trigger={evidenceLayer.trigger}
           fallbackTrigger={evidenceLayer.fallback}
           onClose={popLayer}

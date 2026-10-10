@@ -93,7 +93,7 @@
     "flowTitle": "资金流",
     "flowTopBuyers": "净买入前列券商（可见）",
     "flowTopSellers": "净卖出前列券商（可见）",
-    "flowLotsNote": "可见样本内的净手数。缺失的券商条目为未知，而非零。",
+    "flowLotsNote": "可见样本内的净手数。1 手 = 100 股。缺失的券商条目为未知，而非零。",
     "flowLotsUnit": "手",
     "panelsLabel": "面板",
     "strength": {
@@ -329,7 +329,8 @@
     "validatorCleanClaim": "干净计划使用了 {id}。",
     "validatorUnknownPlan": "未知论断计划使用了 {id}。",
     "toolsTitle": "回放工具",
-    "toolsIntro": "回放雷达与论断检验作用于最新已采集时段的 SINI 经核实回放。每个数字都可打开其证据。"
+    "toolsIntro": "回放雷达作用于最新已采集时段的 SINI 经核实回放。下方固定的论断检验示例始终停留在其固定快照上。每个数字都可打开其证据。",
+    "pinnedChip": "固定示例 · {date}"
   },
   "import": {
     "title": "导入",
@@ -426,6 +427,7 @@
     "restartTour": "重新开始导览",
     "tourHint": "九个步骤走完固定的回放日期。",
     "claim": "检查一条论断",
+    "claimHint": "在 {date} 快照打开论断检验。",
     "thesis": "挑战一个观点",
     "assumption": "改变一个假设",
     "target": "打开 {ticker} 在 {date} 的默认视图。"
@@ -515,7 +517,7 @@
     "unavailableAnalysis": "本原型中没有 {ticker} 的经审核券商数据集，因此没有可展示的分析。不做任何估计。",
     "sampleDatasetUnavailable": "无法在此浏览器中加载 {ticker} 的标注示例数据集。",
     "sampleDatasetAvailable": "该标的自带一份标注的示例数据集，包含合成券商行与事件。打开完整回放即可查看其券商流向。",
-    "quantityLabel": "数量（手）",
+    "quantityLabel": "数量（股）",
     "averagePriceLabel": "平均买入价",
     "optional": "选填",
     "notProvided": "未填写"
@@ -536,7 +538,7 @@
     "watchlist": "关注中",
     "editDetails": "编辑详情",
     "listLabel": "列表",
-    "quantityLabel": "数量（手，选填）",
+    "quantityLabel": "数量（股，选填）",
     "averagePriceLabel": "平均买入价（印尼盾，选填）",
     "trackedOnly": "仅跟踪，无数量",
     "sample": "加载示例组合",
@@ -586,10 +588,13 @@
     "whyEvent": "出现原因：该事件已发布在 {ticker} 的已审阅事件记录中。以发布日期（而非生效日期）决定其出现时间。",
     "registryMatches": "注册表匹配",
     "feedEmpty": "没有符合此视图的已审阅条目。任何内容都不藏在分数后面。",
-    "matchFieldUnavailable": "本原型中所有标的的{field}均不可用"
+    "matchFieldUnavailable": "本原型中所有标的的{field}均不可用",
+    "loadMore": "加载更多",
+    "showingCount": "显示 {shown} 条，共 {total} 条"
   },
   "provider": {
     "title": "行情数据提供商",
+    "disclosure": "提供方报价与代码搜索",
     "intro": "用于实时报价与标的搜索的可替换服务端适配器。实时报价绝不与历史券商回放合并。",
     "statusConnected": "已连接",
     "statusUnavailable": "未连接",

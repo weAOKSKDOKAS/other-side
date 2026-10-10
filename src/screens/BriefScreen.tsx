@@ -266,14 +266,14 @@ export function BriefScreen() {
         </div>
 
         {owned.length === 0 ? (
-          <div className="mt-2 rounded-xl border border-dashed border-line bg-surfaceAlt p-4">
-            <p className="text-sm text-muted">{t('brief.emptyPortfolio')}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Link to="/portfolio" className="btn btn-primary">
+          <div className="card-inset mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3">
+            <p className="min-w-0 text-sm text-muted">{t('brief.emptyPortfolio')}</p>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Link to="/portfolio" className="btn btn-primary px-3 py-1.5 text-xs">
                 <Icon name="plus" className="h-3.5 w-3.5" />
                 {t('brief.addStock')}
               </Link>
-              <Link to="/stocks" className="btn btn-quiet">
+              <Link to="/stocks" className="btn btn-quiet px-3 py-1.5 text-xs">
                 {t('nav.stocks')}
               </Link>
             </div>
@@ -330,14 +330,14 @@ export function BriefScreen() {
         </div>
 
         {watchlist.length === 0 ? (
-          <div className="mt-2 rounded-xl border border-dashed border-line bg-surfaceAlt p-4">
-            <p className="text-sm text-muted">{t('brief.emptyWatchlist')}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Link to="/portfolio" className="btn btn-primary">
+          <div className="card-inset mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3">
+            <p className="min-w-0 text-sm text-muted">{t('brief.emptyWatchlist')}</p>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <Link to="/portfolio" className="btn btn-primary px-3 py-1.5 text-xs">
                 <Icon name="plus" className="h-3.5 w-3.5" />
                 {t('brief.addStock')}
               </Link>
-              <Link to="/stocks" className="btn btn-quiet">
+              <Link to="/stocks" className="btn btn-quiet px-3 py-1.5 text-xs">
                 {t('nav.stocks')}
               </Link>
             </div>
@@ -422,9 +422,12 @@ function briefContext(
 function useInstrumentBrief(ticker: string, morning: string | null) {
   const { locale } = useTranslation();
   const scenario = useContextStore((state) => state.scenario);
-  const state = usePublicData(ticker);
   const instrument = findInstrument(ticker);
   const hasDataset = instrument?.hasBrokerDataset ?? false;
+  // Instruments without a reviewed dataset (SMPC, provider-only symbols) never
+  // start a fetch, so the expected case stays an honest unavailable state
+  // instead of surfacing a 404 or parse message.
+  const state = usePublicData(hasDataset ? ticker : null);
 
   const resolution = useMemo<BriefResolution | null>(
     () => (hasDataset && state.status === 'ready' && morning !== null ? resolveBrief(state.data.sessions, morning) : null),
@@ -462,27 +465,41 @@ function BriefCompactRow({
   morning: string | null;
   onOpenEvidence: OpenBriefEvidence;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const brief = useInstrumentBrief(ticker, morning);
-  const headline = brief.view?.card.observed[0] ?? null;
   const snapshot = brief.resolution?.snapshot ?? null;
+  // The leading "What changed" sentence is the approved selected-session
+  // comparison (CL-OBS-C25) with its two dates, so a summary row describes a
+  // change instead of repeating a cumulative window total. It is looked up by
+  // id because unlisted claims sort last in card.observed.
+  const comparison =
+    brief.view?.approved.claims.find((claim) => claim.claim_id === 'CL-OBS-C25' && claim.available) ?? null;
+  const comparisonParts = comparison?.parts.short[locale] ?? null;
+  const headline = brief.view?.card.observed[0] ?? null;
 
   return (
     <li className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2.5">
       <span className="shrink-0 font-semibold tracking-tight tabular-nums text-ink">{ticker}</span>
       {brief.instrument !== null ? <DataModeChip mode={brief.instrument.dataMode} /> : <DataModeChip mode="provider" />}
       <span className="min-w-0 flex-1 text-sm leading-relaxed text-muted">
-        {headline !== null && snapshot !== null ? (
+        {comparisonParts !== null && snapshot !== null ? (
+          <ClaimText
+            parts={comparisonParts}
+            onOpenEvidence={(factId, trigger) => onOpenEvidence(ticker, snapshot, factId, trigger)}
+          />
+        ) : headline !== null && snapshot !== null ? (
           <ClaimText
             parts={headline.parts}
             onOpenEvidence={(factId, trigger) => onOpenEvidence(ticker, snapshot, factId, trigger)}
           />
+        ) : brief.instrument === null ? (
+          t('portfolio.providerNote')
+        ) : !brief.instrument.hasBrokerDataset ? (
+          t('card.unavailableAnalysis', { ticker })
         ) : brief.status === 'loading' ? (
           t('states.loading')
         ) : brief.status === 'error' ? (
           t('states.error')
-        ) : brief.instrument === null ? (
-          t('portfolio.providerNote')
         ) : (
           t('card.unavailableAnalysis', { ticker })
         )}
@@ -504,6 +521,22 @@ function AnalysisPanel({
   const brief = useInstrumentBrief(entry.ticker, morning);
 
   if (brief.instrument === null) return <ProviderEntryCard entry={entry} />;
+  if (!brief.instrument.hasBrokerDataset) {
+    // A registry instrument without a reviewed dataset (SMPC) keeps its named,
+    // provenance-carrying card and an honest translated state; no fetch was
+    // ever started, so no raw error text can leak here.
+    return (
+      <InstrumentCard
+        instrument={brief.instrument}
+        entry={entry}
+        analysisDate={null}
+        view={null}
+        context={null}
+        data={null}
+        onOpenEvidence={() => {}}
+      />
+    );
+  }
   if (brief.status === 'loading') {
     return (
       <div className="card card-pad">
