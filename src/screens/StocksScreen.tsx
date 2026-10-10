@@ -4,7 +4,7 @@ import { DataModeChip } from '../components/DataModeChip';
 import { Icon } from '../components/Icon';
 import { ProviderPanel } from '../components/ProviderPanel';
 import { StateBlock } from '../components/StateBlock';
-import { INSTRUMENTS, instrumentExchange, type Instrument } from '../data/instruments';
+import { INSTRUMENTS, instrumentExchange, instrumentNameText, type Instrument } from '../data/instruments';
 import { usePublicData } from '../data/publicData';
 import { formatSessionDate, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
@@ -57,7 +57,7 @@ export function StocksScreen() {
       if (
         normalizedQuery !== '' &&
         !instrument.ticker.toLowerCase().includes(normalizedQuery) &&
-        !instrument.name[locale].toLowerCase().includes(normalizedQuery)
+        !instrumentNameText(instrument.name, locale).toLowerCase().includes(normalizedQuery)
       ) {
         return false;
       }
@@ -148,7 +148,10 @@ export function StocksScreen() {
             <li key={instrument.ticker}>
               <StockRow
                 instrument={instrument}
-                coverage={instrument.hasBrokerDataset ? coverage : null}
+                // Only the verified instrument owns the loaded dataset in this
+                // screen. Sample fixtures describe their own synthetic rows and
+                // must never display coverage counted from SINI's capture.
+                coverage={instrument.dataMode === 'verified' ? coverage : null}
                 tracked={tracked.has(instrument.ticker)}
                 matchedBySearch={normalizedQuery !== ''}
                 onAdd={() => addHolding(instrument.ticker, 'watchlist')}
@@ -170,9 +173,10 @@ function matchesFilter(instrument: Instrument, filter: FilterId, coverage: Instr
     case 'sample':
       return instrument.dataMode === 'sample';
     case 'broker':
-      return instrument.hasBrokerDataset && (coverage?.captured ?? 0) > 0;
     case 'actions':
-      return instrument.hasBrokerDataset && (coverage?.events ?? 0) > 0;
+      // Outside the verified dataset the coverage counts are SINI's, so the
+      // honest signal is simply whether the instrument ships its own dataset.
+      return coverage !== null ? (filter === 'broker' ? coverage.captured > 0 : coverage.events > 0) : instrument.hasBrokerDataset;
     case 'financials':
     case 'liquidity':
       // No reviewed financial or liquidity input exists in this prototype, so the
@@ -195,23 +199,28 @@ function StockRow({
   onAdd: () => void;
 }) {
   const { t, locale } = useTranslation();
+  const sampleWithDataset = instrument.dataMode === 'sample' && instrument.hasBrokerDataset;
 
   const fields: { label: string; available: boolean; detail: string }[] = [
     {
       label: t('stocks.filterBrokerActivity'),
-      available: coverage !== null,
+      available: coverage !== null || sampleWithDataset,
       detail:
-        coverage === null
-          ? t('stocks.fieldUnavailable')
-          : t('stocks.matchBroker', { count: String(coverage.captured) }),
+        coverage !== null
+          ? t('stocks.matchBroker', { count: String(coverage.captured) })
+          : sampleWithDataset
+            ? t('stocks.matchSampleFixture')
+            : t('stocks.fieldUnavailable'),
     },
     {
       label: t('stocks.filterCorporateActions'),
-      available: coverage !== null && coverage.events > 0,
+      available: coverage !== null ? coverage.events > 0 : sampleWithDataset,
       detail:
         coverage !== null && coverage.events > 0
           ? t('stocks.matchEvents', { count: String(coverage.events) })
-          : t('stocks.fieldUnavailable'),
+          : sampleWithDataset
+            ? t('stocks.matchSampleEvents')
+            : t('stocks.fieldUnavailable'),
     },
     { label: t('stocks.filterFinancials'), available: false, detail: t('stocks.fieldUnavailable') },
     { label: t('stocks.filterLiquidity'), available: false, detail: t('stocks.fieldUnavailable') },
@@ -221,7 +230,8 @@ function StockRow({
   if (matchedBySearch) reasons.push(t('stocks.matchSearch'));
   if (coverage !== null) reasons.push(t('stocks.matchBroker', { count: String(coverage.captured) }));
   if (coverage !== null && coverage.events > 0) reasons.push(t('stocks.matchEvents', { count: String(coverage.events) }));
-  if (instrument.dataMode === 'sample') reasons.push(t('stocks.matchSample'));
+  if (sampleWithDataset) reasons.push(t('stocks.matchSampleFixture'));
+  else if (instrument.dataMode === 'sample') reasons.push(t('stocks.matchSample'));
 
   return (
     <article aria-label={instrument.ticker} className="card card-pad">
@@ -231,7 +241,7 @@ function StockRow({
             <h2 className="text-base font-semibold tracking-tight tabular-nums">{instrument.ticker}</h2>
             <DataModeChip mode={instrument.dataMode} />
           </div>
-          <p className="mt-1 text-sm text-muted">{instrument.name[locale]}</p>
+          <p className="mt-1 text-sm text-muted">{instrumentNameText(instrument.name, locale)}</p>
           <p className="mt-0.5 text-xs text-mutedSoft">{instrumentExchange(instrument, locale)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
@@ -278,7 +288,7 @@ function StockRow({
         </div>
       ) : (
         <p className="mt-4 rounded-lg border border-dashed border-unknown/50 px-3 py-2 text-xs leading-relaxed text-muted">
-          {t('dataMode.sampleNote')}
+          {sampleWithDataset ? t('dataMode.sampleDatasetNote') : t('dataMode.sampleNote')}
         </p>
       )}
 
@@ -317,7 +327,9 @@ function StockRow({
           {t('stocks.analysisDate')}:{' '}
           {coverage?.through !== null && coverage?.through !== undefined
             ? formatSessionDate(coverage.through, locale)
-            : t('stocks.fieldUnavailable')}
+            : sampleWithDataset && instrument.verifiedThrough !== null
+              ? formatSessionDate(instrument.verifiedThrough, locale)
+              : t('stocks.fieldUnavailable')}
         </p>
       </div>
     </article>

@@ -19,6 +19,7 @@ import { StateBlock } from '../components/StateBlock';
 import { findInstrument, instrumentName } from '../data/instruments';
 import { usePublicData } from '../data/publicData';
 import { buildEvidenceView, type EvidenceView } from '../engine/evidence';
+import type { Locale } from '../engine/context';
 import type { FactsContext } from '../engine/facts';
 import { sessionAvailableAt } from '../engine/predicates';
 import {
@@ -31,7 +32,7 @@ import {
 import { buildSessionTimeline } from '../engine/timeline';
 import { buildTradeContext, type TradeContextView } from '../engine/tradeContext';
 import { WHAT_IF_PREFIX, buildWhatIfView, whatIfBrokerCode, type WhatIfView } from '../engine/whatIf';
-import { formatSessionDate, useTranslation } from '../i18n';
+import { formatSessionDate, intlLocale, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 
 // Recharts is the heavy part of the screen: lazy-load it in the browser so the
@@ -744,17 +745,17 @@ function signedClass(value: number): string {
   return 'font-semibold text-muted';
 }
 
-function formatSigned(value: number, locale: 'en' | 'id'): string {
+function formatSigned(value: number, locale: Locale): string {
   const sign = value > 0 ? '+' : value < 0 ? '−' : '';
   return `${sign}${formatInt(Math.abs(value), locale)}`;
 }
 
-function formatInt(value: number, locale: 'en' | 'id'): string {
-  return new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(value);
+function formatInt(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
 }
 
-function formatShortDate(date: string, locale: 'en' | 'id'): string {
-  return new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-GB', {
+function formatShortDate(date: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',

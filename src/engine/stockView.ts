@@ -2,7 +2,9 @@ import type { BrokerGroup, EvidenceStrength, SiniEvent } from '../data/schemas';
 import { isEventAvailableAtCutoff } from '../data/events';
 import { buildApprovedClaims, type ApprovedClaim, type ApprovedClaimsDocument, type RenderedPart } from '../ai/claims';
 import { dailyGroupNet, impliedPriceReference, type FlowScenario, type GroupNet } from './flows';
-import { buildFacts, factByKey, type Fact, type FactsContext, type FactsData, type FactPeriod, type FactsDocument } from './facts';
+import { buildFacts, factByKey, pickText, type Fact, type FactsContext, type FactsData, type FactPeriod, type FactsDocument } from './facts';
+import { buildTransactionLens, type TransactionLensView } from './transactionLens';
+import type { Locale } from './context';
 
 export interface ProxyPoint {
   date: string;
@@ -75,6 +77,7 @@ export interface StockView {
   story: EventView[];
   health: EventView[];
   changed: ChangedStripView | null;
+  lens: TransactionLensView;
   flow: {
     available: boolean;
     groups: FlowGroupView[];
@@ -165,7 +168,7 @@ export function buildStockView(context: FactsContext, data: FactsData): StockVie
   const toEventView = (event: SiniEvent): EventView => ({
     id: event.id,
     publicationDate: event.publicationDate,
-    text: event.text[locale],
+    text: pickText(event.text, locale),
     sourceName: event.source.name,
     sourceUrl: event.source.url,
   });
@@ -173,6 +176,7 @@ export function buildStockView(context: FactsContext, data: FactsData): StockVie
   const health = visibleEvents.filter((event) => event.layer === 'health').map(toEventView);
 
   const changed = buildChangedStrip(document);
+  const lens = buildTransactionLens(data, document);
 
   const c04 = factByKey(document, 'C04');
   const c05 = factByKey(document, 'C05');
@@ -219,6 +223,7 @@ export function buildStockView(context: FactsContext, data: FactsData): StockVie
     story,
     health,
     changed,
+    lens,
     flow,
   };
 }
@@ -284,7 +289,7 @@ function claimPriority(claimId: string): number {
 function toCardClaim(
   claim: ApprovedClaim,
   factsByKey: ReadonlyMap<string, Fact>,
-  locale: 'en' | 'id',
+  locale: Locale,
 ): CardClaimView {
   const deps = claim.facts.map((key) => factsByKey.get(key)).filter((fact): fact is Fact => Boolean(fact));
   const weakest = deps.reduce<Fact | undefined>(
@@ -295,10 +300,10 @@ function toCardClaim(
   const parts = claim.parts.explained[locale];
   return {
     claimId: claim.claim_id,
-    wording: claim.wording.explained[locale],
-    parts: parts ?? [{ kind: 'text', text: claim.wording.explained[locale] }],
-    caveats: claim.caveats.map((caveat) => caveat[locale]),
+    wording: pickText(claim.wording.explained, locale),
+    parts: parts ?? [{ kind: 'text', text: pickText(claim.wording.explained, locale) }],
+    caveats: claim.caveats.map((caveat) => pickText(caveat, locale)),
     strength: weakest?.evidence.strength ?? 'Not enough data',
-    reason: weakest?.evidence.reason[locale] ?? '',
+    reason: weakest ? pickText(weakest.evidence.reason, locale) : '',
   };
 }

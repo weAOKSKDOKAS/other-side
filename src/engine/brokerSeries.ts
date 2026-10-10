@@ -3,11 +3,20 @@ import {
   makeBrokerGroupIndex,
   resolveBrokerGroup,
   rowsInWindow,
+  safeAdd,
   signedMagnitudes,
   type FlowScenario,
 } from './flows';
-import { bilingual, factId, type Fact, type FactsContext, type FactsData, type FactPeriod, type FactVersions } from './facts';
-import { rowsEligibleAtCutoff, sessionAvailableAt } from './predicates';
+import {
+  factId,
+  trilingual,
+  type Fact,
+  type FactsContext,
+  type FactsData,
+  type FactPeriod,
+  type FactVersions,
+} from './facts';
+import { isSessionEligibleAtCutoff, rowsEligibleAtCutoff, sessionAvailableAt } from './predicates';
 import { effectiveWindow } from './stockView';
 
 export interface BrokerSeriesPoint {
@@ -72,11 +81,25 @@ export function buildBrokerSeries(
         session.status === 'captured' &&
         session.date >= window.start &&
         session.date <= window.end &&
-        sessionAvailableAt(session.date) <= context.cutoffAt,
+        isSessionEligibleAtCutoff(session.date, context.cutoffAt),
     )
     .map((session) => session.date)
     .sort();
   if (capturedSessions.length === 0) return null;
+
+  // Missing and excluded market sessions inside the window stay on the x axis
+  // as explicit unknown dates once published; holidays and weekends never plot.
+  const plottedSessions = data.sessions
+    .filter(
+      (session) =>
+        session.date >= window.start &&
+        session.date <= window.end &&
+        session.status !== 'holiday' &&
+        session.status !== 'weekend' &&
+        isSessionEligibleAtCutoff(session.date, context.cutoffAt),
+    )
+    .map((session) => session.date)
+    .sort();
 
   const windowRows = rowsInWindow(rowsEligibleAtCutoff(data.rows, context.cutoffAt), window);
   const rowsByBrokerDay = new Map<string, NormalizedBrokerRow[]>();
@@ -98,9 +121,11 @@ export function buildBrokerSeries(
       const rows = rowsByBrokerDay.get(`${code}|${date}`);
       if (!rows || rows.length === 0) continue;
       let dayNet = 0;
-      for (const row of rows) dayNet += signedMagnitudes(row).signedLots;
+      for (const row of rows) {
+        dayNet = safeAdd(dayNet, signedMagnitudes(row).signedLots, `${code} daily ${date}`);
+      }
       daily.set(date, dayNet);
-      total += dayNet;
+      total = safeAdd(total, dayNet, `${code} window total`);
       observed.push(date);
     }
     dailyByBroker.set(code, daily);
@@ -129,10 +154,15 @@ export function buildBrokerSeries(
         kind: 'daily-broker-nets',
         days: observed.map((date) => ({ date, netLots: daily.get(date) ?? 0 })),
       },
-      approximate: bilingual(() => `${observed.length} of ${capturedSessions.length} sessions`),
+      approximate: trilingual((locale) =>
+        locale === 'zh-CN'
+          ? `${observed.length}/${capturedSessions.length} 个时段`
+          : `${observed.length} of ${capturedSessions.length} sessions`,
+      ),
       coverage_note: {
-        en: `${code} observed net lots per captured session inside the window. A session where ${code} is not in the visible top-nine-per-side sample is unknown, not zero, and the line breaks there. Group labels follow the active classification and do not change this broker's own rows.`,
-        id: `Lot bersih terobservasi ${code} per sesi tertangkap di dalam jendela. Sesi ketika ${code} tidak ada dalam sampel sembilan teratas per sisi yang terlihat tidak diketahui, bukan nol, dan garisnya terputus di sana. Label grup mengikuti klasifikasi aktif dan tidak mengubah baris broker ini sendiri.`,
+        en: `${code} observed net lots per captured session inside the window. Missing and excluded market sessions inside the window stay on the axis as unknown dates. A session where ${code} is not in the visible top-nine-per-side sample is unknown, not zero, and the line breaks there. Group labels follow the active classification and do not change this broker's own rows.`,
+        id: `Lot bersih terobservasi ${code} per sesi tertangkap di dalam jendela. Sesi pasar yang hilang atau dikecualikan di dalam jendela tetap berada di sumbu sebagai tanggal tidak diketahui. Sesi ketika ${code} tidak ada dalam sampel sembilan teratas per sisi yang terlihat tidak diketahui, bukan nol, dan garisnya terputus di sana. Label grup mengikuti klasifikasi aktif dan tidak mengubah baris broker ini sendiri.`,
+        zh: `${code} 在窗口内每个已采集时段的净股数。窗口内的缺失或已剔除市场时段在坐标轴上保留为未知日期。${code} 不在前九大每边可见样本中的时段为未知，而非零，且线条在该处断开。分组标签遵循当前分类，不改变该券商自身的行。`,
       },
       available_at: sessionAvailableAt(window.end),
       versions,
@@ -141,6 +171,7 @@ export function buildBrokerSeries(
         reason: {
           en: `Summed from the ${code} rows visible in the window; the sign comes from the reported side.`,
           id: `Dijumlahkan dari baris ${code} yang terlihat di jendela; tandanya berasal dari sisi yang dilaporkan.`,
+          zh: `由窗口内可见的 ${code} 数据行求和得出；正负号来自所报告的方向。`,
         },
       },
       available: true,
@@ -158,7 +189,7 @@ export function buildBrokerSeries(
   }
 
   const runningTotals = buildRunningTotals(capturedSessions, dailyByBroker);
-  const points: BrokerSeriesPoint[] = capturedSessions.map((date) => {
+  const points: BrokerSeriesPoint[] = plottedSessions.map((date) => {
     const nets: Record<string, number | null> = {};
     for (const code of selectedCodes) {
       nets[code] = runningTotals.get(code)?.get(date) ?? null;

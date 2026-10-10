@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ApprovedClaimsDocument } from '../ai/claims';
+import { pickText } from '../engine/facts';
 import { radarStatus } from '../engine/radar';
 import { useTranslation, type MessageKey } from '../i18n';
 import { CaveatList, ClaimSentence, FactPeriodLabel, FactReason, StatusChip, StreakComparison } from './ClaimStatus';
@@ -72,7 +73,7 @@ export function ClaimCheck({ approved, onOpenEvidence }: ClaimCheckProps) {
                       )}
                       <StreakComparison fact={fact} onOpenEvidence={onOpenEvidence} />
                       {claim?.available && parts ? (
-                        <CaveatList caveats={claim.caveats.map((caveat) => caveat[locale])} />
+                        <CaveatList caveats={claim.caveats.map((caveat) => pickText(caveat, locale))} />
                       ) : null}
                     </>
                   )}

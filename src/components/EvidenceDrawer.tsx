@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EvidenceStrength } from '../data/schemas';
 import type { EvidenceView } from '../engine/evidence';
-import { formatSessionDate, useTranslation } from '../i18n';
+import { formatSessionDate, intlLocale, useTranslation } from '../i18n';
 import { Icon } from './Icon';
 import { restoreFocus } from './useDialogTrap';
 
@@ -89,9 +89,9 @@ export function EvidenceDrawer({
   ];
 
   const formatInt = (value: number) =>
-    new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(value);
+    new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
 
-  const cutoffText = new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-GB', {
+  const cutoffText = new Intl.DateTimeFormat(intlLocale(locale), {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: 'Asia/Jakarta',

@@ -107,34 +107,41 @@ interface ValidationDocument {
   rejected: RejectedRow[];
 }
 
-const REVIEWED_EVENT_TEXT: Record<string, { en: string; id: string }> = {
+const REVIEWED_EVENT_TEXT: Record<string, { en: string; id: string; zh: string }> = {
   'E-SINI-0525-RIGHTS-PLAN': {
     en: 'Rights issue planned to fund acquisition of PT Kemilau Mulia Sakti (Rp1.73T).',
     id: 'Rights issue direncanakan untuk mendanai akuisisi PT Kemilau Mulia Sakti (Rp1,73 triliun).',
+    zh: '计划供股，为收购 PT Kemilau Mulia Sakti（约1.73万亿印尼盾）提供资金。',
   },
   'E-SINI-0707-SUSPENSION-LIFTED': {
     en: 'IDX lifted the suspension after pro-forma equity turned positive.',
     id: 'BEI mencabut suspensi setelah ekuitas pro-forma menjadi positif.',
+    zh: '备考权益转正后，印尼证券交易所撤销了对该股的停牌。',
   },
   'E-SINI-0722-RIGHTS-DONE': {
     en: 'Rp3.6T rights issue completed at Rp5,000 per share.',
     id: 'Rights issue Rp3,6 triliun selesai pada Rp5.000 per saham.',
+    zh: '3.6万亿印尼盾供股完成，发行价为每股5,000印尼盾。',
   },
   'E-SINI-0820-H1': {
     en: 'H1 2026 results: profit Rp683B, including Rp662.7B one-off bargain-purchase gain; operations about -Rp28B before tax.',
     id: 'Kinerja semester I 2026: laba Rp683 miliar, termasuk keuntungan bargain purchase sekali waktu Rp662,7 miliar; operasi sekitar -Rp28 miliar sebelum pajak.',
+    zh: '2026年上半年业绩：利润6,830亿印尼盾，其中包含一次性议价收购收益6,627亿印尼盾；税前经营亏损约280亿印尼盾。',
   },
   'E-SINI-0821-EQUITY': {
     en: '31 Jul report: equity about +Rp3.52T (was -Rp687B); expected to leave the special monitoring board.',
     id: 'Laporan 31 Juli: ekuitas sekitar +Rp3,52 triliun (sebelumnya -Rp687 miliar); diperkirakan keluar dari papan pemantauan khusus.',
+    zh: '7月31日报告：权益约+3.52万亿印尼盾（此前为-6,870亿印尼盾）；预计将脱离特别监控板。',
   },
   'E-SINI-0831-BOARD-EXIT': {
     en: 'SINI left the special monitoring board.',
     id: 'SINI keluar dari papan pemantauan khusus.',
+    zh: 'SINI已脱离特别监控板。',
   },
   'E-SINI-0903-ATH': {
     en: 'SINI reached its first all-time high, Rp14,275 intraday; market value was about Rp16.3T at Rp13,625.',
     id: 'SINI mencapai all-time high pertama, Rp14.275 intraday; nilai pasar sekitar Rp16,3 triliun pada Rp13.625.',
+    zh: 'SINI首次创历史新高，盘中触及14,275印尼盾；按13,625印尼盾计市值约16.3万亿印尼盾。',
   },
 };
 
@@ -415,6 +422,7 @@ function toBrokerProfile(code: string, seed: RawSeedBroker | undefined): BrokerP
     note: {
       en: 'Profile does not establish customer identity.',
       id: 'Profil tidak menetapkan identitas nasabah.',
+      zh: '该画像不能确认任何客户的身份。',
     },
   };
 }
@@ -431,17 +439,20 @@ function profileReasonFor(group: BrokerGroup, strength: 'Moderate' | 'Weak') {
     return {
       en: 'Team mapping labels this broker as app-facing; source citation is pending.',
       id: 'Pemetaan tim mengelompokkan broker ini sebagai app-facing; sitasi sumber masih pending.',
+      zh: '团队映射将该券商归为面向App的券商；来源引用仍待补齐。',
     };
   }
   if (strength === 'Moderate' && group === 'institution_facing') {
     return {
       en: 'Team mapping labels this broker as institution-facing; source citation is pending.',
       id: 'Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending.',
+      zh: '团队映射将该券商归为面向机构的券商；来源引用仍待补齐。',
     };
   }
   return {
     en: 'Team mapping gives only a broad broker profile; client mix is not established.',
     id: 'Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.',
+    zh: '团队映射仅给出宽泛的券商画像；客户构成并未确认。',
   };
 }
 

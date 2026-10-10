@@ -1,7 +1,8 @@
 import type { BrokerGroup } from '../data/schemas';
 import { computeContextKey } from '../engine/context';
+import type { Locale } from '../engine/context';
 import type { BilingualText, Fact, FactKey, FactValue, FactsContext, FactsDocument, GroupFocus } from '../engine/facts';
-import { focusValue } from '../engine/facts';
+import { focusValue, pickText } from '../engine/facts';
 import type { PredicateStatus } from '../engine/predicates';
 import {
   CAVEATS,
@@ -177,46 +178,56 @@ export function claimWording(claimId: string, variant: WordingVariant): Bilingua
   return {
     en: joinTemplateText(template[variant], 'en'),
     id: joinTemplateText(template[variant], 'id'),
+    zh: joinTemplateText(template[variant], 'zh-CN'),
   };
 }
 
-function joinTemplateText(nodes: readonly TemplateNode[], locale: 'en' | 'id'): string {
-  return nodes.map((node) => (node.kind === 'text' ? node.text[locale] : '')).join('');
+function joinTemplateText(nodes: readonly TemplateNode[], locale: Locale): string {
+  return nodes.map((node) => (node.kind === 'text' ? pickText(node.text, locale) : '')).join('');
 }
 
 function joinParts(parts: readonly RenderedPart[]): string {
   return parts.map((part) => part.text).join('');
 }
 
-function intlLocale(locale: 'en' | 'id'): string {
-  return locale === 'id' ? 'id-ID' : 'en-GB';
+function intlLocale(locale: Locale): string {
+  return locale === 'id' ? 'id-ID' : locale === 'zh-CN' ? 'zh-CN' : 'en-GB';
 }
 
-function formatCompactLots(value: number, locale: 'en' | 'id'): string {
+function formatCompactLots(value: number, locale: Locale): string {
   const abs = Math.abs(value);
+  if (locale === 'zh-CN') {
+    if (abs < 10000) return new Intl.NumberFormat('zh-CN').format(abs);
+    return `${Math.round(abs / 100) / 100}万`;
+  }
   if (abs < 1000) return new Intl.NumberFormat(intlLocale(locale)).format(abs);
   const rounded = Math.round((abs / 1000) * 10) / 10;
   const num = locale === 'id' ? rounded.toFixed(1).replace('.', ',') : rounded.toFixed(1);
   return locale === 'id' ? `${num} rb` : `${num}k`;
 }
 
-function formatSignedLots(value: number, locale: 'en' | 'id'): string {
+function formatSignedLots(value: number, locale: Locale): string {
   const grouped = new Intl.NumberFormat(intlLocale(locale)).format(Math.abs(value));
   return value < 0 ? `\u2212${grouped}` : `+${grouped}`;
 }
 
-function formatPrice(value: number, locale: 'en' | 'id'): string {
+function formatPrice(value: number, locale: Locale): string {
   const grouped = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
   return `Rp${grouped}`;
 }
 
-function formatShortDate(date: string, locale: 'en' | 'id'): string {
+function formatShortDate(date: string, locale: Locale): string {
   return new Intl.DateTimeFormat(intlLocale(locale), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(
     new Date(`${date}T00:00:00Z`),
   );
 }
 
-function directionWord(amount: number, locale: 'en' | 'id'): string {
+function directionWord(amount: number, locale: Locale): string {
+  if (locale === 'zh-CN') {
+    if (amount > 0) return '净买入';
+    if (amount < 0) return '净卖出';
+    return '持平';
+  }
   if (amount > 0) return locale === 'id' ? 'pembeli bersih' : 'net buyers';
   if (amount < 0) return locale === 'id' ? 'penjual bersih' : 'net sellers';
   return locale === 'id' ? 'netral' : 'flat';
@@ -237,7 +248,8 @@ export interface RenderedPart {
   tone?: SlotTone;
 }
 
-function rankPhrase(position: number, locale: 'en' | 'id'): string {
+function rankPhrase(position: number, locale: Locale): string {
+  if (locale === 'zh-CN') return `第${position}大`;
   if (locale === 'id') return `ke-${position} terbesar`;
   const suffix = position === 1 ? 'st' : position === 2 ? 'nd' : position === 3 ? 'rd' : 'th';
   return `${position}${suffix}-largest`;
@@ -246,7 +258,7 @@ function rankPhrase(position: number, locale: 'en' | 'id'): string {
 function resolveSlot(
   claimSlot: ClaimValueSlot,
   factsByKey: ReadonlyMap<FactKey, Fact>,
-  locale: 'en' | 'id',
+  locale: Locale,
 ): { text: string; tone: SlotTone } | null {
   const fact = factsByKey.get(claimSlot.fact);
   if (!fact?.available || !fact.value) return null;
@@ -335,7 +347,7 @@ function resolveSlot(
 export function renderClaimParts(
   claimId: string,
   variant: WordingVariant,
-  locale: 'en' | 'id',
+  locale: Locale,
   factsByKey: ReadonlyMap<FactKey, Fact>,
 ): RenderedPart[] | null {
   const template = CLAIM_TEMPLATES[claimId];
@@ -343,7 +355,7 @@ export function renderClaimParts(
   const parts: RenderedPart[] = [];
   for (const node of template[variant]) {
     if (node.kind === 'text') {
-      parts.push({ kind: 'text', text: node.text[locale] });
+      parts.push({ kind: 'text', text: pickText(node.text, locale) });
       continue;
     }
     const resolved = resolveSlot(node.slot, factsByKey, locale);
@@ -441,7 +453,7 @@ export function isClaimAvailable(claim: Claim, factsByKey: ReadonlyMap<FactKey, 
 
 export interface ApprovedClaim extends Claim {
   wording: Record<WordingVariant, BilingualText>;
-  parts: Record<WordingVariant, Record<'en' | 'id', RenderedPart[] | null>>;
+  parts: Record<WordingVariant, Record<Locale, RenderedPart[] | null>>;
   caveats: BilingualText[];
   available: boolean;
 }
@@ -461,10 +473,15 @@ export function buildApprovedClaims(context: FactsContext, document: FactsDocume
   const contextKey = computeContextKey({ ...context, selectedSessionDate: context.sessionDate });
   const claims: ApprovedClaim[] = CLAIMS.map((claim) => {
     const parts: ApprovedClaim['parts'] = {
-      short: { en: renderClaimParts(claim.claim_id, 'short', 'en', factsByKey), id: renderClaimParts(claim.claim_id, 'short', 'id', factsByKey) },
+      short: {
+        en: renderClaimParts(claim.claim_id, 'short', 'en', factsByKey),
+        id: renderClaimParts(claim.claim_id, 'short', 'id', factsByKey),
+        'zh-CN': renderClaimParts(claim.claim_id, 'short', 'zh-CN', factsByKey),
+      },
       explained: {
         en: renderClaimParts(claim.claim_id, 'explained', 'en', factsByKey),
         id: renderClaimParts(claim.claim_id, 'explained', 'id', factsByKey),
+        'zh-CN': renderClaimParts(claim.claim_id, 'explained', 'zh-CN', factsByKey),
       },
     };
     const fallback = claimWording(claim.claim_id, 'explained');
@@ -475,6 +492,7 @@ export function buildApprovedClaims(context: FactsContext, document: FactsDocume
         explained: {
           en: parts.explained.en ? joinParts(parts.explained.en) : fallback.en,
           id: parts.explained.id ? joinParts(parts.explained.id) : fallback.id,
+          zh: parts.explained['zh-CN'] ? joinParts(parts.explained['zh-CN']) : fallback.zh,
         },
       },
       parts,

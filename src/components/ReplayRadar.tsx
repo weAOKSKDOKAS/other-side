@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ApprovedClaimsDocument } from '../ai/claims';
+import { pickText } from '../engine/facts';
 import { buildRadarItems, type RadarCategory, type RadarItem } from '../engine/radar';
 import { useTranslation, type MessageKey } from '../i18n';
 import { EvidenceButton } from './EvidenceButton';
@@ -25,7 +26,7 @@ export function ReplayRadar({ approved, onOpenEvidence, variant = 'stock' }: Rep
     const byId = new Map(approved.claims.map((claim) => [claim.claim_id, claim]));
     const texts = visible.flatMap((item) => {
       const claim = byId.get(item.claimId);
-      return claim && claim.available ? claim.caveats.map((caveat) => caveat[locale]) : [];
+      return claim && claim.available ? claim.caveats.map((caveat) => pickText(caveat, locale)) : [];
     });
     return [...new Set(texts)];
   }, [approved.claims, visible, locale]);
@@ -103,7 +104,7 @@ function RadarRow({
       {item.fact.value?.kind === 'coverage' ? (
         <p className="mt-0.5">
           <EvidenceButton factId={item.fact.fact_id} className="text-sm font-semibold" onActivate={onOpenEvidence}>
-            {item.fact.approximate[locale]}
+            {pickText(item.fact.approximate, locale)}
           </EvidenceButton>
         </p>
       ) : null}

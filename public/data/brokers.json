@@ -14,14 +14,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -37,14 +39,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -60,14 +64,16 @@
         "strength": "Moderate",
         "reason": {
           "en": "Team mapping labels this broker as institution-facing; source citation is pending.",
-          "id": "Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending."
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending.",
+          "zh": "团队映射将该券商归为面向机构的券商；来源引用仍待补齐。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -83,14 +89,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -106,14 +114,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -129,14 +139,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -152,14 +164,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -175,14 +189,16 @@
         "strength": "Moderate",
         "reason": {
           "en": "Team mapping labels this broker as institution-facing; source citation is pending.",
-          "id": "Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending."
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending.",
+          "zh": "团队映射将该券商归为面向机构的券商；来源引用仍待补齐。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -198,14 +214,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -221,14 +239,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -244,14 +264,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -267,14 +289,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -290,14 +314,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -313,14 +339,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -336,14 +364,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -359,14 +389,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -382,14 +414,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -405,14 +439,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -428,14 +464,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -451,14 +489,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -474,14 +514,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -497,14 +539,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -520,14 +564,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -543,14 +589,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -566,14 +614,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -589,14 +639,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -612,14 +664,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -635,14 +689,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -658,14 +714,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -681,14 +739,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -704,14 +764,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -727,14 +789,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -750,14 +814,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -773,14 +839,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -796,14 +864,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -819,14 +889,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -842,14 +914,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -865,14 +939,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -888,14 +964,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -911,14 +989,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -934,14 +1014,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -957,14 +1039,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -980,14 +1064,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -1003,14 +1089,16 @@
         "strength": "Moderate",
         "reason": {
           "en": "Team mapping labels this broker as app-facing; source citation is pending.",
-          "id": "Pemetaan tim mengelompokkan broker ini sebagai app-facing; sitasi sumber masih pending."
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai app-facing; sitasi sumber masih pending.",
+          "zh": "团队映射将该券商归为面向App的券商；来源引用仍待补齐。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -1026,14 +1114,16 @@
         "strength": "Moderate",
         "reason": {
           "en": "Team mapping labels this broker as app-facing; source citation is pending.",
-          "id": "Pemetaan tim mengelompokkan broker ini sebagai app-facing; sitasi sumber masih pending."
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai app-facing; sitasi sumber masih pending.",
+          "zh": "团队映射将该券商归为面向App的券商；来源引用仍待补齐。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -1049,14 +1139,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -1072,14 +1164,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -1095,14 +1189,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -1118,14 +1214,16 @@
         "strength": "Weak",
         "reason": {
           "en": "Team mapping gives only a broad broker profile; client mix is not established.",
-          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan."
+          "id": "Pemetaan tim hanya memberi profil broker secara umum; campuran nasabah tidak ditetapkan.",
+          "zh": "团队映射仅给出宽泛的券商画像；客户构成并未确认。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     },
     {
@@ -1141,14 +1239,16 @@
         "strength": "Moderate",
         "reason": {
           "en": "Team mapping labels this broker as institution-facing; source citation is pending.",
-          "id": "Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending."
+          "id": "Pemetaan tim mengelompokkan broker ini sebagai institution-facing; sitasi sumber masih pending.",
+          "zh": "团队映射将该券商归为面向机构的券商；来源引用仍待补齐。"
         },
         "basis": "team mapping supplied for this prototype",
         "sourceReference": "pending"
       },
       "note": {
         "en": "Profile does not establish customer identity.",
-        "id": "Profil tidak menetapkan identitas nasabah."
+        "id": "Profil tidak menetapkan identitas nasabah.",
+        "zh": "该画像不能确认任何客户的身份。"
       }
     }
   ]

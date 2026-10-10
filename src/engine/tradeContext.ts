@@ -1,6 +1,6 @@
 import { buildApprovedClaims } from '../ai/claims';
 import type { BrokerGroup } from '../data/schemas';
-import { buildFacts, type FactsContext, type FactsData } from './facts';
+import { buildFacts, pickText, type FactsContext, type FactsData } from './facts';
 
 export interface TradePositiveRun {
   factId: string;
@@ -70,10 +70,10 @@ export function buildTradeContext(
     let sellWording: string | null = null;
     let sellFactId: string | null = null;
     if (c13Claim?.available) {
-      sellWording = c13Claim.wording.explained[locale];
+      sellWording = pickText(c13Claim.wording.explained, locale);
       sellFactId = c13?.fact_id ?? null;
     } else if (c12Claim?.available) {
-      sellWording = c12Claim.wording.explained[locale];
+      sellWording = pickText(c12Claim.wording.explained, locale);
       sellFactId = c12?.fact_id ?? null;
     }
 

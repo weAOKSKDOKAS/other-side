@@ -204,6 +204,7 @@ function buildUnavailableReason(
     text: {
       en: `This statement is not supported when ${brokerCode} is treated as unclassified.`,
       id: `Pernyataan ini tidak didukung ketika ${brokerCode} diperlakukan sebagai tidak terklasifikasi.`,
+      zh: `当${brokerCode}被归为未分类时，该论述不再成立。`,
     },
   };
 }

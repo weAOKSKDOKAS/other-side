@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { formatSessionDate, useTranslation } from '../../i18n';
+import { formatSessionDate, intlLocale, useTranslation } from '../../i18n';
 import type { Locale } from '../../engine/context';
 import type { CumulativePoint } from '../../engine/stockView';
 import { tickLabel, xTickLabels, yAxisTicks } from './axisTicks';
@@ -22,7 +22,7 @@ interface GroupNetChartProps {
 
 export function GroupNetChart({ points, locale, presentation = false }: GroupNetChartProps) {
   const { t } = useTranslation();
-  const intl = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 });
+  const intl = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 });
   const data = points.map((point) => ({
     date: point.date,
     label: formatSessionDate(point.date, locale),

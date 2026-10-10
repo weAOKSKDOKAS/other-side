@@ -1,8 +1,9 @@
 import type { ApprovedClaim, RenderedPart } from '../ai/claims';
 import type { BrokerGroup } from '../data/schemas';
-import type { Fact } from '../engine/facts';
+import type { Locale } from '../engine/context';
+import { pickText, type Fact } from '../engine/facts';
 import type { RadarStatus } from '../engine/radar';
-import { formatSessionDate, formatShortDate, useTranslation, type MessageKey } from '../i18n';
+import { formatSessionDate, formatShortDate, intlLocale, useTranslation, type MessageKey } from '../i18n';
 import { EvidenceButton } from './EvidenceButton';
 
 type OpenEvidence = (factId: string, trigger: HTMLButtonElement) => void;
@@ -57,7 +58,7 @@ export function FactPeriodLabel({ fact, onOpenEvidence }: { fact: Fact; onOpenEv
 export function ClaimSentence({ claim, onOpenEvidence }: { claim: ApprovedClaim; onOpenEvidence: OpenEvidence }) {
   const { locale } = useTranslation();
   const parts: RenderedPart[] | null = claim.parts.explained[locale];
-  if (!parts) return <>{claim.wording.explained[locale]}</>;
+  if (!parts) return <>{pickText(claim.wording.explained, locale)}</>;
   return (
     <>
       {parts.map((part, index) =>
@@ -81,8 +82,8 @@ export function ClaimSentence({ claim, onOpenEvidence }: { claim: ApprovedClaim;
 export function FactReason({ fact }: { fact: Fact }) {
   const { locale } = useTranslation();
   const text = fact.available
-    ? fact.evidence.reason[locale]
-    : (fact.unavailable_reason ?? fact.coverage_note)[locale];
+    ? pickText(fact.evidence.reason, locale)
+    : pickText(fact.unavailable_reason ?? fact.coverage_note, locale);
   return <p className="mt-1.5 text-xs leading-relaxed text-muted">{text}</p>;
 }
 
@@ -92,8 +93,8 @@ export function FactReason({ fact }: { fact: Fact }) {
 export function FactCoverage({ fact }: { fact: Fact }) {
   const { locale } = useTranslation();
   const text = fact.available
-    ? fact.coverage_note[locale]
-    : (fact.unavailable_reason ?? fact.coverage_note)[locale];
+    ? pickText(fact.coverage_note, locale)
+    : pickText(fact.unavailable_reason ?? fact.coverage_note, locale);
   return <p className="mt-0.5 text-sm leading-relaxed text-muted">{text}</p>;
 }
 
@@ -181,8 +182,8 @@ function groupKey(group: BrokerGroup | 'residual'): MessageKey {
   }
 }
 
-function formatSigned(value: number, locale: 'en' | 'id'): string {
-  const grouped = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(
+function formatSigned(value: number, locale: Locale): string {
+  const grouped = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(
     Math.abs(value),
   );
   return value < 0 ? `−${grouped}` : `+${grouped}`;

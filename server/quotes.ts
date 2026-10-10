@@ -26,8 +26,9 @@ export interface Quote {
   currency: string | null;
   // Provider timestamp, when the provider supplied one. Null means unknown.
   asOf: string | null;
-  // Provider-supplied delay or granularity label. Yahoo does not publish a
-  // reliable delay field, so this stays null and the UI says "not supplied".
+  // Quote delay. Yahoo publishes no reliable delay field, and its
+  // dataGranularity is a chart interval, not a delay, so the Yahoo adapter
+  // always returns null and the UI says "not supplied".
   delay: string | null;
   exchangeName: string | null;
   source: string;
@@ -121,12 +122,23 @@ function parseChartQuote(symbol: string, payload: unknown, source: string): Quot
   if (price === null && seconds === null) {
     throw new QuoteError('UNAVAILABLE', 'provider supplied neither a price nor a timestamp');
   }
+  const providerSymbol = asText(meta.symbol);
+  if (providerSymbol !== null && providerSymbol.toUpperCase() !== symbol.toUpperCase()) {
+    throw new QuoteError('UNAVAILABLE', 'provider answered for a different symbol');
+  }
+  let asOf: string | null = null;
+  if (seconds !== null) {
+    const parsed = new Date(seconds * 1000);
+    asOf = Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
   return {
-    symbol: asText(meta.symbol) ?? symbol,
+    symbol,
     price,
     currency: asText(meta.currency),
-    asOf: seconds !== null ? new Date(seconds * 1000).toISOString() : null,
-    delay: asText(meta.dataGranularity),
+    asOf,
+    // dataGranularity is the chart interval (for example "1d"), never a quote
+    // delay, so it is not reported as one.
+    delay: null,
     exchangeName: asText(meta.exchangeName) ?? asText(meta.fullExchangeName),
     source,
     fetchedAt: new Date().toISOString(),

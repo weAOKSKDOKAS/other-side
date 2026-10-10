@@ -1,5 +1,5 @@
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatSessionDate, useTranslation } from '../../i18n';
+import { formatSessionDate, intlLocale, useTranslation } from '../../i18n';
 import type { Locale } from '../../engine/context';
 import type { BrokerSeriesPoint } from '../../engine/brokerSeries';
 import { tickLabel, xTickLabels, yAxisTicks } from './axisTicks';
@@ -17,7 +17,7 @@ interface BrokerFlowChartProps {
 
 export function BrokerFlowChart({ points, codes, locale, presentation = false }: BrokerFlowChartProps) {
   const { t } = useTranslation();
-  const intl = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 });
+  const intl = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 });
   const data = points.map((point) => {
     const row: Record<string, number | string | null> = {
       date: point.date,

@@ -6,6 +6,7 @@ import type {
   SessionSummary,
   SiniEvent,
 } from '../data/schemas';
+import type { Locale } from './context';
 import {
   brokerNet,
   cumulativeGroupNet,
@@ -100,6 +101,11 @@ export interface FactVersions {
 export interface BilingualText {
   en: string;
   id: string;
+  zh: string;
+}
+
+export function pickText(text: BilingualText, locale: Locale): string {
+  return locale === 'zh-CN' ? text.zh : text[locale];
 }
 
 export interface RatioValue {
@@ -182,7 +188,7 @@ export interface FactsContext {
   periodEnd: string;
   scenario: string;
   unknownBrokerCodes?: readonly string[];
-  locale: 'en' | 'id';
+  locale: Locale;
   dataVersion: string;
   taxonomyVersion: string;
   claimVersion: string;
@@ -280,27 +286,36 @@ export function factId(ticker: string, key: string, period: FactPeriod, variant:
   return `F-${ticker}-${key}-${compact(period.start)}-${compact(period.end)}-${variant}`;
 }
 
-export function bilingual(format: (locale: 'en' | 'id') => string): BilingualText {
-  return { en: format('en'), id: format('id') };
+export function trilingual(format: (locale: Locale) => string): BilingualText {
+  return { en: format('en'), id: format('id'), zh: format('zh-CN') };
 }
 
-function compactLots(value: number, locale: 'en' | 'id'): string {
+function compactLots(value: number, locale: Locale): string {
   const sign = value < 0 ? '-' : '';
   const abs = Math.abs(value);
-  const body = abs >= 1000 ? `${Math.round(abs / 1000)}${locale === 'id' ? ' rb' : 'k'}` : new Intl.NumberFormat(locale).format(abs);
+  const body =
+    locale === 'zh-CN'
+      ? abs >= 10000
+        ? `${Math.round(abs / 100) / 100}万`
+        : new Intl.NumberFormat('zh-CN').format(abs)
+      : abs >= 1000
+        ? `${Math.round(abs / 1000)}${locale === 'id' ? ' rb' : 'k'}`
+        : new Intl.NumberFormat(locale).format(abs);
   return `${sign}${body}`;
 }
 
-function aboutLots(value: number, locale: 'en' | 'id'): string {
-  return locale === 'id' ? `sekitar ${compactLots(value, locale)} lot` : `about ${compactLots(value, locale)} lots`;
+function aboutLots(value: number, locale: Locale): string {
+  if (locale === 'id') return `sekitar ${compactLots(value, locale)} lot`;
+  if (locale === 'zh-CN') return `约${compactLots(value, locale)}股`;
+  return `about ${compactLots(value, locale)} lots`;
 }
 
-function lotsRangeCompact(from: number, to: number, locale: 'en' | 'id'): string {
-  const joiner = locale === 'id' ? ' menjadi ' : ' to ';
+function lotsRangeCompact(from: number, to: number, locale: Locale): string {
+  const joiner = locale === 'id' ? ' menjadi ' : locale === 'zh-CN' ? '至' : ' to ';
   return `${compactLots(from, locale)}${joiner}${compactLots(to, locale)}`;
 }
 
-function grouped(value: number, locale: 'en' | 'id'): string {
+function grouped(value: number, locale: Locale): string {
   return new Intl.NumberFormat(locale).format(value);
 }
 
@@ -312,13 +327,14 @@ function unavailable(
   return {
     ...base,
     value: null,
-    approximate: bilingual(() => 'unavailable'),
+    approximate: trilingual(() => 'unavailable'),
     available: false,
     unavailable_reason: reason,
     ...(code ? { unavailable_code: code } : {}),
     coverage_note: {
       en: 'This statement is not supported at the current cutoff.',
       id: 'Pernyataan ini tidak didukung pada titik potong saat ini.',
+      zh: '当前截点不支持该陈述。',
     },
     evidence: { strength: 'Not enough data', reason },
   };
@@ -363,21 +379,32 @@ function buildC01(context: FactsContext, versions: FactVersions, eligibleSession
     return unavailable(base, {
       en: 'No excluded sessions are visible at this cutoff.',
       id: 'Tidak ada sesi yang dikeluarkan yang terlihat pada titik potong ini.',
+      zh: '当前截点下没有任何可见的被排除时段。',
     });
   }
   return {
     ...base,
     value: { kind: 'dates', dates: excluded.map((session) => session.date) },
-    approximate: bilingual(() => (excluded.length === 1 ? '1 session' : `${excluded.length} sessions`)),
+    approximate: trilingual((locale) =>
+      excluded.length === 1
+        ? locale === 'zh-CN'
+          ? '1 个时段'
+          : '1 session'
+        : locale === 'zh-CN'
+          ? `${excluded.length} 个时段`
+          : `${excluded.length} sessions`,
+    ),
     coverage_note: {
       en: 'Sessions quarantined before ranking; their raw rows are diagnostic-only in validation.json.',
       id: 'Sesi yang dikarantina sebelum peringkat; baris mentahnya hanya diagnostik di validation.json.',
+      zh: '时段在排名前已被隔离；其原始数据行仅作为 validation.json 中的诊断信息。',
     },
     evidence: {
       strength: 'Strong',
       reason: {
         en: 'Session statuses come from the reviewed session manifest.',
         id: 'Status sesi berasal dari manifes sesi yang telah ditinjau.',
+        zh: '时段状态来自已审阅的时段清单。',
       },
     },
     available: true,
@@ -405,7 +432,7 @@ function buildC02(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No market sessions are visible at this cutoff.', id: 'Tidak ada sesi pasar yang terlihat pada titik potong ini.' },
+      { en: 'No market sessions are visible at this cutoff.', id: 'Tidak ada sesi pasar yang terlihat pada titik potong ini.', zh: '当前截点下没有任何可见的市场时段。' },
     );
   }
   const dates = capturedSessions.map((session) => session.date);
@@ -417,10 +444,19 @@ function buildC02(
     source_sessions: dates,
     unit: 'sessions',
     value: { kind: 'integer', value: dates.length },
-    approximate: bilingual(() => (dates.length === 1 ? '1 session' : `${dates.length} sessions`)),
+    approximate: trilingual((locale) =>
+      dates.length === 1
+        ? locale === 'zh-CN'
+          ? '1 个时段'
+          : '1 session'
+        : locale === 'zh-CN'
+          ? `${dates.length} 个时段`
+          : `${dates.length} sessions`,
+    ),
     coverage_note: {
       en: 'Captured sessions only; holidays, weekends and the missing 8 Sep are not counted.',
       id: 'Hanya sesi yang tertangkap; hari libur, akhir pekan, dan 8 Sep yang hilang tidak dihitung.',
+      zh: '仅统计已捕获时段；节假日、周末以及缺失的 9 月 8 日不计入。',
     },
     available_at: sessionAvailableAt(lastDate),
     evidence: {
@@ -428,6 +464,7 @@ function buildC02(
       reason: {
         en: 'Counted from reviewed session manifest statuses inside the window.',
         id: 'Dihitung dari status manifes sesi yang ditinjau di dalam jendela.',
+        zh: '按窗口内已审阅的时段清单状态计数。',
       },
     },
     available: true,
@@ -456,7 +493,7 @@ function buildC03(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No market sessions are visible at this cutoff.', id: 'Tidak ada sesi pasar yang terlihat pada titik potong ini.' },
+      { en: 'No market sessions are visible at this cutoff.', id: 'Tidak ada sesi pasar yang terlihat pada titik potong ini.', zh: '当前截点下没有任何可见的市场时段。' },
     );
   }
   const inWindow = eligibleSessions.filter((session) => session.date >= base.period.start && session.date <= base.period.end);
@@ -480,10 +517,13 @@ function buildC03(
       excludedDates: excluded.map((session) => session.date),
       holidayDates: holidays.map((session) => session.date),
     },
-    approximate: bilingual(() => `${captured.length} of ${expected} sessions`),
+    approximate: trilingual((locale) =>
+      locale === 'zh-CN' ? `${captured.length}/${expected} 个时段` : `${captured.length} of ${expected} sessions`,
+    ),
     coverage_note: {
       en: 'Missing sessions are unknown, not zero; the visible top-nine sample is incomplete by design.',
       id: 'Sesi yang hilang tidak diketahui, bukan nol; sampel sembilan teratas yang terlihat memang tidak lengkap.',
+      zh: '缺失时段是未知而非零；可见的前九大样本在设计上就是不完整的。',
     },
     available_at: sessionAvailableAt(lastDate),
     evidence: {
@@ -491,6 +531,7 @@ function buildC03(
       reason: {
         en: 'Coverage is computed from reviewed session statuses inside the window.',
         id: 'Cakupan dihitung dari status sesi yang ditinjau di dalam jendela.',
+        zh: '覆盖情况按窗口内已审阅的时段状态计算。',
       },
     },
     available: true,
@@ -506,12 +547,12 @@ export function focusValue(nets: GroupNet, focus: GroupFocus): number {
 }
 
 const FOCUS_LABEL: Record<GroupFocus, BilingualText> = {
-  app_facing: { en: 'app-facing brokers', id: 'broker app-facing' },
-  institution_facing: { en: 'institution-facing brokers', id: 'broker institution-facing' },
-  other_mixed: { en: 'other / mixed brokers', id: 'broker lain / campuran' },
-  unknown: { en: 'unclassified brokers', id: 'broker tak terklasifikasi' },
-  combined_other: { en: 'other / mixed and unclassified brokers', id: 'broker lain / campuran dan tak terklasifikasi' },
-  residual: { en: 'the visible sample', id: 'sampel yang terlihat' },
+  app_facing: { en: 'app-facing brokers', id: 'broker app-facing', zh: '面向App的券商' },
+  institution_facing: { en: 'institution-facing brokers', id: 'broker institution-facing', zh: '面向机构的券商' },
+  other_mixed: { en: 'other / mixed brokers', id: 'broker lain / campuran', zh: '其他/混合券商' },
+  unknown: { en: 'unclassified brokers', id: 'broker tak terklasifikasi', zh: '未分类券商' },
+  combined_other: { en: 'other / mixed and unclassified brokers', id: 'broker lain / campuran dan tak terklasifikasi', zh: '其他/混合及未分类券商' },
+  residual: { en: 'the visible sample', id: 'sampel yang terlihat', zh: '可见样本' },
 };
 
 function buildGroupNet(
@@ -539,13 +580,13 @@ function buildGroupNet(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内没有可见的已捕获时段。' },
     );
   }
   if (windowRows.length === 0) {
     return unavailable(
       { ...base, source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'lots', available_at: context.cutoffAt },
-      { en: 'No visible rows exist in the window at this cutoff.', id: 'Tidak ada baris yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No visible rows exist in the window at this cutoff.', id: 'Tidak ada baris yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内不存在可见的数据行。' },
     );
   }
   const nets = cumulativeGroupNet(windowRows, brokers, base.period, scenario);
@@ -567,7 +608,7 @@ function buildGroupNet(
     source_sessions: [...new Set(focusRows.map((row) => row.date))],
     unit: 'lots',
     value: { kind: 'group-nets', nets },
-    approximate: bilingual((locale) => aboutLots(value, locale)),
+    approximate: trilingual((locale) => aboutLots(value, locale)),
     coverage_note: {
       en:
         focus === 'residual'
@@ -577,6 +618,10 @@ function buildGroupNet(
         focus === 'residual'
           ? 'Residu adalah total bertanda dari sampel terlihat; sampel bukan seluruh pasar.'
           : `Lot bersih ${FOCUS_LABEL[focus].id} dalam sampel sembilan teratas per sisi yang terlihat; label grup adalah pemetaan tim.`,
+      zh:
+        focus === 'residual'
+          ? '残差是可见样本的带符号总数；样本并非整个市场。'
+          : `${FOCUS_LABEL[focus].zh}在可见的前九大每边样本中的净股数；分组标签仅为团队映射。`,
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -590,6 +635,10 @@ function buildGroupNet(
           focus === 'residual'
             ? 'Dihitung dari setiap baris yang terlihat di jendela.'
             : 'Dihitung dari baris yang terlihat; label grup bergantung pada pemetaan tim, bukan identitas nasabah.',
+        zh:
+          focus === 'residual'
+            ? '由窗口内每一条可见数据行计算得出。'
+            : '由可见数据行计算得出；分组标签基于团队映射，不代表客户身份。',
       },
     },
     available: true,
@@ -619,13 +668,13 @@ function buildC07(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内没有可见的已捕获时段。' },
     );
   }
   if (windowRows.length === 0) {
     return unavailable(
       { ...base, source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'lots', available_at: context.cutoffAt },
-      { en: 'No visible rows exist in the window at this cutoff.', id: 'Tidak ada baris yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No visible rows exist in the window at this cutoff.', id: 'Tidak ada baris yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内不存在可见的数据行。' },
     );
   }
   const nets = cumulativeGroupNet(windowRows, brokers, base.period, scenario);
@@ -636,15 +685,20 @@ function buildC07(
     source_sessions: [...new Set(windowRows.map((row) => row.date))],
     unit: 'lots',
     value: { kind: 'group-nets', nets },
-    approximate: bilingual((locale) => aboutLots(nets.residual, locale)),
+    approximate: trilingual((locale) => aboutLots(nets.residual, locale)),
     coverage_note: {
       en: 'Residual is the signed total of the visible sample; the sample is not the whole market.',
       id: 'Residu adalah total bertanda dari sampel terlihat; sampel bukan seluruh pasar.',
+      zh: '残差是可见样本的带符号总数；样本并非整个市场。',
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
       strength: 'Strong',
-      reason: { en: 'Computed from every visible row in the window.', id: 'Dihitung dari setiap baris yang terlihat di jendela.' },
+      reason: {
+        en: 'Computed from every visible row in the window.',
+        id: 'Dihitung dari setiap baris yang terlihat di jendela.',
+        zh: '由窗口内每一条可见数据行计算得出。',
+      },
     },
     available: true,
   };
@@ -674,13 +728,13 @@ function buildRanking(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内没有可见的已捕获时段。' },
     );
   }
   if (windowRows.length === 0) {
     return unavailable(
       { ...base, source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'lots', available_at: context.cutoffAt },
-      { en: 'No visible rows exist in the window at this cutoff.', id: 'Tidak ada baris yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No visible rows exist in the window at this cutoff.', id: 'Tidak ada baris yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内不存在可见的数据行。' },
     );
   }
   const ranking = side === 'buyers' ? topBuyers(windowRows, base.period, 10) : topSellers(windowRows, base.period, 10);
@@ -698,10 +752,11 @@ function buildRanking(
     source_sessions: [...new Set(rankingRows.map((row) => row.date))],
     unit: 'lots',
     value: { kind: 'ranking', entries },
-    approximate: bilingual(() => topThree),
+    approximate: trilingual(() => topThree),
     coverage_note: {
       en: `Ranking of visible net ${label} by lots inside the top-nine-per-side sample; brokers outside the sample are unknown.`,
       id: `Peringkat ${label} bersih yang terlihat berdasarkan lot di dalam sampel sembilan teratas per sisi; broker di luar sampel tidak diketahui.`,
+      zh: `对可见的前九大每边样本中的净${side === 'buyers' ? '买入' : '卖出'}方按股数排名；样本外的券商未知。`,
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -709,6 +764,7 @@ function buildRanking(
       reason: {
         en: 'Computed from visible rows only; the sample is incomplete and labels do not establish customer identity.',
         id: 'Dihitung hanya dari baris yang terlihat; sampel tidak lengkap dan label tidak menetapkan identitas nasabah.',
+        zh: '仅由可见数据行计算得出；样本不完整，标签不代表客户身份。',
       },
     },
     available: true,
@@ -738,7 +794,7 @@ function buildC10(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内没有可见的已捕获时段。' },
     );
   }
   const buyRows = windowRows.filter((row) => row.side === 'buy');
@@ -746,7 +802,7 @@ function buildC10(
   if (!reference.available) {
     return unavailable(
       { ...base, source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'IDR-per-share-implied', available_at: context.cutoffAt },
-      { en: `No usable net-buy rows in the window (${reference.reason}).`, id: `Tidak ada baris beli bersih yang dapat dipakai di jendela (${reference.reason}).` },
+      { en: `No usable net-buy rows in the window (${reference.reason}).`, id: `Tidak ada baris beli bersih yang dapat dipakai di jendela (${reference.reason}).`, zh: `窗口内没有可用的净买入数据行（${reference.reason}）。` },
     );
   }
   return {
@@ -756,14 +812,17 @@ function buildC10(
     source_sessions: [...new Set(buyRows.map((row) => row.date))],
     unit: 'IDR-per-share-implied',
     value: { kind: 'ratio', numerator: reference.numerator, denominator: reference.denominator, display: reference.display },
-    approximate: bilingual((locale) =>
-      locale === 'id'
-        ? `sekitar ${grouped(reference.display, locale)} (rata-rata jendela)`
-        : `about ${grouped(reference.display, locale)} (window average)`,
+    approximate: trilingual((locale) =>
+      locale === 'zh-CN'
+        ? `约${grouped(reference.display, locale)}（窗口平均）`
+        : locale === 'id'
+          ? `sekitar ${grouped(reference.display, locale)} (rata-rata jendela)`
+          : `about ${grouped(reference.display, locale)} (window average)`,
     ),
     coverage_note: {
       en: 'Window average net-flow implied price reference from visible net-buy rows only; not an official close, VWAP, cost basis or executable quote.',
       id: 'Rata-rata jendela referensi harga tersirat arus bersih dari baris beli bersih yang terlihat saja; bukan penutup resmi, VWAP, biaya perolehan, atau kutipan yang dapat dieksekusi.',
+      zh: '仅由可见净买入数据行得出的窗口平均净流入隐含价格参考；并非官方收盘价、VWAP、成本基准或可执行报价。',
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -771,6 +830,7 @@ function buildC10(
       reason: {
         en: 'Computed from visible net-buy rows; the visible sample is incomplete by design.',
         id: 'Dihitung dari baris beli bersih yang terlihat; sampel yang terlihat memang tidak lengkap.',
+        zh: '由可见净买入数据行计算得出；可见样本在设计上就是不完整的。',
       },
     },
     available: true,
@@ -801,7 +861,7 @@ function buildC11(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内没有可见的已捕获时段。' },
     );
   }
   const lastTwo = lastActualMarketSessions(eligibleSessions, base.period.end, 2).filter((session) => session.status === 'captured' && session.date >= base.period.start);
@@ -810,7 +870,7 @@ function buildC11(
   if (!fromSession || !toSession) {
     return unavailable(
       { ...base, source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'IDR-per-share-implied', available_at: context.cutoffAt },
-      { en: 'Fewer than two captured sessions are visible in the window.', id: 'Kurang dari dua sesi tertangkap yang terlihat di jendela.' },
+      { en: 'Fewer than two captured sessions are visible in the window.', id: 'Kurang dari dua sesi tertangkap yang terlihat di jendela.', zh: '窗口内可见的已捕获时段不足两个。' },
     );
   }
   const fromRef = impliedPriceReference(windowRows, brokers, 'buy', { type: 'all' }, { start: fromSession.date, end: fromSession.date }, scenario);
@@ -818,7 +878,7 @@ function buildC11(
   if (!fromRef.available || !toRef.available) {
     return unavailable(
       { ...base, source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'IDR-per-share-implied', available_at: context.cutoffAt },
-      { en: 'A daily net-flow implied price reference is unavailable for one of the two sessions.', id: 'Referensi harga tersirat arus bersih harian tidak tersedia untuk salah satu dari dua sesi.' },
+      { en: 'A daily net-flow implied price reference is unavailable for one of the two sessions.', id: 'Referensi harga tersirat arus bersih harian tidak tersedia untuk salah satu dari dua sesi.', zh: '两个时段中有一个的日度净流入隐含价格参考不可用。' },
     );
   }
   const from = { numerator: fromRef.numerator, denominator: fromRef.denominator, display: fromRef.display };
@@ -834,10 +894,15 @@ function buildC11(
     source_sessions: [fromSession.date, toSession.date],
     unit: 'IDR-per-share-implied',
     value: { kind: 'ratio-delta', from, to, delta: to.display - from.display },
-    approximate: bilingual((locale) => `about ${to.display - from.display >= 0 ? '+' : ''}${grouped(to.display - from.display, locale)}`),
+    approximate: trilingual((locale) => {
+      const delta = to.display - from.display;
+      const sign = delta >= 0 ? '+' : '';
+      return locale === 'zh-CN' ? `约${sign}${grouped(delta, locale)}` : `about ${sign}${grouped(delta, locale)}`;
+    }),
     coverage_note: {
       en: 'Change between daily net-flow implied price references of the last two visible sessions.',
       id: 'Perubahan antara referensi harga tersirat arus bersih harian dari dua sesi terlihat terakhir.',
+      zh: '最近两个可见时段的日度净流入隐含价格参考之间的变化。',
     },
     available_at: sessionAvailableAt(toSession.date),
     evidence: {
@@ -845,6 +910,7 @@ function buildC11(
       reason: {
         en: 'Computed from visible net-buy rows of the two sessions; the sample is incomplete by design.',
         id: 'Dihitung dari baris beli bersih yang terlihat dari dua sesi; sampel memang tidak lengkap.',
+        zh: '由这两个时段的可见净买入数据行计算得出；样本在设计上就是不完整的。',
       },
     },
     available: true,
@@ -890,6 +956,7 @@ function buildStreak(
       {
         en: 'Five consecutive actual market sessions are not all captured at this cutoff.',
         id: 'Lima sesi pasar aktif berurutan tidak semuanya tertangkap pada titik potong ini.',
+        zh: '在此截点下，五个连续的实际市场时段并未全部被捕获。',
       },
       'insufficient-captured-sessions',
     );
@@ -910,7 +977,19 @@ function buildStreak(
       dates: result.dates,
       ...(comparison ? { comparison } : {}),
     },
-    approximate: bilingual(() => (result.status === 'passes' ? 'yes' : result.status === 'fails' ? 'no' : 'not enough data')),
+    approximate: trilingual((locale) =>
+      locale === 'zh-CN'
+        ? result.status === 'passes'
+          ? '是'
+          : result.status === 'fails'
+            ? '否'
+            : '数据不足'
+        : result.status === 'passes'
+          ? 'yes'
+          : result.status === 'fails'
+            ? 'no'
+            : 'not enough data',
+    ),
     // Describes the check, never its outcome: the same note renders whether the
     // streak passes, fails or runs out of sessions.
     coverage_note: {
@@ -922,12 +1001,17 @@ function buildStreak(
         flavour === 'positive'
           ? 'Memeriksa apakah lot bersih institution-facing positif di masing-masing dari lima sesi pasar aktif terakhir.'
           : 'Memeriksa apakah broker institution-facing adalah grup pembeli bersih terlihat yang terbesar secara ketat di masing-masing dari lima sesi pasar aktif terakhir.',
+      zh:
+        flavour === 'positive'
+          ? '检查面向机构的券商净股数在最近五个实际市场时段中的每一个是否为正。'
+          : '检查面向机构的券商在最近五个实际市场时段中的每一个是否都是严格最大的可见净买入组。',
     },
     evidence: {
       strength: 'Moderate',
       reason: {
         en: 'Computed from visible rows across five sessions; group labels rest on team mapping.',
         id: 'Dihitung dari baris yang terlihat lintas lima sesi; label grup bergantung pada pemetaan tim.',
+        zh: '由五个时段的可见数据行计算得出；分组标签基于团队映射。',
       },
     },
     available: true,
@@ -987,7 +1071,7 @@ function buildC14(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内没有可见的已捕获时段。' },
     );
   }
   const days = dailyGroupNet(windowRows, brokers, base.period, scenario);
@@ -998,10 +1082,13 @@ function buildC14(
     source_sessions: capturedSessions.map((session) => session.date),
     unit: 'lots',
     value: { kind: 'daily-group-nets', days },
-    approximate: bilingual(() => `${days.length} sessions`),
+    approximate: trilingual((locale) =>
+      locale === 'zh-CN' ? `${days.length} 个时段` : `${days.length} sessions`,
+    ),
     coverage_note: {
       en: 'Per-session group nets for captured sessions only; missing or excluded dates are absent.',
       id: 'Lot bersih grup per sesi hanya untuk sesi tertangkap; tanggal yang hilang atau dikeluarkan tidak ada.',
+      zh: '仅针对已捕获时段的每组每时段净股数；缺失或被排除的日期不出现。',
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -1009,6 +1096,7 @@ function buildC14(
       reason: {
         en: 'Computed from visible rows; group labels rest on team mapping.',
         id: 'Dihitung dari baris yang terlihat; label grup bergantung pada pemetaan tim.',
+        zh: '由可见数据行计算得出；分组标签基于团队映射。',
       },
     },
     available: true,
@@ -1036,14 +1124,14 @@ function buildC15(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内没有可见的已捕获时段。' },
     );
   }
   const esRows = windowRows.filter((row) => row.brokerCode === 'ES');
   if (esRows.length === 0) {
     return unavailable(
       { ...base, source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'lots', available_at: context.cutoffAt },
-      { en: 'ES does not appear in the visible sample for this window.', id: 'ES tidak muncul dalam sampel yang terlihat untuk jendela ini.' },
+      { en: 'ES does not appear in the visible sample for this window.', id: 'ES tidak muncul dalam sampel yang terlihat untuk jendela ini.', zh: 'ES 未出现在该窗口的可见样本中。' },
     );
   }
   const dated = esRowsByDate(esRows);
@@ -1054,10 +1142,13 @@ function buildC15(
     source_sessions: [...new Set(esRows.map((row) => row.date))],
     unit: 'lots',
     value: { kind: 'daily-broker-nets', days: dated },
-    approximate: bilingual(() => `${dated.length} sessions`),
+    approximate: trilingual((locale) =>
+      locale === 'zh-CN' ? `${dated.length} 个时段` : `${dated.length} sessions`,
+    ),
     coverage_note: {
       en: 'ES net lots per visible session; days outside the top-nine sample are unknown.',
       id: 'Lot bersih ES per sesi yang terlihat; hari di luar sampel sembilan teratas tidak diketahui.',
+      zh: 'ES 每个可见时段的净股数；前九大样本之外的日期未知。',
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -1065,6 +1156,7 @@ function buildC15(
       reason: {
         en: 'Computed from ES rows visible in the window.',
         id: 'Dihitung dari baris ES yang terlihat di jendela.',
+        zh: '由窗口内可见的 ES 数据行计算得出。',
       },
     },
     available: true,
@@ -1106,7 +1198,7 @@ function buildReversal(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内没有可见的已捕获时段。' },
     );
   }
   const rows = rowsInWindow(eligibleRows, base.period).filter((row) => row.brokerCode === brokerCode);
@@ -1120,6 +1212,7 @@ function buildReversal(
       {
         en: `No opposite-sign pair of consecutive market sessions is visible for ${brokerCode} in this window.`,
         id: `Tidak ada pasangan sesi pasar berurutan bertanda berlawanan yang terlihat untuk ${brokerCode} di jendela ini.`,
+        zh: `在此窗口内，未看到 ${brokerCode} 存在方向相反的连续市场时段组合。`,
       },
     );
   }
@@ -1133,12 +1226,13 @@ function buildReversal(
     source_sessions: [reversal.fromDate, reversal.toDate],
     unit: 'lots',
     value: { kind: 'reversal', reversal },
-    approximate: bilingual(
+    approximate: trilingual(
       (locale) => `${brokerCode} ${lotsRangeCompact(reversal.fromNetLots, reversal.toNetLots, locale)}`,
     ),
     coverage_note: {
       en: `${brokerCode} observed net lots on the most recent pair of consecutive market sessions with opposite visible signs; a missing or excluded session breaks adjacency.`,
       id: `Lot bersih terobservasi ${brokerCode} pada pasangan sesi pasar berurutan terbaru dengan tanda berlawanan yang terlihat; sesi yang hilang atau dikeluarkan memutus keberurutan.`,
+      zh: `${brokerCode} 在最近一对可见符号相反的连续市场时段上的净股数；缺失或被排除的时段会打断相邻关系。`,
     },
     available_at: sessionAvailableAt(reversal.toDate),
     evidence: {
@@ -1146,6 +1240,7 @@ function buildReversal(
       reason: {
         en: `Computed from ${brokerCode} rows visible on both sessions.`,
         id: `Dihitung dari baris ${brokerCode} yang terlihat pada kedua sesi.`,
+        zh: `由两个时段上可见的 ${brokerCode} 数据行计算得出。`,
       },
     },
     available: true,
@@ -1175,13 +1270,13 @@ function buildC18(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No captured sessions are visible in the window at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内没有可见的已捕获时段。' },
     );
   }
   if (windowRows.length === 0) {
     return unavailable(
       { ...base, source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'lots', available_at: context.cutoffAt },
-      { en: 'No visible rows exist in the window at this cutoff.', id: 'Tidak ada baris yang terlihat di jendela pada titik potong ini.' },
+      { en: 'No visible rows exist in the window at this cutoff.', id: 'Tidak ada baris yang terlihat di jendela pada titik potong ini.', zh: '当前截点下，窗口内不存在可见的数据行。' },
     );
   }
   const brokerGroups = makeBrokerGroupIndex(brokers);
@@ -1193,7 +1288,7 @@ function buildC18(
   if (!target) {
     return unavailable(
       { ...base, source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'lots', available_at: context.cutoffAt },
-      { en: 'No institution-facing broker appears in the visible window.', id: 'Tidak ada broker institution-facing yang muncul di jendela yang terlihat.' },
+      { en: 'No institution-facing broker appears in the visible window.', id: 'Tidak ada broker institution-facing yang muncul di jendela yang terlihat.', zh: '可见窗口中没有出现面向机构的券商。' },
     );
   }
   const override = withOneBrokerUnknownOverride(scenario, target.brokerCode);
@@ -1206,12 +1301,14 @@ function buildC18(
     source_sessions: [...new Set(windowRows.map((row) => row.date))],
     unit: 'lots',
     value: { kind: 'sensitivity', brokerCode: target.brokerCode, baseline, overridden },
-    approximate: bilingual(
-      (locale) => `${target.brokerCode}: institution ${lotsRangeCompact(baseline.institution_facing, overridden.institution_facing, locale)}`,
-    ),
+    approximate: trilingual((locale) => {
+      const label = locale === 'zh-CN' ? '机构' : locale === 'id' ? 'institution' : 'institution';
+      return `${target.brokerCode}: ${label} ${lotsRangeCompact(baseline.institution_facing, overridden.institution_facing, locale)}`;
+    }),
     coverage_note: {
       en: `What-if: reclassifying ${target.brokerCode} (largest visible institution-facing net) as unknown shifts group nets; labels are team mapping.`,
       id: `Skenario: mengklasifikasi ulang ${target.brokerCode} (bersih institution-facing terbesar yang terlihat) sebagai tak diketahui menggeser lot grup; label adalah pemetaan tim.`,
+      zh: `假设情形：将 ${target.brokerCode}（可见的最大面向机构净额）重新归类为未知会改变各组净额；标签仅为团队映射。`,
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -1219,6 +1316,7 @@ function buildC18(
       reason: {
         en: 'Computed from visible rows under a one-broker reclassification scenario.',
         id: 'Dihitung dari baris yang terlihat dalam skenario reklasifikasi satu broker.',
+        zh: '在单一券商重新归类情形下由可见数据行计算得出。',
       },
     },
     available: true,
@@ -1257,28 +1355,39 @@ function buildEventFact(
     return unavailable(base, {
       en: 'The reviewed event is not published at this cutoff.',
       id: 'Peristiwa yang ditinjau belum terbit pada titik potong ini.',
+      zh: '已审阅的事件在此截点尚未发布。',
     });
   }
   const titles: Record<typeof key, BilingualText> = {
-    C19: { en: 'rights issue completed', id: 'rights issue selesai' },
-    C20: { en: 'acquisition of PT Kemilau Mulia Sakti', id: 'akuisisi PT Kemilau Mulia Sakti' },
-    C21: { en: 'equity turned positive', id: 'ekuitas menjadi positif' },
-    C22: { en: 'exit from the special monitoring board', id: 'keluar dari papan pemantauan khusus' },
-    C23: { en: 'one-off bargain-purchase gain', id: 'keuntungan bargain purchase sekali waktu' },
+    C19: { en: 'rights issue completed', id: 'rights issue selesai', zh: '配股完成' },
+    C20: { en: 'acquisition of PT Kemilau Mulia Sakti', id: 'akuisisi PT Kemilau Mulia Sakti', zh: '收购 PT Kemilau Mulia Sakti' },
+    C21: { en: 'equity turned positive', id: 'ekuitas menjadi positif', zh: '净资产转正' },
+    C22: { en: 'exit from the special monitoring board', id: 'keluar dari papan pemantauan khusus', zh: '退出特别监控委员会' },
+    C23: { en: 'one-off bargain-purchase gain', id: 'keuntungan bargain purchase sekali waktu', zh: '一次性议价收购收益' },
   };
   return {
     ...base,
     value: { kind: 'event', eventIds: published.map((event) => event.id) },
-    approximate: bilingual(() => (published.length === 1 ? '1 event' : `${published.length} events`)),
+    approximate: trilingual((locale) =>
+      locale === 'zh-CN'
+        ? published.length === 1
+          ? '1 个事件'
+          : `${published.length} 个事件`
+        : published.length === 1
+          ? '1 event'
+          : `${published.length} events`,
+    ),
     coverage_note: {
       en: `Reviewed event: ${titles[key].en}. Availability follows the verified publication date.`,
       id: `Peristiwa yang ditinjau: ${titles[key].id}. Ketersediaan mengikuti tanggal publikasi yang terverifikasi.`,
+      zh: `已审阅事件：${titles[key].zh}。可用性遵循已核实的发布日期。`,
     },
     evidence: {
       strength: 'Strong',
       reason: {
         en: 'Reviewed bilingual event text with a verified publication date.',
         id: 'Teks peristiwa dwibahasa yang ditinjau dengan tanggal publikasi terverifikasi.',
+        zh: '已审阅的带核实发布日期的双语事件文本。',
       },
     },
     available: true,
@@ -1325,10 +1434,11 @@ function buildC24(
     source_sessions: [],
     unit: 'none',
     value: { kind: 'label-evidence', labels },
-    approximate: bilingual(() => 'team mapping'),
+    approximate: trilingual((locale) => (locale === 'zh-CN' ? '团队映射' : 'team mapping')),
     coverage_note: {
       en: 'Group labels come from the team broker mapping; profiles do not establish customer identity.',
       id: 'Label grup berasal dari pemetaan broker tim; profil tidak menetapkan identitas nasabah.',
+      zh: '分组标签来自团队的券商映射；画像不代表客户身份。',
     },
     available_at: window ? sessionAvailableAt(window.end) : context.cutoffAt,
     evidence: {
@@ -1336,6 +1446,7 @@ function buildC24(
       reason: {
         en: 'Label evidence is the weakest reviewed profile strength in the mapping; none of it establishes customer identity.',
         id: 'Bukti label adalah kekuatan profil tersamar yang ditinjau dalam pemetaan; tidak satupun menetapkan identitas nasabah.',
+        zh: '标签证据是映射中已审阅的最弱画像强度；任何内容都不代表客户身份。',
       },
     },
     available: true,
@@ -1388,6 +1499,7 @@ function buildC25(
     return unavailable(base, {
       en: 'The selected session and its previous captured session are not both visible at this cutoff.',
       id: 'Sesi yang dipilih dan sesi tertangkap sebelumnya tidak keduanya terlihat pada titik potong ini.',
+      zh: '所选时段与其前一个已捕获时段在此截点下并非都可见。',
     });
   }
   const days = dailyGroupNet(rows, brokers, { start: previous.date, end: selected }, scenario).filter(
@@ -1398,16 +1510,18 @@ function buildC25(
     ...base,
     source_row_ids: usedRows.map((row) => row.id),
     value: { kind: 'daily-group-nets', days },
-    approximate: bilingual(() => '2 sessions'),
+    approximate: trilingual((locale) => (locale === 'zh-CN' ? '2 个时段' : '2 sessions')),
     coverage_note: {
       en: `Group nets for ${previous.date} and the selected session ${selected}.`,
       id: `Lot grup untuk ${previous.date} dan sesi yang dipilih ${selected}.`,
+      zh: `${previous.date} 与所选时段 ${selected} 的各组净股数。`,
     },
     evidence: {
       strength: 'Moderate',
       reason: {
         en: 'Computed from visible rows of the two sessions; group labels rest on team mapping.',
         id: 'Dihitung dari baris yang terlihat dari dua sesi; label grup bergantung pada pemetaan tim.',
+        zh: '由这两个时段的可见数据行计算得出；分组标签基于团队映射。',
       },
     },
     available: true,
@@ -1446,7 +1560,7 @@ function buildReference(
         available_at: context.cutoffAt,
         versions,
       },
-      { en: 'No captured sessions are visible for this reference at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat untuk referensi ini pada titik potong ini.' },
+      { en: 'No captured sessions are visible for this reference at this cutoff.', id: 'Tidak ada sesi tertangkap yang terlihat untuk referensi ini pada titik potong ini.', zh: '此截点下没有可见的已捕获时段来支持该参考。' },
     );
   }
   if (fixedEnd && Date.parse(context.cutoffAt) < Date.parse(sessionAvailableAt(fixedEnd))) {
@@ -1455,6 +1569,7 @@ function buildReference(
       {
         en: `This reference covers sessions through ${fixedEnd}, whose broker data only becomes available at ${sessionAvailableAt(fixedEnd)}.`,
         id: `Referensi ini mencakup sesi hingga ${fixedEnd}, yang data brokernya baru tersedia pada ${sessionAvailableAt(fixedEnd)}.`,
+        zh: `该参考涵盖截至 ${fixedEnd} 的时段，其券商数据要到 ${sessionAvailableAt(fixedEnd)} 才可用。`,
       },
     );
   }
@@ -1469,7 +1584,11 @@ function buildReference(
   if (!reference.available) {
     return unavailable(
       { ...base, fact_id: factId(context.ticker, key, base.period, 'reference'), source_row_ids: [], source_event_ids: [], source_sessions: [], unit: 'IDR-per-share-implied', available_at: context.cutoffAt },
-      { en: `No usable ${side ?? 'buy'} rows for this reference (${reference.reason}).`, id: `Tidak ada baris ${side ?? 'buy'} yang dapat dipakai untuk referensi ini (${reference.reason}).` },
+      {
+        en: `No usable ${side ?? 'buy'} rows for this reference (${reference.reason}).`,
+        id: `Tidak ada baris ${side ?? 'buy'} yang dapat dipakai untuk referensi ini (${reference.reason}).`,
+        zh: `该参考没有可用的净${side === 'sell' ? '卖出' : '买入'}数据行（${reference.reason}）。`,
+      },
     );
   }
   return {
@@ -1480,7 +1599,9 @@ function buildReference(
     source_sessions: [...new Set(matchedRows.map((row) => row.date))],
     unit: 'IDR-per-share-implied',
     value: { kind: 'ratio', numerator: reference.numerator, denominator: reference.denominator, display: reference.display },
-    approximate: bilingual((locale) => `about ${grouped(reference.display, locale)}`),
+    approximate: trilingual((locale) =>
+      locale === 'zh-CN' ? `约${grouped(reference.display, locale)}` : `about ${grouped(reference.display, locale)}`,
+    ),
     coverage_note: {
       en: brokerCode
         ? `Net-flow implied price reference from ${brokerCode} visible net-${side ?? 'buy'} rows; not an official close, VWAP, cost basis or executable quote.`
@@ -1488,6 +1609,9 @@ function buildReference(
       id: brokerCode
         ? `Referensi harga tersirat arus bersih dari baris ${side ?? 'buy'} bersih ${brokerCode} yang terlihat; bukan penutup resmi, VWAP, biaya perolehan, atau kutipan yang dapat dieksekusi.`
         : 'Referensi harga tersirat arus bersih dari baris beli bersih institution-facing yang terlihat; bukan penutup resmi, VWAP, biaya perolehan, atau kutipan yang dapat dieksekusi.',
+      zh: brokerCode
+        ? `由 ${brokerCode} 可见净${side === 'sell' ? '卖出' : '买入'}数据行得出的净流入隐含价格参考；并非官方收盘价、VWAP、成本基准或可执行报价。`
+        : '由可见的面向机构净买入数据行得出的净流入隐含价格参考；并非官方收盘价、VWAP、成本基准或可执行报价。',
     },
     available_at: sessionAvailableAt(base.period.end),
     evidence: {
@@ -1495,6 +1619,7 @@ function buildReference(
       reason: {
         en: 'Computed from visible rows; group labels rest on team mapping and the sample is incomplete.',
         id: 'Dihitung dari baris yang terlihat; label grup bergantung pada pemetaan tim dan sampel tidak lengkap.',
+        zh: '由可见数据行计算得出；分组标签基于团队映射，样本并不完整。',
       },
     },
     available: true,

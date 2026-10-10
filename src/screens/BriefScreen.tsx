@@ -5,6 +5,7 @@ import { EvidenceDrawer } from '../components/EvidenceDrawer';
 import { ExploreLauncher } from '../components/ExploreLauncher';
 import { Icon } from '../components/Icon';
 import { InstrumentCard } from '../components/InstrumentCard';
+import { ProviderEntryCard } from '../components/ProviderEntryCard';
 import { ReplayRadar } from '../components/ReplayRadar';
 import { StateBlock } from '../components/StateBlock';
 import { findInstrument } from '../data/instruments';
@@ -344,7 +345,9 @@ function BriefSection({
         <div className="mt-2 space-y-4">
           {entries.map((entry) => {
             const instrument = findInstrument(entry.ticker);
-            if (instrument === null) return null;
+            if (instrument === null) {
+              return <ProviderEntryCard key={entry.ticker} entry={entry} />;
+            }
             const hasDataset = instrument.hasBrokerDataset && instrument.ticker === datasetTicker;
             return (
               <InstrumentCard

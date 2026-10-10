@@ -1,4 +1,4 @@
-export type Locale = 'en' | 'id';
+export type Locale = 'en' | 'id' | 'zh-CN';
 
 export interface AnalyticalContext {
   ticker: string;

@@ -3,6 +3,7 @@
 // and accepts an envelope only when the echoed context key and the latest
 // request ID both match, mirroring the server-side acceptance rule.
 import { createRequestId, isCurrentResponse } from '../engine/context';
+import type { Locale } from '../engine/context';
 import type { ModelResponse } from './validate';
 
 export type LiveErrorCode =
@@ -36,7 +37,7 @@ export interface LiveExplainRequest {
   ticker: string;
   date: string;
   scenario: string;
-  locale: 'en' | 'id';
+  locale: Locale;
   question: string;
   thesisId: string | null;
   expectedContextKey: string;

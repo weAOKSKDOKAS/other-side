@@ -9,7 +9,8 @@ import {
   type ProviderQuote,
   type ProviderStatus,
 } from '../data/providerClient';
-import { useTranslation } from '../i18n';
+import type { Locale } from '../engine/context';
+import { intlLocale, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 import { Icon } from './Icon';
 
@@ -22,10 +23,10 @@ type QuoteState = { kind: 'idle' } | { kind: 'loading' } | { kind: 'quote'; quot
 
 type SearchState = { kind: 'idle' } | { kind: 'loading' } | { kind: 'matches'; matches: ProviderMatch[] } | { kind: 'error'; code: string };
 
-function formatStamp(iso: string, locale: 'en' | 'id'): string {
+function formatStamp(iso: string, locale: Locale): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-GB', {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -42,6 +43,8 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
   const { t, locale } = useTranslation();
   const liveEndpoint = useContextStore((state) => state.liveEndpoint);
   const demoToken = useContextStore((state) => state.demoToken);
+  const portfolio = useContextStore((state) => state.portfolio);
+  const addProviderHolding = useContextStore((state) => state.addProviderHolding);
   const [symbol, setSymbol] = useState(defaultSymbol);
   const [status, setStatus] = useState<StatusState>({ kind: 'idle' });
   const [quote, setQuote] = useState<QuoteState>({ kind: 'idle' });
@@ -50,6 +53,17 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
   // Stale answers are dropped: only the newest lookup for this endpoint is kept.
   const requestId = useRef(0);
   const searchId = useRef(0);
+
+  // Changing the endpoint or the token invalidates every in-flight quote or
+  // search: the request ids move on, so an answer addressed to an older
+  // context can never match again. Declared before the status effect so a
+  // fresh status fetch started afterwards keeps the newest id.
+  useEffect(() => {
+    requestId.current += 1;
+    searchId.current += 1;
+    setQuote({ kind: 'idle' });
+    setSearch({ kind: 'idle' });
+  }, [liveEndpoint, demoToken]);
 
   const origin = apiOrigin(liveEndpoint);
 
@@ -215,26 +229,52 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
             <div className="mt-3">
               <p className="note">{t('provider.matches')}</p>
               <ul className="mt-2 divide-y divide-line">
-                {search.matches.map((match) => (
-                  <li key={match.symbol} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5">
-                    <span className="min-w-0 text-sm">
-                      <span className="font-semibold tabular-nums text-ink">{match.symbol}</span>
-                      {match.name !== null ? <span className="ml-2 text-muted">{match.name}</span> : null}
-                      {match.exchange !== null ? <span className="ml-2 text-xs text-mutedSoft">{match.exchange}</span> : null}
-                    </span>
-                    <button
-                      type="button"
-                      className="btn btn-ghost px-2.5 py-1 text-xs"
-                      onClick={() => {
-                        setSymbol(match.symbol);
-                        setSearch({ kind: 'idle' });
-                        setSearchQuery('');
-                      }}
-                    >
-                      {t('provider.useSymbol')}
-                    </button>
-                  </li>
-                ))}
+                {search.matches.map((match) => {
+                  const tracked = portfolio.some((entry) => entry.ticker === match.symbol);
+                  return (
+                    <li key={match.symbol} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5">
+                      <span className="min-w-0 text-sm">
+                        <span className="font-semibold tabular-nums text-ink">{match.symbol}</span>
+                        {match.name !== null ? <span className="ml-2 text-muted">{match.name}</span> : null}
+                        {match.exchange !== null ? <span className="ml-2 text-xs text-mutedSoft">{match.exchange}</span> : null}
+                      </span>
+                      {tracked ? (
+                        <span className="chip chip-line">
+                          <Icon name="check" className="h-3.5 w-3.5" />
+                          {t('portfolio.added')}
+                        </span>
+                      ) : (
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            className="btn btn-primary px-2.5 py-1 text-xs"
+                            onClick={() => addProviderHolding({ symbol: match.symbol, name: match.name, exchange: match.exchange }, 'owned')}
+                          >
+                            {t('provider.addOwned')}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-ghost px-2.5 py-1 text-xs"
+                            onClick={() => addProviderHolding({ symbol: match.symbol, name: match.name, exchange: match.exchange }, 'watchlist')}
+                          >
+                            {t('provider.addWatchlist')}
+                          </button>
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-ghost px-2.5 py-1 text-xs"
+                        onClick={() => {
+                          setSymbol(match.symbol);
+                          setSearch({ kind: 'idle' });
+                          setSearchQuery('');
+                        }}
+                      >
+                        {t('provider.useSymbol')}
+                      </button>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           )
@@ -266,11 +306,11 @@ export function ProviderPanel({ defaultSymbol = '' }: { defaultSymbol?: string }
         value:
           value.price === null
             ? t('provider.unavailable')
-            : `${new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 2 }).format(value.price)}${
+            : `${new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 2 }).format(value.price)}${
                 value.currency !== null ? ` ${value.currency}` : ''
               }`,
       },
-      { label: t('provider.currency'), value: value.currency ?? t('provider.delayUnknown') },
+      { label: t('provider.currency'), value: value.currency ?? t('stocks.fieldUnavailable') },
       {
         label: t('provider.asOf'),
         value: value.asOf === null ? t('provider.delayUnknown') : formatStamp(value.asOf, locale),

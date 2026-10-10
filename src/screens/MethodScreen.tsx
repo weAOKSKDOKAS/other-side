@@ -3,9 +3,10 @@ import { ExploreLauncher } from '../components/ExploreLauncher';
 import { usePublicData } from '../data/publicData';
 import { buildApprovedClaims } from '../ai/claims';
 import { validateModelResponse, type ValidationResult } from '../ai/validate';
+import type { Locale } from '../engine/context';
 import { buildFacts } from '../engine/facts';
 import { sessionAvailableAt } from '../engine/predicates';
-import { useTranslation } from '../i18n';
+import { intlLocale, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 
 const VALIDATOR_SESSION = '2026-08-24';
@@ -187,9 +188,9 @@ export function MethodScreen() {
   );
 }
 
-function formatValidatorDate(isoDate: string, locale: 'en' | 'id'): string {
+function formatValidatorDate(isoDate: string, locale: Locale): string {
   const date = new Date(`${isoDate}T00:00:00Z`);
-  return new Intl.DateTimeFormat(locale === 'id' ? 'id-ID' : 'en-GB', {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     day: 'numeric',
     month: 'short',
     year: 'numeric',

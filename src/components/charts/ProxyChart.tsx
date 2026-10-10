@@ -1,5 +1,5 @@
 import { CartesianGrid, Line, LineChart, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { formatSessionDate, useTranslation } from '../../i18n';
+import { formatSessionDate, intlLocale, useTranslation } from '../../i18n';
 import type { Locale } from '../../engine/context';
 import type { ProxyPoint } from '../../engine/stockView';
 import { tickLabel, xTickLabels, yAxisTicks } from './axisTicks';
@@ -13,7 +13,7 @@ interface ProxyChartProps {
 
 export function ProxyChart({ points, selectedSessionDate, locale, presentation = false }: ProxyChartProps) {
   const { t } = useTranslation();
-  const intl = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 });
+  const intl = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 });
   const data = points.map((point) => ({
     date: point.date,
     label: formatSessionDate(point.date, locale),

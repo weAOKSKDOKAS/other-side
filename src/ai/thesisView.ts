@@ -1,4 +1,6 @@
 import type { ApprovedClaim, ApprovedClaimsDocument, RenderedPart } from './claims';
+import { pickText } from '../engine/facts';
+import type { Locale } from '../engine/context';
 
 export type ThesisBucketKey = 'supports' | 'contradicts' | 'unknown';
 
@@ -29,7 +31,7 @@ export const THESIS_QUESTION_ID: Record<string, string> = {
 export function buildThesisView(
   approved: ApprovedClaimsDocument,
   thesisId: string,
-  locale: 'en' | 'id',
+  locale: Locale,
 ): ThesisView | null {
   const thesis = approved.theses[thesisId];
   if (!thesis) return null;
@@ -42,17 +44,17 @@ export function buildThesisView(
   };
   const evaluableItem = (claim: ApprovedClaim): ThesisItemView => ({
     claimId: claim.claim_id,
-    parts: claim.parts.explained[locale] ?? [{ kind: 'text', text: claim.wording.explained[locale] }],
+    parts: claim.parts.explained[locale] ?? [{ kind: 'text', text: pickText(claim.wording.explained, locale) }],
     factId: factIdOf(claim),
     evaluable: true,
-    caveats: claim.caveats.map((caveat) => caveat[locale]),
+    caveats: claim.caveats.map((caveat) => pickText(caveat, locale)),
   });
   const unevaluableItem = (claim: ApprovedClaim): ThesisItemView => ({
     claimId: claim.claim_id,
-    parts: [{ kind: 'text', text: claim.wording.short[locale] }],
+    parts: [{ kind: 'text', text: pickText(claim.wording.short, locale) }],
     factId: null,
     evaluable: false,
-    caveats: claim.caveats.map((caveat) => caveat[locale]),
+    caveats: claim.caveats.map((caveat) => pickText(caveat, locale)),
   });
 
   const depsAvailable = (claim: ApprovedClaim): boolean =>

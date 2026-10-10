@@ -44,7 +44,7 @@ describe('cutoff and publication eligibility', () => {
       publicationDate: '2026-09-10',
       availableAt: '2026-09-10T00:00:00+07:00',
       source: { name: 'Test', url: 'https://example.test/source' },
-      text: { en: 'Test', id: 'Tes' },
+      text: { en: 'Test', id: 'Tes', zh: '测试' },
     };
     expect(eventsPublishedAtCutoff([futurePublished], '2026-09-05T00:00:00+07:00')).toHaveLength(0);
     expect(eventsPublishedAtCutoff([futurePublished], '2026-09-10T00:00:00+07:00')).toHaveLength(1);

@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ApprovedClaimsDocument, RenderedPart } from '../ai/claims';
 import type { BrokerGroup } from '../data/schemas';
+import type { Locale } from '../engine/context';
+import { pickText } from '../engine/facts';
 import type { ChangedStripView } from '../engine/stockView';
-import { formatSessionDate, useTranslation } from '../i18n';
+import { formatSessionDate, intlLocale, useTranslation } from '../i18n';
 import { EvidenceButton } from './EvidenceButton';
 import { Icon } from './Icon';
 import { useDialogTrap } from './useDialogTrap';
@@ -119,8 +121,8 @@ export function BriefingPreview({
       .slice(0, OBSERVATION_LIMIT);
     const observations: PreviewObservation[] = observedClaims.map((claim) => ({
       claimId: claim.claim_id,
-      text: claim.wording.explained[locale],
-      parts: claim.parts.explained[locale] ?? [{ kind: 'text', text: claim.wording.explained[locale] }],
+      text: pickText(claim.wording.explained, locale),
+      parts: claim.parts.explained[locale] ?? [{ kind: 'text', text: pickText(claim.wording.explained, locale) }],
       factIds: claim.facts.flatMap((key) => {
         const fact = approved.facts.find((entry) => entry.key === key);
         return fact ? [fact.fact_id] : [];
@@ -159,7 +161,7 @@ export function BriefingPreview({
       noObservations: t('preview.noObservations'),
       evidenceLabel: t('preview.evidenceLabel'),
       caveatsTitle: t('preview.caveatsTitle'),
-      caveats: [...new Set(observedClaims.flatMap((claim) => claim.caveats.map((caveat) => caveat[locale])))],
+      caveats: [...new Set(observedClaims.flatMap((claim) => claim.caveats.map((caveat) => pickText(caveat, locale))))],
       footer: [t('footer.line')],
       contextLabel: t('preview.contextLabel'),
       context: approved.contextKey,
@@ -463,8 +465,8 @@ function encodeSubject(subject: string): string {
   return `=?UTF-8?B?${btoa(binary)}?=`;
 }
 
-function formatSigned(value: number, locale: 'en' | 'id'): string {
-  const grouped = new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(
+function formatSigned(value: number, locale: Locale): string {
+  const grouped = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(
     Math.abs(value),
   );
   return value < 0 ? `−${grouped}` : `+${grouped}`;

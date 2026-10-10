@@ -9,7 +9,7 @@ import { buildApprovedClaims, type ApprovedClaimsDocument } from '../src/ai/clai
 import { buildPlannerPrompt } from '../src/ai/plannerPrompt';
 import { THESIS_IDS } from '../src/ai/thesisView';
 import { validateModelResponse, type ModelResponse } from '../src/ai/validate';
-import { createRequestId } from '../src/engine/context';
+import { createRequestId, type Locale } from '../src/engine/context';
 import { buildFacts, type FactsContext } from '../src/engine/facts';
 import { sessionAvailableAt } from '../src/engine/predicates';
 import { parseWireScenario } from '../src/engine/whatIf';
@@ -64,7 +64,7 @@ interface ExplainInput {
   ticker: string;
   date: string;
   scenario: string;
-  locale: 'en' | 'id';
+  locale: Locale;
   question: string;
   thesisId?: string;
   requestId?: string;
@@ -85,7 +85,7 @@ function validateInput(body: unknown): ExplainInput | string {
   if (typeof scenario !== 'string' || scenario.trim() === '' || scenario.length > 100) {
     return 'scenario must be a non-empty string of at most 100 chars';
   }
-  if (locale !== 'en' && locale !== 'id') return 'locale must be "en" or "id"';
+  if (locale !== 'en' && locale !== 'id' && locale !== 'zh-CN') return 'locale must be "en", "id" or "zh-CN"';
   if (typeof question !== 'string' || question.trim().length === 0) return 'question must be a non-empty string';
   if (question.length > MAX_QUESTION_CHARS) return `question exceeds ${MAX_QUESTION_CHARS} chars`;
   if (thesisId !== undefined && (typeof thesisId !== 'string' || thesisId.length > 32)) {
@@ -159,7 +159,7 @@ function resolveQuestion(
   if (byId) return { text: byId.text.en, followUpIds: byId.follow_up_ids };
   const matched = allIds.find((id) => {
     const question = approved.questions[id];
-    return question !== undefined && (question.text.en === raw || question.text.id === raw);
+    return question !== undefined && (question.text.en === raw || question.text.id === raw || question.text.zh === raw);
   });
   if (matched) {
     const question = approved.questions[matched];

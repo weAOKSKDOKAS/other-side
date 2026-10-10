@@ -41,10 +41,16 @@ export type ProviderSearchResult = { ok: true; matches: ProviderMatch[] } | { ok
 
 // The provider routes live on the same origin as the explain endpoint the
 // evaluator already typed, so no second URL is ever configured in the browser.
+// The evaluator may type an absolute URL or a same-origin path such as
+// /api/explain; anything else is not an endpoint we can call.
 export function apiOrigin(liveEndpoint: string): string | null {
   try {
     return new URL(liveEndpoint).origin;
   } catch {
+    const trimmed = liveEndpoint.trim();
+    if (trimmed.startsWith('/') && typeof window !== 'undefined') {
+      return window.location.origin;
+    }
     return null;
   }
 }

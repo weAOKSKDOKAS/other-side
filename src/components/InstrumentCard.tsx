@@ -1,15 +1,20 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { RenderedPart } from '../ai/claims';
 import type { BrokerGroup } from '../data/schemas';
-import type { Instrument } from '../data/instruments';
+import { instrumentNameText, type Instrument } from '../data/instruments';
 import { buildBrokerSeries, MAX_VISIBLE_BROKER_LINES } from '../engine/brokerSeries';
-import type { FactsContext, FactsData } from '../engine/facts';
-import type { CardClaimView, ChangedStripView, EventView, StockView } from '../engine/stockView';
-import { formatSessionDate, useTranslation } from '../i18n';
+import type { Locale } from '../engine/context';
+import { pickText, type FactsContext, type FactsData } from '../engine/facts';
+import type { PredicateStatus } from '../engine/predicates';
+import type { CardClaimView, EventView, StockView } from '../engine/stockView';
+import type { ComparisonKind, LensRow, StreakCheckView } from '../engine/transactionLens';
+import { formatSessionDate, intlLocale, useTranslation, type MessageKey } from '../i18n';
 import type { PortfolioEntry } from '../store/contextStore';
+import { BrokerPickerDialog } from './BrokerPickerDialog';
 import { BrokerFlowChart as BrokerFlowChartSync } from './charts/BrokerFlowChart';
 import { GroupNetChart as GroupNetChartSync } from './charts/GroupNetChart';
+import { SessionComparisonChart as SessionComparisonChartSync } from './charts/SessionComparisonChart';
 import { DataModeChip } from './DataModeChip';
 import { EvidenceButton } from './EvidenceButton';
 import { Icon } from './Icon';
@@ -23,6 +28,11 @@ const GroupNetChart = import.meta.env.SSR
 const BrokerFlowChart = import.meta.env.SSR
   ? BrokerFlowChartSync
   : lazy(() => import('./charts/BrokerFlowChart').then((m) => ({ default: m.BrokerFlowChart })));
+const SessionComparisonChart = import.meta.env.SSR
+  ? SessionComparisonChartSync
+  : lazy(() =>
+      import('./charts/SessionComparisonChart').then((m) => ({ default: m.SessionComparisonChart })),
+    );
 
 const TONE_CLASS: Record<string, string> = {
   buy: 'font-semibold text-buy',
@@ -74,7 +84,13 @@ export function InstrumentCard({
             id: 'broker-flow',
             label: t('card.tabBrokerFlow'),
             content: (
-              <BrokerFlowTab context={context} data={data} locale={locale} onOpenEvidence={onOpenEvidence} />
+              <BrokerFlowTab
+                context={context}
+                data={data}
+                checks={view.lens.checks}
+                locale={locale}
+                onOpenEvidence={onOpenEvidence}
+              />
             ),
           },
           {
@@ -104,7 +120,7 @@ export function InstrumentCard({
             <DataModeChip mode={instrument.dataMode} />
             <span className="chip chip-line">{entry.list === 'owned' ? t('portfolio.owned') : t('brief.watchlist')}</span>
           </div>
-          <p className="mt-1 text-sm text-muted">{instrument.name[locale]}</p>
+          <p className="mt-1 text-sm text-muted">{instrumentNameText(instrument.name, locale)}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
           <span className="tabular-nums">
@@ -136,8 +152,10 @@ export function InstrumentCard({
 
       {view === null ? (
         <p className="mt-4 rounded-lg border border-dashed border-unknown/50 px-3 py-3 text-sm leading-relaxed text-muted">
-          {t('card.unavailableAnalysis', { ticker: instrument.ticker })}
-          {instrument.dataMode === 'sample' ? ` ${t('dataMode.sampleNote')}` : ''}
+          {instrument.dataMode === 'sample' && instrument.hasBrokerDataset
+            ? t('card.sampleDatasetAvailable')
+            : t('card.unavailableAnalysis', { ticker: instrument.ticker }) +
+              (instrument.dataMode === 'sample' ? ` ${t('dataMode.sampleNote')}` : '')}
         </p>
       ) : (
         <>
@@ -190,38 +208,130 @@ function OverviewTab({
   onOpenEvidence,
 }: {
   view: StockView;
-  locale: 'en' | 'id';
+  locale: Locale;
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
 }) {
   const { t } = useTranslation();
+  const [showCumulative, setShowCumulative] = useState(false);
+  const lens = view.lens;
+  // Narrowing on lens.factId does not survive into the rows .map callback, so
+  // the non-null fact id is captured once here.
+  const lensFactId = lens.available && lens.factId !== null ? lens.factId : null;
   return (
     <div>
       <div className="card-inset p-3">
-        <p className="eyebrow">{t('stock.groupNetChartTitle')}</p>
-        <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
-          <GroupNetChart points={view.cumulativePoints} locale={locale} />
-        </Suspense>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+          <p className="eyebrow">{t('card.compareTitle')}</p>
+          <div
+            role="group"
+            aria-label={t('card.compareViewAria')}
+            className="flex shrink-0 overflow-hidden rounded-lg border border-line text-xs"
+          >
+            <button
+              type="button"
+              aria-pressed={!showCumulative}
+              onClick={() => setShowCumulative(false)}
+              className={`px-2.5 py-1 transition-colors ${
+                showCumulative ? 'text-muted hover:bg-canvas' : 'bg-brand/10 font-semibold text-ink'
+              }`}
+            >
+              {t('card.compareViewSession')}
+            </button>
+            <button
+              type="button"
+              aria-pressed={showCumulative}
+              onClick={() => setShowCumulative(true)}
+              className={`border-l border-line px-2.5 py-1 transition-colors ${
+                showCumulative ? 'bg-brand/10 font-semibold text-ink' : 'text-muted hover:bg-canvas'
+              }`}
+            >
+              {t('card.compareViewCumulative')}
+            </button>
+          </div>
+        </div>
+        {showCumulative ? (
+          view.cumulativePoints.length > 0 ? (
+            <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
+              <GroupNetChart points={view.cumulativePoints} locale={locale} />
+            </Suspense>
+          ) : (
+            <p className="py-6 text-center text-sm text-muted">{t('states.empty')}</p>
+          )
+        ) : lens.available && lens.fromDate !== null && lens.toDate !== null ? (
+          <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
+            <SessionComparisonChart rows={lens.rows} fromDate={lens.fromDate} toDate={lens.toDate} locale={locale} />
+          </Suspense>
+        ) : (
+          <p className="py-6 text-center text-sm text-muted">{t('changed.noPrevious')}</p>
+        )}
       </div>
-      <div className="mt-3">
-        <ChangedSummary strip={view.changed} onOpenEvidence={onOpenEvidence} />
-      </div>
-      <p className="note mt-3">{t('card.streakDifference')}</p>
+
+      {lensFactId !== null ? (
+        <div className="mt-3">
+          {lens.missingBetween > 0 ? (
+            <p className="text-xs text-muted">{t('card.compareGap', { count: String(lens.missingBetween) })}</p>
+          ) : null}
+          {lens.headline ? (
+            <p className={`${lens.missingBetween > 0 ? 'mt-1' : ''} text-sm leading-relaxed text-ink`}>
+              {t(compareWordingKey(lens.headline.kind), { group: groupText(lens.headline.group, t) })}
+            </p>
+          ) : null}
+          <ul className="mt-1 divide-y divide-line">
+            {lens.rows.map((row) => (
+              <LensRowCell key={row.group} row={row} factId={lensFactId} onOpenEvidence={onOpenEvidence} />
+            ))}
+          </ul>
+          <p className="note mt-2">{t('card.compareNote')}</p>
+        </div>
+      ) : null}
     </div>
   );
 }
 
+function LensRowCell({
+  row,
+  factId,
+  onOpenEvidence,
+}: {
+  row: LensRow;
+  factId: string;
+  onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
+}) {
+  const { t, locale } = useTranslation();
+  return (
+    <li className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1.5 text-sm">
+      <GroupChip group={row.group} plain />
+      <EvidenceButton factId={factId} onActivate={onOpenEvidence}>
+        <span className={`${NUM_CELL} ${signedClass(row.fromLots)}`}>{formatSigned(row.fromLots, locale)}</span>
+        <span aria-hidden="true" className="mx-1.5 shrink-0 text-xs text-muted">
+          {row.toLots > row.fromLots ? '▲' : row.toLots < row.fromLots ? '▼' : '·'}
+        </span>
+        <span className={`${NUM_CELL} ${signedClass(row.toLots)}`}>{formatSigned(row.toLots, locale)}</span>
+        <span className="ml-1.5 shrink-0 text-xs text-muted">{t('stock.flowLotsUnit')}</span>
+      </EvidenceButton>
+    </li>
+  );
+}
+
+type BrokerSection = 'trends' | 'checks';
+
 function BrokerFlowTab({
   context,
   data,
+  checks,
   locale,
   onOpenEvidence,
 }: {
   context: FactsContext;
   data: FactsData;
-  locale: 'en' | 'id';
+  checks: readonly StreakCheckView[];
+  locale: Locale;
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
 }) {
   const { t } = useTranslation();
+  const [section, setSection] = useState<BrokerSection>('trends');
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const pickerTriggerRef = useRef<HTMLButtonElement>(null);
   // Built once per context to read the default selection, then rebuilt only when
   // the evaluator changes which brokers are on screen.
   const probe = useMemo(() => buildBrokerSeries(context, data, []), [context, data]);
@@ -231,19 +341,51 @@ function BrokerFlowTab({
     () => (codes.length === 0 ? probe : buildBrokerSeries(context, data, codes)),
     [codes, probe, context, data],
   );
+  const trendsAvailable = probe !== null && series !== null && probe.summaries.length > 0;
 
-  if (probe === null || series === null || probe.summaries.length === 0) {
+  const sectionSwitch = (
+    <div
+      role="group"
+      aria-label={t('card.flowViewAria')}
+      className="mb-3 flex w-fit overflow-hidden rounded-lg border border-line text-xs"
+    >
+      <button
+        type="button"
+        aria-pressed={section === 'trends'}
+        onClick={() => setSection('trends')}
+        className={`px-3 py-1.5 transition-colors ${
+          section === 'trends' ? 'bg-brand/10 font-semibold text-ink' : 'text-muted hover:bg-canvas'
+        }`}
+      >
+        {t('card.flowViewTrends')}
+      </button>
+      <button
+        type="button"
+        aria-pressed={section === 'checks'}
+        onClick={() => setSection('checks')}
+        className={`border-l border-line px-3 py-1.5 transition-colors ${
+          section === 'checks' ? 'bg-brand/10 font-semibold text-ink' : 'text-muted hover:bg-canvas'
+        }`}
+      >
+        {t('card.flowViewChecks')}
+      </button>
+    </div>
+  );
+
+  if (!trendsAvailable) {
     return (
-      <p className="rounded-lg border border-dashed border-unknown/50 px-3 py-3 text-sm leading-relaxed text-muted">
-        {t('card.brokerNone')}
-      </p>
+      <div>
+        {sectionSwitch}
+        {section === 'trends' ? (
+          <p className="rounded-lg border border-dashed border-unknown/50 px-3 py-3 text-sm leading-relaxed text-muted">
+            {t('card.brokerNone')}
+          </p>
+        ) : (
+          <ChecksPanel checks={checks} onOpenEvidence={onOpenEvidence} />
+        )}
+      </div>
     );
   }
-
-  const ranked = [...probe.summaries].sort(
-    (a, b) => Math.abs(b.netLots) - Math.abs(a.netLots) || a.brokerCode.localeCompare(b.brokerCode),
-  );
-  const atLimit = codes.length >= MAX_VISIBLE_BROKER_LINES;
 
   const toggle = (code: string) =>
     setSelected((current) => {
@@ -257,66 +399,123 @@ function BrokerFlowTab({
 
   return (
     <div>
-      <div className="card-inset p-3">
-        <p className="eyebrow">{t('stock.brokerFlowTitle')}</p>
-        {codes.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">{t('card.brokerNone')}</p>
-        ) : (
-          <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
-            <BrokerFlowChart points={series.points} codes={codes} locale={locale} />
-          </Suspense>
-        )}
-      </div>
-
-      <div className="mt-3 space-y-1.5">
-        <p className="note">{t('card.brokerNote')}</p>
-        <p className="note">{t('card.brokerGap')}</p>
-        <p className="note">{t('card.brokerScenario')}</p>
-      </div>
-
-      <div className="mt-4 border-t border-line pt-3">
-        <p className="eyebrow">{t('card.brokerPick')}</p>
-        <p className="note mt-1">
-          {t('card.brokerDefaultRule', { count: String(MAX_VISIBLE_BROKER_LINES) })}{' '}
-          {t('card.brokerLimit', { count: String(MAX_VISIBLE_BROKER_LINES) })}
-        </p>
-        <ul className="mt-2 divide-y divide-line">
-          {ranked.map((summary) => {
-            const checked = codes.includes(summary.brokerCode);
-            return (
-              <li key={summary.brokerCode} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5">
-                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="h-3.5 w-3.5 shrink-0 accent-[#F58220]"
-                    checked={checked}
-                    disabled={!checked && atLimit}
-                    onChange={() => toggle(summary.brokerCode)}
-                  />
-                  <span className="font-semibold tabular-nums text-ink">{summary.brokerCode}</span>
-                  <GroupChip group={summary.group} />
-                </label>
-                <span className="flex items-center gap-2">
-                  <EvidenceButton factId={summary.factId} onActivate={onOpenEvidence}>
-                    <span className={`${NUM_CELL} ${signedClass(summary.netLots)}`}>
+      {sectionSwitch}
+      {section === 'trends' ? (
+        <div>
+          <div className="card-inset p-3">
+            <p className="eyebrow">{t('stock.brokerFlowTitle')}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {codes.map((code) => {
+                const summary = series.summaries.find((entry) => entry.brokerCode === code);
+                if (!summary) return null;
+                return (
+                  <EvidenceButton
+                    key={code}
+                    factId={summary.factId}
+                    className="chip chip-line gap-1.5"
+                    onActivate={onOpenEvidence}
+                  >
+                    <span className="font-semibold tabular-nums text-ink">{summary.brokerCode}</span>
+                    <span className={`tabular-nums ${signedClass(summary.netLots)}`}>
                       {formatSigned(summary.netLots, locale)}
                     </span>
-                    <span className="ml-1 text-xs text-muted">{t('stock.flowLotsUnit')}</span>
                   </EvidenceButton>
-                  <span className="text-[11px] tabular-nums text-mutedSoft">
-                    {t('card.brokerObserved', {
-                      observed: String(summary.observedSessions),
-                      captured: String(summary.capturedSessions),
-                    })}
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+                );
+              })}
+              <button
+                ref={pickerTriggerRef}
+                type="button"
+                onClick={() => setPickerOpen(true)}
+                aria-haspopup="dialog"
+                className="btn btn-quiet gap-1.5 px-2.5 py-1 text-xs"
+              >
+                <Icon name="expand" className="h-3.5 w-3.5" />
+                {t('card.brokerChoose')}
+              </button>
+            </div>
+            {codes.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted">{t('card.brokerNone')}</p>
+            ) : (
+              <Suspense fallback={<div className="h-64 w-full" aria-hidden="true" />}>
+                <BrokerFlowChart points={series.points} codes={codes} locale={locale} />
+              </Suspense>
+            )}
+          </div>
+
+          <div className="mt-3 space-y-1.5">
+            <p className="note">{t('card.brokerNote')}</p>
+            <p className="note">{t('card.brokerGap')}</p>
+            <p className="note">{t('card.brokerScenario')}</p>
+          </div>
+
+          <p className="note mt-3">{t('card.brokerDefaultRule', { count: String(MAX_VISIBLE_BROKER_LINES) })}</p>
+        </div>
+      ) : (
+        <ChecksPanel checks={checks} onOpenEvidence={onOpenEvidence} />
+      )}
+
+      {pickerOpen ? (
+        <BrokerPickerDialog
+          summaries={probe.summaries}
+          selected={codes}
+          maxLines={MAX_VISIBLE_BROKER_LINES}
+          onToggle={toggle}
+          onReset={() => setSelected(null)}
+          onClose={() => setPickerOpen(false)}
+          trigger={pickerTriggerRef.current}
+        />
+      ) : null}
     </div>
   );
+}
+
+function ChecksPanel({
+  checks,
+  onOpenEvidence,
+}: {
+  checks: readonly StreakCheckView[];
+  onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
+}) {
+  const { t, locale } = useTranslation();
+  return (
+    <div>
+      <div className="card-inset p-3">
+        <p className="eyebrow">{t('card.flowViewChecks')}</p>
+        <ul className="mt-1 divide-y divide-line">
+          {checks.map((check) => (
+            <li key={check.key} className="py-2.5">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                <p className="min-w-0 flex-1 text-sm leading-relaxed text-ink">
+                  {check.note ? pickText(check.note, locale) : ''}
+                </p>
+                {check.available && check.approximate ? (
+                  <EvidenceButton
+                    factId={check.factId}
+                    onActivate={onOpenEvidence}
+                    className={`shrink-0 text-sm ${checkStatusClass(check.status)}`}
+                  >
+                    {pickText(check.approximate, locale)}
+                  </EvidenceButton>
+                ) : (
+                  <span className="chip chip-line shrink-0 text-muted">{t('status.notEnough')}</span>
+                )}
+              </div>
+              {!check.available && check.unavailableReason ? (
+                <p className="mt-1 text-xs text-muted">{pickText(check.unavailableReason, locale)}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <p className="note mt-3">{t('card.streakDifference')}</p>
+    </div>
+  );
+}
+
+function checkStatusClass(status: PredicateStatus | null): string {
+  if (status === 'passes') return 'text-buy';
+  if (status === 'fails') return 'text-sell';
+  return 'text-muted';
 }
 
 function EventsTab({ events }: { events: readonly EventView[] }) {
@@ -356,53 +555,13 @@ function EventsTab({ events }: { events: readonly EventView[] }) {
   );
 }
 
-function ChangedSummary({
-  strip,
-  onOpenEvidence,
-}: {
-  strip: ChangedStripView | null;
-  onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
-}) {
-  const { t, locale } = useTranslation();
-
-  if (strip === null) {
-    return <p className="text-sm text-muted">{t('changed.noPrevious')}</p>;
-  }
-
-  return (
-    <div>
-      <p className="text-xs text-muted">
-        {t('changed.range', {
-          from: formatSessionDate(strip.fromDate, locale),
-          to: formatSessionDate(strip.toDate, locale),
-        })}
-      </p>
-      <ul className="mt-2 divide-y divide-line">
-        {strip.moves.map((move) => (
-          <li key={move.group} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-1.5 text-sm">
-            <GroupChip group={move.group} plain />
-            <EvidenceButton factId={strip.factId} onActivate={onOpenEvidence}>
-              <span className={`${NUM_CELL} ${signedClass(move.fromLots)}`}>{formatSigned(move.fromLots, locale)}</span>
-              <span aria-hidden="true" className="mx-1.5 shrink-0 text-xs text-muted">
-                {move.toLots > move.fromLots ? '▲' : '▼'}
-              </span>
-              <span className={`${NUM_CELL} ${signedClass(move.toLots)}`}>{formatSigned(move.toLots, locale)}</span>
-              <span className="ml-1.5 shrink-0 text-xs text-muted">{t('stock.flowLotsUnit')}</span>
-            </EvidenceButton>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
 function RawFlowRows({
   view,
   locale,
   onOpenEvidence,
 }: {
   view: StockView;
-  locale: 'en' | 'id';
+  locale: Locale;
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
 }) {
   const { t } = useTranslation();
@@ -487,16 +646,37 @@ function ClaimParts({
 
 function GroupChip({ group, plain = false }: { group: BrokerGroup; plain?: boolean }) {
   const { t } = useTranslation();
-  const label =
-    group === 'app_facing'
-      ? t('stock.groupApp')
-      : group === 'institution_facing'
-        ? t('stock.groupInstitution')
-        : group === 'other_mixed'
-          ? t('stock.groupOther')
-          : t('stock.groupUnknown');
+  const label = groupText(group, t);
   if (group === 'unknown') return <span className="chip chip-unknown">{label}</span>;
   return plain ? <span className="font-medium text-ink">{label}</span> : <span className="text-xs text-muted">{label}</span>;
+}
+
+function groupText(group: BrokerGroup, t: (key: MessageKey) => string): string {
+  if (group === 'app_facing') return t('stock.groupApp');
+  if (group === 'institution_facing') return t('stock.groupInstitution');
+  if (group === 'other_mixed') return t('stock.groupOther');
+  return t('stock.groupUnknown');
+}
+
+// The wording variant is selected by the engine's typed classification of the
+// observed net-lot move, so the same predicate always yields the same template.
+function compareWordingKey(kind: ComparisonKind): MessageKey {
+  switch (kind) {
+    case 'buying-increased':
+      return 'card.compareBuyingIncreased';
+    case 'buying-decreased':
+      return 'card.compareBuyingDecreased';
+    case 'selling-increased':
+      return 'card.compareSellingIncreased';
+    case 'selling-decreased':
+      return 'card.compareSellingDecreased';
+    case 'reversal-to-buying':
+      return 'card.compareReversalToBuying';
+    case 'reversal-to-selling':
+      return 'card.compareReversalToSelling';
+    default:
+      return 'card.compareFlatRow';
+  }
 }
 
 function signedClass(value: number): string {
@@ -505,11 +685,11 @@ function signedClass(value: number): string {
   return 'font-semibold text-muted';
 }
 
-function formatSigned(value: number, locale: 'en' | 'id'): string {
+function formatSigned(value: number, locale: Locale): string {
   const sign = value > 0 ? '+' : value < 0 ? '−' : '';
   return `${sign}${formatInt(Math.abs(value), locale)}`;
 }
 
-function formatInt(value: number, locale: 'en' | 'id'): string {
-  return new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(value);
+function formatInt(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
 }

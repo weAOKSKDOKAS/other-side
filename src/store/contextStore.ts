@@ -30,7 +30,40 @@ export interface PortfolioEntry {
   averagePrice: number | null;
 }
 
+// A symbol the evaluator tracked from the provider search. It has no broker
+// dataset, so it renders an honest provider-only card and never enters the
+// replay. Symbols are trimmed and uppercased only: AAPL and AAPL.JK stay
+// distinct because suffix stripping would merge different listings.
+export interface ProviderInstrument {
+  symbol: string;
+  name: string | null;
+  exchange: string | null;
+}
+
 const PORTFOLIO_STORAGE_KEY = 'other-side.portfolio.v1';
+const PROVIDER_INSTRUMENTS_STORAGE_KEY = 'other-side.provider-instruments.v1';
+const LOCALE_STORAGE_KEY = 'other-side.locale.v1';
+const LOCALES: readonly Locale[] = ['en', 'id', 'zh-CN'];
+
+// A fresh visit opens in Simplified Chinese; an explicit earlier choice wins.
+function readStoredLocale(): Locale {
+  if (typeof localStorage === 'undefined') return 'zh-CN';
+  try {
+    const raw = localStorage.getItem(LOCALE_STORAGE_KEY);
+    return LOCALES.includes(raw as Locale) ? (raw as Locale) : 'zh-CN';
+  } catch {
+    return 'zh-CN';
+  }
+}
+
+function writeStoredLocale(locale: Locale): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(LOCALE_STORAGE_KEY, locale);
+  } catch {
+    // The language choice is cosmetic; blocked storage must not break the session.
+  }
+}
 
 // A fresh visit tracks the one verified case and owns nothing, so the Your
 // portfolio empty state is real while the Brief still has something to explain.
@@ -50,15 +83,17 @@ function optionalAmount(value: unknown, allowZero: boolean): number | null {
 }
 
 // Persisted input crosses a trust boundary, so every stored entry is validated
-// against the registry and dropped when it does not fit.
-function normalizePortfolio(value: unknown): PortfolioEntry[] {
+// against the registry or the persisted provider symbols and dropped when it
+// does not fit. Older storage that predates provider symbols keeps working:
+// registry entries survive, unknown tickers are dropped.
+function normalizePortfolio(value: unknown, knownTickers: ReadonlySet<string>): PortfolioEntry[] {
   if (!Array.isArray(value)) return [];
   const entries: PortfolioEntry[] = [];
   for (const raw of value) {
     if (typeof raw !== 'object' || raw === null) continue;
     const candidate = raw as Record<string, unknown>;
     const ticker = typeof candidate.ticker === 'string' ? candidate.ticker.trim().toUpperCase() : '';
-    if (findInstrument(ticker) === null) continue;
+    if (findInstrument(ticker) === null && !knownTickers.has(ticker)) continue;
     if (entries.some((entry) => entry.ticker === ticker)) continue;
     entries.push({
       ticker,
@@ -70,12 +105,56 @@ function normalizePortfolio(value: unknown): PortfolioEntry[] {
   return entries;
 }
 
-function readStoredPortfolio(): PortfolioEntry[] {
+function isProviderSymbol(value: string): boolean {
+  return value !== '' && value.length <= 20 && /^[A-Z0-9.\-^]+$/.test(value);
+}
+
+function normalizeProviderInstruments(value: unknown): ProviderInstrument[] {
+  if (!Array.isArray(value)) return [];
+  const instruments: ProviderInstrument[] = [];
+  for (const raw of value) {
+    if (typeof raw !== 'object' || raw === null) continue;
+    const candidate = raw as Record<string, unknown>;
+    const symbol = typeof candidate.symbol === 'string' ? candidate.symbol.trim().toUpperCase() : '';
+    if (!isProviderSymbol(symbol)) continue;
+    // A registry ticker never doubles as a provider-only symbol.
+    if (findInstrument(symbol) !== null) continue;
+    if (instruments.some((instrument) => instrument.symbol === symbol)) continue;
+    instruments.push({
+      symbol,
+      name: typeof candidate.name === 'string' && candidate.name.trim() !== '' ? candidate.name : null,
+      exchange: typeof candidate.exchange === 'string' && candidate.exchange.trim() !== '' ? candidate.exchange : null,
+    });
+  }
+  return instruments;
+}
+
+function readStoredProviderInstruments(): ProviderInstrument[] {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(PROVIDER_INSTRUMENTS_STORAGE_KEY);
+    if (raw === null) return [];
+    return normalizeProviderInstruments(JSON.parse(raw) as unknown);
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredProviderInstruments(instruments: readonly ProviderInstrument[]): void {
+  if (typeof localStorage === 'undefined') return;
+  try {
+    localStorage.setItem(PROVIDER_INSTRUMENTS_STORAGE_KEY, JSON.stringify(instruments));
+  } catch {
+    // Same policy as the portfolio: blocked storage must not break the session.
+  }
+}
+
+function readStoredPortfolio(knownTickers: ReadonlySet<string>): PortfolioEntry[] {
   if (typeof localStorage === 'undefined') return [...DEFAULT_PORTFOLIO];
   try {
     const raw = localStorage.getItem(PORTFOLIO_STORAGE_KEY);
     if (raw === null) return [...DEFAULT_PORTFOLIO];
-    return normalizePortfolio(JSON.parse(raw) as unknown);
+    return normalizePortfolio(JSON.parse(raw) as unknown, knownTickers);
   } catch {
     return [...DEFAULT_PORTFOLIO];
   }
@@ -101,6 +180,7 @@ export interface ContextStore extends AnalyticalContext {
   viewSnapshot: ViewSnapshot | null;
   focusRequest: ControlFocusRequest | null;
   portfolio: PortfolioEntry[];
+  providerInstruments: ProviderInstrument[];
   contextKey: string;
   setLocale: (locale: Locale) => void;
   setTicker: (ticker: string) => void;
@@ -118,6 +198,7 @@ export interface ContextStore extends AnalyticalContext {
   clearFocusRequest: () => void;
   applyManifest: (manifest: Manifest | null) => void;
   addHolding: (ticker: string, list?: PortfolioList) => void;
+  addProviderHolding: (match: ProviderInstrument, list?: PortfolioList) => void;
   removeHolding: (ticker: string) => void;
   setHoldingList: (ticker: string, list: PortfolioList) => void;
   setHoldingQuantity: (ticker: string, quantityShares: number | null) => void;
@@ -133,14 +214,16 @@ export const initialAnalyticalContext: AnalyticalContext = {
   periodStart: null,
   periodEnd: null,
   scenario: 'default',
-  locale: 'en',
+  locale: readStoredLocale(),
   dataVersion: UNAVAILABLE,
   taxonomyVersion: UNAVAILABLE,
   claimVersion: UNAVAILABLE,
 };
 
-export const useContextStore = create<ContextStore>()((set) => {
+export const useContextStore = create<ContextStore>()((set, get) => {
   let focusToken = 0;
+  const initialProviderInstruments = readStoredProviderInstruments();
+  const initialProviderSymbols = new Set(initialProviderInstruments.map((instrument) => instrument.symbol));
   const patchContext = (partial: Partial<AnalyticalContext>) =>
     set((state) => {
       const next: AnalyticalContext = { ...state, ...partial };
@@ -163,10 +246,14 @@ export const useContextStore = create<ContextStore>()((set) => {
     coachStep: -1,
     viewSnapshot: null,
     focusRequest: null,
-    portfolio: readStoredPortfolio(),
+    portfolio: readStoredPortfolio(initialProviderSymbols),
+    providerInstruments: initialProviderInstruments,
     contextKey: computeContextKey(initialAnalyticalContext),
 
-    setLocale: (locale) => patchContext({ locale }),
+    setLocale: (locale) => {
+      writeStoredLocale(locale);
+      patchContext({ locale });
+    },
     setTicker: (ticker) => patchContext({ ticker: ticker.trim().toUpperCase() }),
     selectSession: (selectedSessionDate) => patchContext({ selectedSessionDate }),
     setCutoff: (cutoffAt) => patchContext({ cutoffAt }),
@@ -205,12 +292,40 @@ export const useContextStore = create<ContextStore>()((set) => {
 
     addHolding: (ticker, list = 'owned') => {
       const normalized = ticker.trim().toUpperCase();
-      if (findInstrument(normalized) === null) return;
-      patchPortfolio((entries) =>
-        entries.some((entry) => entry.ticker === normalized)
-          ? entries.map((entry) => (entry.ticker === normalized ? { ...entry, list } : entry))
-          : [...entries, { ticker: normalized, list, quantityShares: null, averagePrice: null }],
-      );
+      set((state) => {
+        const known =
+          findInstrument(normalized) !== null ||
+          state.providerInstruments.some((instrument) => instrument.symbol === normalized);
+        if (!known) return {};
+        const portfolio = state.portfolio.some((entry) => entry.ticker === normalized)
+          ? state.portfolio.map((entry) => (entry.ticker === normalized ? { ...entry, list } : entry))
+          : [...state.portfolio, { ticker: normalized, list, quantityShares: null, averagePrice: null }];
+        writeStoredPortfolio(portfolio);
+        return { portfolio };
+      });
+    },
+    addProviderHolding: (match, list = 'watchlist') => {
+      const symbol = match.symbol.trim().toUpperCase();
+      if (!isProviderSymbol(symbol)) return;
+      // A provider match that collides with a registry ticker is just that
+      // instrument; no provider-only metadata is stored for it.
+      if (findInstrument(symbol) !== null) {
+        get().addHolding(symbol, list);
+        return;
+      }
+      set((state) => {
+        const instruments = state.providerInstruments.some((instrument) => instrument.symbol === symbol)
+          ? state.providerInstruments.map((instrument) =>
+              instrument.symbol === symbol ? { symbol, name: match.name, exchange: match.exchange } : instrument,
+            )
+          : [...state.providerInstruments, { symbol, name: match.name, exchange: match.exchange }];
+        const portfolio = state.portfolio.some((entry) => entry.ticker === symbol)
+          ? state.portfolio.map((entry) => (entry.ticker === symbol ? { ...entry, list } : entry))
+          : [...state.portfolio, { ticker: symbol, list, quantityShares: null, averagePrice: null }];
+        writeStoredProviderInstruments(instruments);
+        writeStoredPortfolio(portfolio);
+        return { providerInstruments: instruments, portfolio };
+      });
     },
     removeHolding: (ticker) =>
       patchPortfolio((entries) => entries.filter((entry) => entry.ticker !== ticker.trim().toUpperCase())),

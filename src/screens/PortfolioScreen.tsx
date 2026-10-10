@@ -2,8 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DataModeChip } from '../components/DataModeChip';
 import { Icon } from '../components/Icon';
+import { ProviderEntryCard } from '../components/ProviderEntryCard';
 import { useDialogTrap } from '../components/useDialogTrap';
-import { INSTRUMENTS, instrumentExchange, type Instrument } from '../data/instruments';
+import { INSTRUMENTS, instrumentExchange, instrumentNameText, type Instrument } from '../data/instruments';
 import { formatSessionDate, useTranslation } from '../i18n';
 import { useContextStore, type PortfolioEntry, type PortfolioList } from '../store/contextStore';
 
@@ -36,7 +37,7 @@ export function PortfolioScreen() {
     return INSTRUMENTS.filter(
       (instrument) =>
         instrument.ticker.toLowerCase().includes(normalizedQuery) ||
-        instrument.name[locale].toLowerCase().includes(normalizedQuery),
+        instrumentNameText(instrument.name, locale).toLowerCase().includes(normalizedQuery),
     );
   }, [normalizedQuery, locale]);
 
@@ -165,7 +166,7 @@ function RegistryRow({
           <span className="text-sm font-semibold tabular-nums text-ink">{instrument.ticker}</span>
           <DataModeChip mode={instrument.dataMode} />
         </div>
-        <p className="mt-0.5 truncate text-xs text-muted">{instrument.name[locale]}</p>
+        <p className="mt-0.5 truncate text-xs text-muted">{instrumentNameText(instrument.name, locale)}</p>
         <p className="mt-0.5 text-[11px] text-mutedSoft">
           {instrumentExchange(instrument, locale)}
           {instrument.verifiedThrough !== null
@@ -234,7 +235,17 @@ function HoldingSection({
         <ul className="mt-4 space-y-3">
           {entries.map((entry) => {
             const instrument = INSTRUMENTS.find((candidate) => candidate.ticker === entry.ticker);
-            if (instrument === undefined) return null;
+            if (instrument === undefined) {
+              return (
+                <li key={entry.ticker}>
+                  <ProviderEntryCard
+                    entry={entry}
+                    onList={(list) => onList(entry.ticker, list)}
+                    onRemove={() => onRemove(entry.ticker)}
+                  />
+                </li>
+              );
+            }
             return (
               <li key={entry.ticker} className="card-inset p-3">
                 <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
@@ -243,7 +254,7 @@ function HoldingSection({
                       <span className="text-sm font-semibold tabular-nums text-ink">{instrument.ticker}</span>
                       <DataModeChip mode={instrument.dataMode} />
                     </div>
-                    <p className="mt-0.5 text-xs text-muted">{instrument.name[locale]}</p>
+                    <p className="mt-0.5 text-xs text-muted">{instrumentNameText(instrument.name, locale)}</p>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {instrument.hasBrokerDataset ? (

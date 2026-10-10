@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useTranslation, formatShortDate, type MessageKey } from '../i18n';
+import { useTranslation, formatShortDate, intlLocale, type MessageKey } from '../i18n';
+import { pickText } from '../engine/facts';
 import type { WhatIfClaimReason, WhatIfView } from '../engine/whatIf';
 
 interface WhatIfPanelProps {
@@ -10,10 +11,8 @@ interface WhatIfPanelProps {
 export function WhatIfPanel({ view, onReset }: WhatIfPanelProps) {
   const { t, locale } = useTranslation();
   const [showSurvived, setShowSurvived] = useState(false);
-  const activeLocale = locale === 'id' ? 'id' : 'en';
 
-  const formatInt = (value: number) =>
-    new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(value);
+  const formatInt = (value: number) => new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
 
   const formatSigned = (value: number) => {
     const sign = value > 0 ? '+' : value < 0 ? '−' : '';
@@ -92,21 +91,21 @@ export function WhatIfPanel({ view, onReset }: WhatIfPanelProps) {
                 <>
                   <p className="mt-1 leading-relaxed text-ink">
                     <span className="text-muted">{t('whatIf.before')}: </span>
-                    {change.before ? change.before[activeLocale] : null}
+                    {change.before ? pickText(change.before, locale) : null}
                   </p>
                   <p className="mt-1 leading-relaxed text-ink">
                     <span className="text-muted">{t('whatIf.after')}: </span>
-                    {change.after ? change.after[activeLocale] : null}
+                    {change.after ? pickText(change.after, locale) : null}
                   </p>
                 </>
               ) : (
                 <p className="mt-1 leading-relaxed text-ink">
                   {change.change === 'now_available'
                     ? change.after
-                      ? change.after[activeLocale]
+                      ? pickText(change.after, locale)
                       : null
                     : change.before
-                      ? change.before[activeLocale]
+                      ? pickText(change.before, locale)
                       : null}
                 </p>
               )}
@@ -134,7 +133,7 @@ export function WhatIfPanel({ view, onReset }: WhatIfPanelProps) {
             <ul className="mt-2 space-y-1.5 text-sm">
               {view.survived.map((sentence, index) => (
                 <li key={index} className="leading-relaxed text-ink">
-                  {sentence[activeLocale]}
+                  {pickText(sentence, locale)}
                 </li>
               ))}
             </ul>
@@ -153,17 +152,15 @@ export function WhatIfPanel({ view, onReset }: WhatIfPanelProps) {
 
 function ReasonText({ reason }: { reason: WhatIfClaimReason }) {
   const { t, locale } = useTranslation();
-  const activeLocale = locale === 'id' ? 'id' : 'en';
 
-  const formatInt = (value: number) =>
-    new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(value);
+  const formatInt = (value: number) => new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
 
   const formatSigned = (value: number) => {
     const sign = value > 0 ? '+' : value < 0 ? '−' : '';
     return `${sign}${formatInt(Math.abs(value))}`;
   };
 
-  if (reason.kind === 'text') return <>{reason.text[activeLocale]}</>;
+  if (reason.kind === 'text') return <>{pickText(reason.text, locale)}</>;
   if (reason.kind === 'streak_break') {
     return (
       <>

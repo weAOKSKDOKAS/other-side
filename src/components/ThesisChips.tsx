@@ -4,6 +4,8 @@ import { requestLiveExplanation, type LiveExplainEnvelope } from '../ai/liveClie
 import { loadSavedPlan, type SavedPlanResult } from '../ai/savedPlans';
 import { buildThesisView, THESIS_IDS, THESIS_QUESTION_ID, type ThesisItemView } from '../ai/thesisView';
 import type { ModelResponse } from '../ai/validate';
+import type { Locale } from '../engine/context';
+import { pickText } from '../engine/facts';
 import { useTranslation, type MessageKey } from '../i18n';
 import { useContextStore } from '../store/contextStore';
 import { toWireScenario } from '../engine/whatIf';
@@ -75,7 +77,7 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
     if (coachStep === 4 || coachStep === 5) {
       setSelected('T-HP-SMART');
       const curated = approved.questions['Q-THESIS-HP'];
-      setQuestion(curated ? curated.text[locale] : '');
+      setQuestion(curated ? pickText(curated.text, locale) : '');
       setSettingsOpen(true);
     } else {
       setSelected(null);
@@ -119,7 +121,7 @@ export function ThesisChips({ approved, onOpenEvidence }: ThesisChipsProps) {
       date: sessionDate,
       scenario: toWireScenario(scenario),
       locale,
-      question: curated.text[locale],
+      question: pickText(curated.text, locale),
       thesisId: selected,
       expectedContextKey: approved.contextKey,
     }).then((result) => {
@@ -411,7 +413,7 @@ function PlanAnswer({
 }: {
   response: ModelResponse;
   approved: ApprovedClaimsDocument;
-  locale: 'en' | 'id';
+  locale: Locale;
   onOpenEvidence: (factId: string, trigger: HTMLButtonElement) => void;
   insufficientText: string;
 }) {
@@ -445,9 +447,9 @@ function PlanAnswer({
             <ul className="mt-2 divide-y divide-line">
               {items.map(({ claim, variant }) => {
                 const parts = claim.parts[variant][locale] ?? [
-                  { kind: 'text' as const, text: claim.wording[variant][locale] },
+                  { kind: 'text' as const, text: pickText(claim.wording[variant], locale) },
                 ];
-                const caveats = claim.caveats.map((caveat) => caveat[locale]);
+                const caveats = claim.caveats.map((caveat) => pickText(caveat, locale));
                 return (
                   <li key={claim.claim_id} className="py-2.5 text-sm leading-relaxed text-ink first:pt-0">
                     <Parts parts={parts} fallbackFactId={null} onOpenEvidence={onOpenEvidence} />

@@ -73,6 +73,7 @@ export interface BrokerProfile {
     reason: {
       en: string;
       id: string;
+      zh: string;
     };
     basis: string;
     sourceReference: string;
@@ -80,6 +81,7 @@ export interface BrokerProfile {
   note: {
     en: string;
     id: string;
+    zh: string;
   };
 }
 
@@ -102,6 +104,7 @@ export interface SiniEvent {
   text: {
     en: string;
     id: string;
+    zh: string;
   };
 }
 
@@ -140,8 +143,8 @@ export const rowSourceSchema = {
 export const normalizedRowSchema = {
   type: 'object',
   properties: {
-    id: { type: 'string', pattern: '^SINI-\\d{8}-[BS]\\d{2}$' },
-    ticker: { type: 'string', const: 'SINI' },
+    id: { type: 'string', pattern: '^[A-Z]{2,5}-\\d{8}-[BS]\\d{2}$' },
+    ticker: { type: 'string', pattern: '^[A-Z]{2,5}$' },
     date,
     side,
     rank: { type: 'integer', minimum: 1, maximum: 9 },
@@ -159,7 +162,7 @@ export const normalizedRowSchema = {
 export const rowsDocumentSchema = {
   type: 'object',
   properties: {
-    ticker: { type: 'string', const: 'SINI' },
+    ticker: { type: 'string', pattern: '^[A-Z]{2,5}$' },
     dataVersion: { type: 'string', minLength: 1 },
     rows: { type: 'array', items: normalizedRowSchema },
   },
@@ -170,7 +173,7 @@ export const rowsDocumentSchema = {
 export const sessionManifestSchema = {
   type: 'object',
   properties: {
-    ticker: { type: 'string', const: 'SINI' },
+    ticker: { type: 'string', pattern: '^[A-Z]{2,5}$' },
     dataVersion: { type: 'string', minLength: 1 },
     defaultWindow: {
       type: 'object',
@@ -184,7 +187,7 @@ export const sessionManifestSchema = {
         type: 'object',
         properties: {
           date,
-          ticker: { type: 'string', const: 'SINI' },
+          ticker: { type: 'string', pattern: '^[A-Z]{2,5}$' },
           status: { type: 'string', enum: ['captured', 'missing', 'excluded', 'holiday', 'weekend'] },
           reason: { type: 'string', minLength: 1 },
           rowCounts: {
@@ -234,8 +237,12 @@ export const brokersDocumentSchema = {
               strength: { type: 'string', enum: ['Strong', 'Moderate', 'Weak', 'Not enough data'] },
               reason: {
                 type: 'object',
-                properties: { en: { type: 'string', minLength: 1 }, id: { type: 'string', minLength: 1 } },
-                required: ['en', 'id'],
+                properties: {
+                  en: { type: 'string', minLength: 1 },
+                  id: { type: 'string', minLength: 1 },
+                  zh: { type: 'string', minLength: 1 },
+                },
+                required: ['en', 'id', 'zh'],
                 additionalProperties: false,
               },
               basis: { type: 'string', minLength: 1 },
@@ -246,8 +253,12 @@ export const brokersDocumentSchema = {
           },
           note: {
             type: 'object',
-            properties: { en: { type: 'string', minLength: 1 }, id: { type: 'string', minLength: 1 } },
-            required: ['en', 'id'],
+            properties: {
+              en: { type: 'string', minLength: 1 },
+              id: { type: 'string', minLength: 1 },
+              zh: { type: 'string', minLength: 1 },
+            },
+            required: ['en', 'id', 'zh'],
             additionalProperties: false,
           },
         },
@@ -263,7 +274,7 @@ export const brokersDocumentSchema = {
 export const eventsDocumentSchema = {
   type: 'object',
   properties: {
-    ticker: { type: 'string', const: 'SINI' },
+    ticker: { type: 'string', pattern: '^[A-Z]{2,5}$' },
     version: { type: 'string', minLength: 1 },
     events: {
       type: 'array',
@@ -287,8 +298,12 @@ export const eventsDocumentSchema = {
           },
           text: {
             type: 'object',
-            properties: { en: { type: 'string', minLength: 1 }, id: { type: 'string', minLength: 1 } },
-            required: ['en', 'id'],
+            properties: {
+              en: { type: 'string', minLength: 1 },
+              id: { type: 'string', minLength: 1 },
+              zh: { type: 'string', minLength: 1 },
+            },
+            required: ['en', 'id', 'zh'],
             additionalProperties: false,
           },
         },

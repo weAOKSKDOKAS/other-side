@@ -3,7 +3,7 @@ import { EvidenceButton } from './EvidenceButton';
 import { Icon } from './Icon';
 import type { BrokerGroup } from '../data/schemas';
 import type { TradeContextView } from '../engine/tradeContext';
-import { formatSessionDate, formatShortDate, useTranslation } from '../i18n';
+import { formatSessionDate, formatShortDate, intlLocale, useTranslation } from '../i18n';
 
 interface TradeContextSheetProps {
   kind: 'sell' | 'buy';
@@ -73,7 +73,7 @@ export function TradeContextSheet({ kind, view, trigger, onClose, onOpenEvidence
   };
 
   const formatInt = (value: number) =>
-    new Intl.NumberFormat(locale === 'id' ? 'id-ID' : 'en-GB', { maximumFractionDigits: 0 }).format(value);
+    new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
 
   const formatSigned = (value: number) => {
     const sign = value > 0 ? '+' : value < 0 ? '−' : '';

@@ -1,6 +1,8 @@
 import { buildApprovedClaims, type ApprovedClaim } from '../ai/claims';
 import type { BrokerSide, EvidenceStrength, NormalizedBrokerRow } from '../data/schemas';
 import { buildFacts, type Fact, type FactsContext, type FactsData, type FactKey, type FactPeriod, type FactType } from './facts';
+import { pickText } from './facts';
+import type { Locale } from './context';
 import { buildBrokerSeries } from './brokerSeries';
 
 export interface EvidenceRowView {
@@ -61,7 +63,7 @@ export function buildEvidenceView(
   factId: string,
   context: FactsContext,
   data: FactsData,
-  locale: 'en' | 'id',
+  locale: Locale,
 ): EvidenceView | null {
   const document = buildFacts(context, data);
   // Per-broker series facts live outside the fixed 28 reviewed facts, so the
@@ -106,10 +108,10 @@ export function buildEvidenceView(
     factKey: fact.key,
     factType: fact.type,
     period: fact.period,
-    approximate: fact.approximate[locale],
+    approximate: pickText(fact.approximate, locale),
     strength: fact.evidence.strength,
-    strengthReason: fact.evidence.reason[locale],
-    coverageNote: fact.coverage_note[locale],
+    strengthReason: pickText(fact.evidence.reason, locale),
+    coverageNote: pickText(fact.coverage_note, locale),
     rows,
     parsedTotals,
     claims,
@@ -150,7 +152,7 @@ function toRowView(row: NormalizedBrokerRow): EvidenceRowView {
 function toClaimView(
   claim: ApprovedClaim,
   factsByKey: ReadonlyMap<string, Fact>,
-  locale: 'en' | 'id',
+  locale: Locale,
 ): EvidenceClaimView {
   const deps = claim.facts.map((key) => factsByKey.get(key)).filter((fact): fact is Fact => Boolean(fact));
   const weakest = deps.reduce<Fact | undefined>(
@@ -160,9 +162,9 @@ function toClaimView(
   );
   return {
     claimId: claim.claim_id,
-    wording: claim.wording.explained[locale],
-    caveats: claim.caveats.map((caveat) => caveat[locale]),
+    wording: pickText(claim.wording.explained, locale),
+    caveats: claim.caveats.map((caveat) => pickText(caveat, locale)),
     strength: weakest?.evidence.strength ?? 'Not enough data',
-    reason: weakest?.evidence.reason[locale] ?? '',
+    reason: weakest ? pickText(weakest.evidence.reason, locale) : '',
   };
 }
