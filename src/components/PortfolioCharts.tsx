@@ -34,15 +34,27 @@ export function signedPercent(fraction: number, locale: Locale): string {
   return `${sign}${body}%`;
 }
 
-function plainPercent(fraction: number, locale: Locale): string {
+// A signed percentage-point amount with no unit suffix. A contribution is one
+// holding's share of the whole portfolio change, so printing it with a % sign
+// would read as that holding's own return, which is a different number. The
+// caller prints the localized unit words after it.
+export function signedPoints(fraction: number, locale: Locale): string {
+  const points = Math.round(fraction * 1000) / 10;
+  const digits = Math.abs(points).toFixed(1);
+  const body = locale === 'id' ? digits.replace('.', ',') : digits;
+  const sign = points > 0 ? '+' : points < 0 ? '\u2212' : '';
+  return `${sign}${body}`;
+}
+
+export function plainPercent(fraction: number, locale: Locale): string {
   const pct = Math.round(fraction * 1000) / 10;
   const digits = pct.toFixed(1);
   return locale === 'id' ? digits.replace('.', ',') : digits;
 }
 
 // Neutral horizontal bars: each owned holding's share of the modelled end
-// value. The largest bar is exactly the allocation fact's weight, and every
-// printed weight opens the allocation fact's evidence.
+// value. Every printed weight opens the complete per-symbol breakdown fact,
+// which carries that holding's own quantity, close, value and total.
 export function AllocationBars({
   analytics,
   locale,
@@ -91,9 +103,10 @@ export function AllocationBars({
 }
 
 // Signed bars around a centre line: each holding's contribution to the change
-// in modelled value. Teal raises, rose lowers, and the printed sign carries the
-// meaning, never the colour alone. Every printed share opens the contribution
-// fact's evidence.
+// in modelled value, printed in percentage points because the contributions sum
+// to the portfolio's own change. Teal raises, rose lowers, and the printed sign
+// carries the meaning, never the colour alone. Every printed share opens the
+// complete per-symbol breakdown fact.
 export function ContributionBars({
   analytics,
   locale,
@@ -126,14 +139,16 @@ export function ContributionBars({
                     className={positive ? 'text-buy' : 'text-sell'}
                     ariaLabel={t('analytics.evidenceContributionAria', {
                       symbol: row.symbol,
-                      value: signedPercent(row.contributionFraction, locale),
+                      value: signedPoints(row.contributionFraction, locale),
                     })}
                     onActivate={onOpenEvidence}
                   >
-                    {signedPercent(row.contributionFraction, locale)}
+                    {signedPoints(row.contributionFraction, locale)} {t('analytics.points')}
                   </EvidenceButton>
                 ) : (
-                  signedPercent(row.contributionFraction, locale)
+                  <>
+                    {signedPoints(row.contributionFraction, locale)} {t('analytics.points')}
+                  </>
                 )}
               </span>
             </div>

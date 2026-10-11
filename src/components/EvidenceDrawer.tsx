@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EvidenceStrength } from '../data/schemas';
-import type { EvidenceView } from '../engine/evidence';
+import type { EvidencePortfolioView, EvidenceView } from '../engine/evidence';
 import { formatSessionDate, intlLocale, useTranslation } from '../i18n';
 import { Icon } from './Icon';
 import { restoreFocus } from './useDialogTrap';
@@ -212,6 +212,7 @@ export function EvidenceDrawer({
             >
               {view.prices !== undefined ? (
                 <div className="space-y-4">
+                  {view.portfolio !== undefined ? <PortfolioBreakdown portfolio={view.portfolio} /> : null}
                   {view.prices.map((series) => (
                     <section key={series.symbol}>
                       <h3 className="text-sm font-semibold text-ink">
@@ -379,8 +380,7 @@ export function EvidenceDrawer({
   );
 }
 
-function StrengthChip({ strength }: { strength: EvidenceStrength }) {
-  const { t } = useTranslation();
+function StrengthChip({ strength }: { strength: EvidenceStrength }) {  const { t } = useTranslation();
   const tone =
     strength === 'Strong'
       ? 'bg-buy/10 text-buy'
@@ -393,5 +393,121 @@ function StrengthChip({ strength }: { strength: EvidenceStrength }) {
     <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${tone}`}>
       {t(`stock.strength.${strength}`)}
     </span>
+  );
+}
+
+// The complete per-symbol arithmetic behind a portfolio number. Every row on
+// screen resolves here, so the drawer always shows the selected symbol's own
+// quantity, closes, values and share, the totals those shares divide by, and the
+// formula. Nothing is summarised away to the largest holding.
+function PortfolioBreakdown({ portfolio }: { portfolio: EvidencePortfolioView }) {
+  const { t, locale } = useTranslation();
+  const intl = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 });
+  const percent = (fraction: number) => `${(Math.round(fraction * 1000) / 10).toFixed(1)}%`;
+  const points = (fraction: number) => {
+    const value = Math.round(fraction * 1000) / 10;
+    const digits = Math.abs(value).toFixed(1);
+    return `${value > 0 ? '+' : value < 0 ? '\u2212' : ''}${locale === 'id' ? digits.replace('.', ',') : digits}`;
+  };
+  const symbols = portfolio.holdings.map((holding) => holding.symbol);
+
+  return (
+    <div className="space-y-4">
+      <section>
+        <h3 className="text-sm font-semibold text-ink">{t('evidence.portfolio.breakdownTitle')}</h3>
+        <p className="mt-0.5 text-xs text-muted">
+          {t('evidence.portfolio.breakdownDates', {
+            start: formatSessionDate(portfolio.startDate, locale),
+            end: formatSessionDate(portfolio.endDate, locale),
+          })}
+        </p>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-xs">
+            <thead className="bg-surfaceAlt">
+              <tr className="text-muted">
+                <th className="py-1 pr-3 font-semibold">{t('evidence.portfolio.symbol')}</th>
+                <th className="py-1 pr-3 text-right font-semibold">{t('evidence.portfolio.shares')}</th>
+                <th className="py-1 pr-3 text-right font-semibold">{t('evidence.portfolio.startClose')}</th>
+                <th className="py-1 pr-3 text-right font-semibold">{t('evidence.portfolio.endClose')}</th>
+                <th className="py-1 pr-3 text-right font-semibold">{t('evidence.portfolio.startValue')}</th>
+                <th className="py-1 pr-3 text-right font-semibold">{t('evidence.portfolio.endValue')}</th>
+                <th className="py-1 pr-3 text-right font-semibold">{t('evidence.portfolio.weight')}</th>
+                <th className="py-1 text-right font-semibold">{t('evidence.portfolio.contribution')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {portfolio.holdings.map((holding) => (
+                <tr key={holding.symbol} className="border-t border-line text-ink">
+                  <td className="py-1 pr-3 font-semibold whitespace-nowrap">{holding.symbol}</td>
+                  <td className="py-1 pr-3 text-right tabular-nums">{intl.format(holding.quantityShares)}</td>
+                  <td className="py-1 pr-3 text-right tabular-nums">{intl.format(holding.startClose)}</td>
+                  <td className="py-1 pr-3 text-right tabular-nums">{intl.format(holding.endClose)}</td>
+                  <td className="py-1 pr-3 text-right tabular-nums">{intl.format(holding.startValue)}</td>
+                  <td className="py-1 pr-3 text-right tabular-nums">{intl.format(holding.endValue)}</td>
+                  <td className="py-1 pr-3 text-right tabular-nums">{percent(holding.weightFraction)}</td>
+                  <td className="py-1 text-right tabular-nums">{points(holding.contributionFraction)}</td>
+                </tr>
+              ))}
+              <tr className="border-t border-line font-semibold text-ink">
+                <td className="py-1 pr-3">{t('evidence.portfolio.total')}</td>
+                <td className="py-1 pr-3" />
+                <td className="py-1 pr-3" />
+                <td className="py-1 pr-3" />
+                <td className="py-1 pr-3 text-right tabular-nums">{intl.format(portfolio.totalStartValue)}</td>
+                <td className="py-1 pr-3 text-right tabular-nums">{intl.format(portfolio.totalEndValue)}</td>
+                <td className="py-1 pr-3 text-right tabular-nums">
+                  {percent(portfolio.holdings.reduce((sum, holding) => sum + holding.weightFraction, 0))}
+                </td>
+                <td className="py-1" />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="note mt-2">{t('evidence.portfolio.contributionUnit')}</p>
+      </section>
+
+      <section>
+        <h3 className="text-sm font-semibold text-ink">{t('evidence.portfolio.weightHistoryTitle')}</h3>
+        <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-surfaceAlt">
+              <tr className="text-muted">
+                <th className="py-1 pr-3 font-semibold">{t('evidence.prices.date')}</th>
+                {symbols.map((symbol) => (
+                  <th key={symbol} className="py-1 pr-3 text-right font-semibold">
+                    {symbol}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {portfolio.weights.map((point) => (
+                <tr key={point.date} className="border-t border-line text-ink">
+                  <td className="py-1 pr-3 whitespace-nowrap">{formatSessionDate(point.date, locale)}</td>
+                  {symbols.map((symbol) => {
+                    const entry = point.entries.find((candidate) => candidate.symbol === symbol);
+                    return (
+                      <td key={symbol} className="py-1 pr-3 text-right tabular-nums">
+                        {entry !== undefined ? percent(entry.weightFraction) : '\u2014'}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="card-inset p-3">
+        <h3 className="text-xs font-semibold text-ink">{t('evidence.portfolio.formulaTitle')}</h3>
+        <ul className="mt-1.5 space-y-1 text-xs leading-relaxed text-muted">
+          <li className="tabular-nums">{t('evidence.portfolio.valueFormula')}</li>
+          <li className="tabular-nums">{t('evidence.portfolio.returnFormula')}</li>
+          <li className="tabular-nums">{t('evidence.portfolio.weightFormula')}</li>
+          <li className="tabular-nums">{t('evidence.portfolio.contributionFormula')}</li>
+        </ul>
+      </section>
+    </div>
   );
 }

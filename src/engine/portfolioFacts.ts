@@ -16,6 +16,13 @@ import { largestAllocation, largestContribution, type PortfolioAnalytics } from 
 
 export const PORTFOLIO_TICKER = 'PORTFOLIO';
 
+// Valuation only supports complete IDR portfolios, and IDR prices come from IDX,
+// whose regular session closes at 16:00 WIB with no daylight saving. That makes
+// the exchange offset a constant here rather than an assumption about any zone.
+function portfolioSessionEnd(sessionDate: string): string {
+  return `${sessionDate}T16:00:00+07:00`;
+}
+
 export function portfolioAnalyticsContext(input: {
   analytics: PortfolioAnalytics;
   locale: FactsContext['locale'];
@@ -26,7 +33,7 @@ export function portfolioAnalyticsContext(input: {
   return {
     ticker: PORTFOLIO_TICKER,
     sessionDate: analytics.endDate,
-    cutoffAt: `${analytics.endDate}T16:00:00+07:00`,
+    cutoffAt: portfolioSessionEnd(analytics.endDate),
     periodStart: analytics.startDate,
     periodEnd: analytics.endDate,
     scenario: 'default',
@@ -42,6 +49,7 @@ export function portfolioAnalyticsContext(input: {
       endDate: analytics.endDate,
       dataVersion: analytics.dataVersion,
       benchmarkSymbol: analytics.benchmark?.symbol ?? null,
+      cutoffAt: analytics.cutoffAt,
     }),
   };
 }
@@ -54,7 +62,7 @@ export function buildPortfolioFacts(context: FactsContext, analytics: PortfolioA
   };
   const period: FactPeriod = { start: analytics.startDate, end: analytics.endDate };
   const variant = `n${analytics.sessions}`;
-  const availableAt = `${analytics.endDate}T16:00:00+07:00`;
+  const availableAt = portfolioSessionEnd(analytics.endDate);
   const strongReason = trilingual(
     (locale) =>
       locale === 'zh-CN'
@@ -195,6 +203,8 @@ export function buildPortfolioFacts(context: FactsContext, analytics: PortfolioA
       basis: analytics.basis,
       benchmarkSymbol: analytics.benchmark?.symbol ?? null,
       dataVersion: analytics.dataVersion,
+      cutoffAt: analytics.cutoffAt,
+      completedThrough: analytics.completedThrough,
     },
     unit: 'none',
     approximate: trilingual(
@@ -218,6 +228,95 @@ export function buildPortfolioFacts(context: FactsContext, analytics: PortfolioA
             ? 'Harga adalah bar harian penyedia tanpa penyesuaian; benchmark adalah indeks imbal hasil harga ^JKSE.'
             : 'Prices are provider-reported daily bars with no adjustment; the benchmark is the ^JKSE price-return index.',
     ),
+    available_at: availableAt,
+    evidence: { strength: 'Strong', reason: strongReason },
+    versions,
+    available: true,
+  });
+
+  // P05 carries every owned holding's own numbers, so an allocation or a
+  // contribution row opens a fact that contains its own symbol, quantity,
+  // closes and the totals it divides by. P02 and P03 stay as the summary claims
+  // about the single largest holding; they are never a row's evidence again.
+  facts.push({
+    fact_id: factId(PORTFOLIO_TICKER, 'P05', period, variant),
+    key: 'P05',
+    type: 'portfolio-breakdown',
+    period,
+    source_row_ids: [],
+    source_event_ids: [],
+    source_sessions: [analytics.startDate, analytics.endDate],
+    value: {
+      kind: 'portfolio-breakdown',
+      currency: analytics.currency,
+      startDate: analytics.startDate,
+      endDate: analytics.endDate,
+      totalStartValue: analytics.startValue,
+      totalEndValue: analytics.endValue,
+      holdings: analytics.holdings.map((holding) => ({
+        symbol: holding.symbol,
+        quantityShares: holding.quantityShares,
+        startClose: holding.startClose,
+        endClose: holding.endClose,
+        startValue: holding.startValue,
+        endValue: holding.endValue,
+        priceChangeIdr: holding.priceChangeIdr,
+        startWeightFraction: holding.startWeightFraction,
+        weightFraction: holding.weightFraction,
+        contributionFraction: holding.contributionFraction,
+      })),
+    },
+    unit: 'none',
+    approximate: trilingual(
+      (locale) =>
+        locale === 'zh-CN'
+          ? '权重为期末市值除以组合期末总值；贡献为价格变动金额除以期初总值，以百分点表示。显示时才四舍五入。'
+          : locale === 'id'
+            ? 'Bobot adalah nilai akhir dibagi total nilai akhir portofolio; kontribusi adalah perubahan nilai dibagi total nilai awal, dalam poin persentase. Pembulatan hanya untuk tampilan.'
+            : 'Weight is the holding end value over the portfolio end total; contribution is the value change over the portfolio start total, in percentage points. Rounding happens for display only.',
+    ),
+    coverage_note: modelNote,
+    available_at: availableAt,
+    evidence: { strength: 'Strong', reason: strongReason },
+    versions,
+    available: true,
+  });
+
+  // P06 is the dated weight history the allocation lines plot: one point per
+  // consumed date, each holding's weight within that date's total.
+  facts.push({
+    fact_id: factId(PORTFOLIO_TICKER, 'P06', period, variant),
+    key: 'P06',
+    type: 'portfolio-weight-history',
+    period,
+    source_row_ids: [],
+    source_event_ids: [],
+    source_sessions: analytics.weightSeries.map((point) => point.date),
+    value: {
+      kind: 'portfolio-weight-history',
+      currency: analytics.currency,
+      points: analytics.weightSeries.map((point) => ({
+        date: point.date,
+        total: point.total,
+        entries: point.entries.map((entry) => ({
+          symbol: entry.symbol,
+          quantityShares: entry.quantityShares,
+          close: entry.close,
+          value: entry.value,
+          weightFraction: entry.weightFraction,
+        })),
+      })),
+    },
+    unit: 'fraction',
+    approximate: trilingual(
+      (locale) =>
+        locale === 'zh-CN'
+          ? '每个日期的权重为数量乘以该日收盘价，再除以当日组合总值；同一日期各权重合计为 100%。'
+          : locale === 'id'
+            ? 'Bobot tiap tanggal adalah kuantitas dikali penutupan hari itu, dibagi total portofolio hari itu; bobot pada satu tanggal berjumlah 100%.'
+            : 'Each date’s weight is the quantity times that date’s close, over that date’s portfolio total; weights on one date sum to 100%.',
+    ),
+    coverage_note: modelNote,
     available_at: availableAt,
     evidence: { strength: 'Strong', reason: strongReason },
     versions,

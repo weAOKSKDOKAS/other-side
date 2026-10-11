@@ -78,10 +78,18 @@ function isPortfolioList(value: unknown): value is PortfolioList {
   return value === 'owned' || value === 'watchlist';
 }
 
-function optionalAmount(value: unknown, allowZero: boolean): number | null {
+function optionalAmount(value: unknown): number | null {
   if (value === null || value === undefined) return null;
-  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  if (allowZero ? value < 0 : value <= 0) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null;
+  return value;
+}
+
+// Shares are whole shares. Zero, fractional and beyond-safe-integer quantities
+// become unknown here rather than entering valuation, and the analytics engine
+// refuses by naming the holding instead of repairing or dropping it.
+function optionalShareQuantity(value: unknown): number | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0) return null;
   return value;
 }
 
@@ -101,8 +109,8 @@ function normalizePortfolio(value: unknown, knownTickers: ReadonlySet<string>): 
     entries.push({
       ticker,
       list: isPortfolioList(candidate.list) ? candidate.list : 'watchlist',
-      quantityShares: optionalAmount(candidate.quantityShares, true),
-      averagePrice: optionalAmount(candidate.averagePrice, false),
+      quantityShares: optionalShareQuantity(candidate.quantityShares),
+      averagePrice: optionalAmount(candidate.averagePrice),
     });
   }
   return entries;
@@ -341,7 +349,7 @@ export const useContextStore = create<ContextStore>()((set, get) => {
       patchPortfolio((entries) =>
         entries.map((entry) =>
           entry.ticker === ticker.trim().toUpperCase()
-            ? { ...entry, quantityShares: optionalAmount(quantityShares, true) }
+            ? { ...entry, quantityShares: optionalShareQuantity(quantityShares) }
             : entry,
         ),
       ),
@@ -349,7 +357,7 @@ export const useContextStore = create<ContextStore>()((set, get) => {
       patchPortfolio((entries) =>
         entries.map((entry) =>
           entry.ticker === ticker.trim().toUpperCase()
-            ? { ...entry, averagePrice: optionalAmount(averagePrice, false) }
+            ? { ...entry, averagePrice: optionalAmount(averagePrice) }
             : entry,
         ),
       ),

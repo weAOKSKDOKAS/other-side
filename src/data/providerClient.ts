@@ -5,6 +5,8 @@
 // Every field is validated here because it crosses a trust boundary. Anything
 // unrecognised becomes an honest unavailable state rather than a partial guess.
 
+import { isCalendarDate, isIanaTimeZone, isOrderedUniqueDates, isTimestamp } from './historyValidation';
+
 export interface ProviderStatus {
   adapter: string | null;
   enabled: boolean;
@@ -49,7 +51,9 @@ export type ProviderPriceBasis = 'provider-daily-unadjusted';
 export interface ProviderPriceHistory {
   symbol: string;
   currency: string | null;
-  exchangeTimezone: string | null;
+  // Always a resolvable IANA zone. Bars are dated in the exchange's own
+  // timezone, so history without one is refused instead of being dated by guess.
+  exchangeTimezone: string;
   exchangeName: string | null;
   source: string;
   fetchedAt: string;
@@ -223,8 +227,7 @@ function parseMatches(value: unknown): ProviderMatch[] | null {
   return matches;
 }
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
-
+// Prices must be positive to count as prices; counts may legitimately be zero.
 function positivePrice(value: unknown): number | null {
   const num = number(value);
   return num !== null && num > 0 ? num : null;
@@ -239,21 +242,25 @@ function parseHistory(value: unknown): ProviderPriceHistory | null {
   if (typeof value !== 'object' || value === null) return null;
   const record = value as Record<string, unknown>;
   const symbol = text(record.symbol);
-  const fetchedAt = text(record.fetchedAt);
-  if (symbol === null || fetchedAt === null) return null;
+  if (symbol === null) return null;
+  // A malformed provenance value is a refusal, not a usable price: the fetch
+  // time must be a real instant and the timezone must resolve, or the bars
+  // cannot be dated honestly.
+  if (!isTimestamp(record.fetchedAt)) return null;
+  const fetchedAt = record.fetchedAt;
   if (record.priceBasis !== 'provider-daily-unadjusted') return null;
+  if (!isIanaTimeZone(record.exchangeTimezone)) return null;
+  const exchangeTimezone = record.exchangeTimezone;
   if (!Array.isArray(record.bars) || record.bars.length === 0) return null;
   const bars: ProviderHistoryBar[] = [];
-  let previousDate: string | null = null;
   for (const entry of record.bars) {
     if (typeof entry !== 'object' || entry === null) return null;
     const barRecord = entry as Record<string, unknown>;
-    const date = text(barRecord.date);
-    if (date === null || !DATE_RE.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return null;
-    if (previousDate !== null && date <= previousDate) return null;
-    previousDate = date;
+    // A real calendar date: "2026-02-31" is rejected rather than normalized
+    // into March by the platform's date parser.
+    if (!isCalendarDate(barRecord.date)) return null;
     bars.push({
-      date,
+      date: barRecord.date,
       open: positivePrice(barRecord.open),
       high: positivePrice(barRecord.high),
       low: positivePrice(barRecord.low),
@@ -261,10 +268,11 @@ function parseHistory(value: unknown): ProviderPriceHistory | null {
       volume: count(barRecord.volume),
     });
   }
+  if (!isOrderedUniqueDates(bars.map((bar) => bar.date))) return null;
   return {
     symbol,
     currency: text(record.currency),
-    exchangeTimezone: text(record.exchangeTimezone),
+    exchangeTimezone,
     exchangeName: text(record.exchangeName),
     source: text(record.source) ?? 'unknown',
     fetchedAt,

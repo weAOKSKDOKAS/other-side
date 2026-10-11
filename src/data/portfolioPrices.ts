@@ -16,6 +16,7 @@ import { validatePricesDocument, type PricesDocument } from './schemas';
 import {
   buildPortfolioAnalytics,
   providerSeries,
+  restrictSeriesToWindow,
   sampleSeries,
   type PortfolioAnalyticsResult,
   type PriceSeries,
@@ -40,7 +41,19 @@ export interface PortfolioPricesState {
   seriesBySymbol: ReadonlyMap<string, PriceSeries>;
   benchmark: { symbol: string; series: PriceSeries } | null;
   failures: readonly PortfolioPriceFailure[];
+  // The instant the stored bars were gated at. Part of the state so the
+  // calculation and the evidence always describe the same consumed sessions and
+  // never a later one.
+  cutoffMs: number;
 }
+
+const EMPTY_PRICES: PortfolioPricesState = {
+  status: 'loading',
+  seriesBySymbol: new Map(),
+  benchmark: null,
+  failures: [],
+  cutoffMs: 0,
+};
 
 type PriceSource =
   | { kind: 'sample-fixture'; symbol: string }
@@ -170,10 +183,19 @@ async function resolvePrices(
   return { seriesBySymbol, benchmark, failures };
 }
 
-// Owns the whole price-loading lifecycle for the screens that need valuation:
-// request IDs order every run, and an unmount or a changed portfolio, endpoint
-// or token drops all in-flight answers at once.
-export function usePortfolioPrices(): PortfolioPricesState {
+interface ResolvedPricesState {
+  status: 'loading' | 'ready';
+  // The instant the answer landed, which is the completion cutoff when the caller
+  // has no replay cutoff of its own. That is not the same thing as a series'
+  // fetchedAt, which records when the provider was asked.
+  resolved: (ResolvedPrices & { landedAtMs: number }) | null;
+}
+
+// Owns the whole price-loading lifecycle: request IDs order every run, and an
+// unmount or a changed portfolio, endpoint or token drops all in-flight answers
+// at once. The cutoff is deliberately not a dependency here, so moving to another
+// morning never refetches prices it already has.
+function useResolvedPrices(): ResolvedPricesState {
   const portfolio = useContextStore((state) => state.portfolio);
   const providerInstruments = useContextStore((state) => state.providerInstruments);
   const liveEndpoint = useContextStore((state) => state.liveEndpoint);
@@ -187,23 +209,18 @@ export function usePortfolioPrices(): PortfolioPricesState {
   const providerKey = useMemo(() => providerInstruments.map((instrument) => instrument.symbol).join('|'), [providerInstruments]);
 
   const requestId = useRef(0);
-  const [state, setState] = useState<PortfolioPricesState>({
-    status: 'loading',
-    seriesBySymbol: new Map(),
-    benchmark: null,
-    failures: [],
-  });
+  const [state, setState] = useState<ResolvedPricesState>({ status: 'loading', resolved: null });
 
   useEffect(() => {
     const id = requestId.current + 1;
     requestId.current = id;
     let cancelled = false;
-    setState({ status: 'loading', seriesBySymbol: new Map(), benchmark: null, failures: [] });
+    setState({ status: 'loading', resolved: null });
     const symbols = ownedKey === '' ? [] : ownedKey.split('|');
     const providerSymbols = new Set(providerKey === '' ? [] : providerKey.split('|'));
     void resolvePrices(symbols, providerSymbols, liveEndpoint, demoToken).then((resolved) => {
       if (cancelled || id !== requestId.current) return;
-      setState({ status: 'ready', ...resolved });
+      setState({ status: 'ready', resolved: { ...resolved, landedAtMs: Date.now() } });
     });
     return () => {
       cancelled = true;
@@ -214,6 +231,45 @@ export function usePortfolioPrices(): PortfolioPricesState {
   return state;
 }
 
+const UNKNOWN_COMPLETION = 'UNKNOWN_SESSION_COMPLETION';
+
+// Restricts the loaded series to the sessions a view may consume. Everything
+// downstream reads the result, so a historical Brief cannot reach a later value
+// through a chart, a tooltip, a fact or the evidence drawer. A series whose
+// exchange timezone cannot place the session close is dropped with an honest
+// failure instead of being dated by assumption.
+export function usePortfolioPrices(cutoffMs: number | null = null): PortfolioPricesState {
+  const { status, resolved } = useResolvedPrices();
+
+  return useMemo<PortfolioPricesState>(() => {
+    if (resolved === null) return EMPTY_PRICES;
+    const cutoff = cutoffMs ?? resolved.landedAtMs;
+    const seriesBySymbol = new Map<string, PriceSeries>();
+    const failures: PortfolioPriceFailure[] = [...resolved.failures];
+
+    const completionFailure = (symbol: string, series: PriceSeries): PortfolioPriceFailure => ({
+      symbol,
+      code: UNKNOWN_COMPLETION,
+      message: `exchange timezone ${series.exchangeTimezone ?? 'unknown'} cannot establish when the session closed`,
+    });
+
+    for (const [symbol, series] of resolved.seriesBySymbol) {
+      const restricted = restrictSeriesToWindow(series, cutoff);
+      if (restricted.ok) seriesBySymbol.set(symbol, restricted.series);
+      else failures.push(completionFailure(symbol, series));
+    }
+
+    let benchmark: { symbol: string; series: PriceSeries } | null = null;
+    if (resolved.benchmark !== null) {
+      const restricted = restrictSeriesToWindow(resolved.benchmark.series, cutoff);
+      if (restricted.ok) benchmark = { symbol: resolved.benchmark.symbol, series: restricted.series };
+      else failures.push(completionFailure(resolved.benchmark.symbol, resolved.benchmark.series));
+    }
+
+    return { status, seriesBySymbol, benchmark, failures, cutoffMs: cutoff };
+  }, [status, resolved, cutoffMs]);
+}
+
 export interface PortfolioAnalyticsState {
   prices: PortfolioPricesState;
   // Null only while prices are still loading; every completed load yields an
@@ -221,8 +277,8 @@ export interface PortfolioAnalyticsState {
   result: PortfolioAnalyticsResult | null;
 }
 
-export function usePortfolioAnalytics(sessions: number): PortfolioAnalyticsState {
-  const prices = usePortfolioPrices();
+export function usePortfolioAnalytics(sessions: number, cutoffMs: number | null = null): PortfolioAnalyticsState {
+  const prices = usePortfolioPrices(cutoffMs);
   const portfolio = useContextStore((state) => state.portfolio);
 
   const result = useMemo(() => {
@@ -230,7 +286,13 @@ export function usePortfolioAnalytics(sessions: number): PortfolioAnalyticsState
     const holdings = portfolio
       .filter((entry) => entry.list === 'owned')
       .map((entry) => ({ symbol: entry.ticker, quantityShares: entry.quantityShares }));
-    return buildPortfolioAnalytics({ holdings, seriesBySymbol: prices.seriesBySymbol, benchmark: prices.benchmark, sessions });
+    return buildPortfolioAnalytics({
+      holdings,
+      seriesBySymbol: prices.seriesBySymbol,
+      benchmark: prices.benchmark,
+      sessions,
+      cutoffMs: prices.cutoffMs,
+    });
   }, [prices, portfolio, sessions]);
 
   return { prices, result };

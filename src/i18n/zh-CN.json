@@ -22,7 +22,8 @@
     "mobileNavAria": "移动端主导航",
     "more": "更多",
     "moreAria": "更多页面",
-    "secondaryAria": "次级页面"
+    "secondaryAria": "次级页面",
+    "research": "研究方法"
   },
   "locale": {
     "label": "语言",
@@ -35,6 +36,9 @@
     "empty": "暂无可显示的内容。",
     "unavailable": "当前视图不可用。",
     "error": "出了点问题，请重试。"
+  },
+  "research": {
+    "dayCellAria": "打开{date}{check}的证据：{result}"
   },
   "brief": {
     "title": "您的晨报",
@@ -310,8 +314,30 @@
         "portfolio-performance": "V(t) = 各持有持仓的数量 × 收盘价在共同收盘日的加总；收益率 = V(期末) / V(期初) − 1。基准对齐到相同日期。",
         "portfolio-contribution": "贡献度 = 数量 × (期末收盘价 − 期初收盘价) / V(期初)，取绝对占比最大的持仓。",
         "portfolio-allocation": "权重 = 数量 × 期末收盘价 / V(期末)；显示权重最大的持仓。",
-        "portfolio-coverage": "每个持有持仓都有收盘价的共同收盘日（有基准时含基准）；模型、币种与数据版本一并注明。"
+        "portfolio-coverage": "每个持有持仓都有收盘价的共同收盘日（有基准时含基准）；模型、币种与数据版本一并注明。",
+        "portfolio-breakdown": "对每只自有持仓：市值 = 股数 × 收盘价；权重 = 期末市值 / V(期末)；贡献 = 股数 ×（期末收盘价 − 期初收盘价）/ V(期初)，以百分点表示。",
+        "portfolio-weight-history": "日期 d 的权重 = 股数 × d 日收盘价 / V(d)，适用于每只自有持仓；同一日期的权重合计为 1。"
       }
+    },
+    "portfolio": {
+      "breakdownTitle": "按标的明细",
+      "breakdownDates": "区间 {start} 至 {end}。下列每个数值都是该持仓自身的计算结果。",
+      "symbol": "标的",
+      "shares": "股数",
+      "startClose": "期初收盘",
+      "endClose": "期末收盘",
+      "startValue": "期初市值",
+      "endValue": "期末市值",
+      "weight": "权重",
+      "contribution": "贡献",
+      "total": "组合合计",
+      "contributionUnit": "贡献以百分点表示：即每只持仓占组合自身变动的份额，合计等于组合收益率。",
+      "weightHistoryTitle": "按日期的权重",
+      "formulaTitle": "公式",
+      "valueFormula": "持仓市值 = 股数 × 收盘价。",
+      "returnFormula": "组合收益率 = V(期末) / V(期初) − 1。",
+      "weightFormula": "权重 = 持仓市值 / 同一日期的组合总值。",
+      "contributionFormula": "贡献 = 股数 ×（期末收盘价 − 期初收盘价）/ V(期初)，以百分点表示。"
     }
   },
   "method": {
@@ -610,7 +636,11 @@
       "currency-mismatch": "只对完整的印尼盾组合估值；{symbols} 使用其他币种且没有汇率来源。",
       "mixed-sources": "真实的供应商价格与虚构示例价格绝不加总在一起：{symbols}。",
       "insufficient-common-closes": "{sessions} 个时段的变化需要 {needed} 个所有持仓共享的完整共同收盘日；目前只有 {found} 个。",
-      "zero-denominator": "模型价值为零或非有限数，因此不存在占比。"
+      "zero-denominator": "模型价值为零或非有限数，因此不存在占比。",
+      "invalid-quantity": "{symbols} 的股数必须为正整数。在每只自有持仓都有股数之前不进行估值。",
+      "invalid-sessions": "所选交易日数不是正整数，因此无法构成区间。",
+      "unknown-session-completion": "无法确认 {symbols} 的收盘完成状态，因为交易所时区无法确定正常收盘时间。不会假设任何价格。",
+      "unsafe-arithmetic": "{symbols} 的数量过大，无法可靠计算，因此不显示数值。"
     },
     "evidenceWeightAria": "{symbol} 模型权重 {value}% 的证据",
     "evidenceContributionAria": "{symbol} 贡献 {value} 的证据",
@@ -619,8 +649,14 @@
       "valueName": "模型价值",
       "performanceAria": "组合与基准自共同基线起的百分比变化",
       "portfolioName": "模型组合",
-      "benchmarkName": "{symbol} 基准"
-    }
+      "benchmarkName": "{symbol} 基准",
+      "allocationAria": "{count} 只自有持仓在所选交易日内的市值权重"
+    },
+    "weightChange": "权重变化",
+    "points": "个百分点",
+    "allocationDrift": "股数固定，权重随价格变化。这不代表新增买入或卖出。",
+    "chartTabsLabel": "组合图表视图",
+    "weightLegendAria": "{symbol} 权重的证据：期初 {start}%，期末 {end}%，变化 {change} 个百分点"
   },
   "stocks": {
     "title": "股票",

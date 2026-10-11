@@ -22,7 +22,8 @@
     "mobileNavAria": "Primary mobile navigation",
     "more": "More",
     "moreAria": "More destinations",
-    "secondaryAria": "Secondary destinations"
+    "secondaryAria": "Secondary destinations",
+    "research": "Research method"
   },
   "locale": {
     "label": "Language",
@@ -35,6 +36,9 @@
     "empty": "Nothing to show yet.",
     "unavailable": "Not available in this view.",
     "error": "Something went wrong. Please try again."
+  },
+  "research": {
+    "dayCellAria": "Open evidence for {check} on {date}: {result}"
   },
   "brief": {
     "title": "Your morning brief",
@@ -310,8 +314,30 @@
         "portfolio-performance": "V(t) = sum over owned holdings of quantity × close on each common close date; return = V(end) / V(start) − 1. The benchmark is aligned to the same dates.",
         "portfolio-contribution": "Contribution = quantity × (close at end − close at start) / V(start), for the holding with the largest absolute share.",
         "portfolio-allocation": "Weight = quantity × close at end / V(end); the holding with the largest weight is shown.",
-        "portfolio-coverage": "Common close dates where every owned holding has a close (and the benchmark when present); the model, currency and data version are named."
+        "portfolio-coverage": "Common close dates where every owned holding has a close (and the benchmark when present); the model, currency and data version are named.",
+        "portfolio-breakdown": "For every owned holding: value = quantity × close; weight = value at end / V(end); contribution = quantity × (close at end − close at start) / V(start), in percentage points.",
+        "portfolio-weight-history": "Weight on date d = quantity × close on d / V(d), for each owned holding; the weights on one date sum to 1."
       }
+    },
+    "portfolio": {
+      "breakdownTitle": "Per-symbol breakdown",
+      "breakdownDates": "Window {start} to {end}. Every value below is the arithmetic of one holding.",
+      "symbol": "Symbol",
+      "shares": "Shares",
+      "startClose": "Close at start",
+      "endClose": "Close at end",
+      "startValue": "Value at start",
+      "endValue": "Value at end",
+      "weight": "Weight",
+      "contribution": "Contribution",
+      "total": "Portfolio total",
+      "contributionUnit": "Contribution is printed in percentage points: the share of each holding in the portfolio change, which sums to the portfolio return.",
+      "weightHistoryTitle": "Weight by date",
+      "formulaTitle": "Formula",
+      "valueFormula": "Value of a holding = quantity × close.",
+      "returnFormula": "Portfolio return = V(end) / V(start) − 1.",
+      "weightFormula": "Weight = holding value / portfolio total on the same date.",
+      "contributionFormula": "Contribution = quantity × (close at end − close at start) / V(start), in percentage points."
     }
   },
   "method": {
@@ -610,7 +636,11 @@
       "currency-mismatch": "Only complete IDR portfolios are valued; {symbols} uses another currency and no FX source exists.",
       "mixed-sources": "Real provider prices and fictional sample prices are never summed together: {symbols}.",
       "insufficient-common-closes": "A {sessions}-session change needs {needed} completed common closes on dates every holding shares; {found} are available.",
-      "zero-denominator": "The modelled value is zero or not finite, so no share exists."
+      "zero-denominator": "The modelled value is zero or not finite, so no share exists.",
+      "invalid-quantity": "The share quantity must be a positive whole number for {symbols}. Nothing is valued until every owned holding has one.",
+      "invalid-sessions": "The selected session count is not a positive whole number, so no window can be built.",
+      "unknown-session-completion": "Session completion cannot be established for {symbols}, because the exchange timezone cannot place the regular close. No price is assumed.",
+      "unsafe-arithmetic": "The quantities for {symbols} are too large for a reliable calculation, so no value is shown."
     },
     "evidenceWeightAria": "Evidence for the modelled weight of {symbol}, {value}%",
     "evidenceContributionAria": "Evidence for the contribution of {symbol}, {value}",
@@ -619,8 +649,14 @@
       "valueName": "Modelled value",
       "performanceAria": "Portfolio and benchmark percentage change from the shared baseline",
       "portfolioName": "Modelled portfolio",
-      "benchmarkName": "{symbol} benchmark"
-    }
+      "benchmarkName": "{symbol} benchmark",
+      "allocationAria": "Market-value weight of each of the {count} owned holdings across the selected sessions"
+    },
+    "weightChange": "Weight change",
+    "points": "percentage points",
+    "allocationDrift": "Shares stay fixed. Weights change as prices change; this does not show new purchases or sales.",
+    "chartTabsLabel": "Portfolio chart views",
+    "weightLegendAria": "Evidence for the weight of {symbol}: {start}% at the window start, {end}% at the window end, a change of {change} percentage points"
   },
   "stocks": {
     "title": "Stocks",

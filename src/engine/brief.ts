@@ -1,5 +1,13 @@
 import type { SessionSummary } from '../data/schemas';
 
+// The instant a Brief morning is read at: midnight WIB on that date. Broker data
+// for session D is assumed available at D+1 00:00 WIB, so at this instant the
+// newest session a price may come from is the one before the morning, and no
+// later value can reach the visible UI, the DOM, a tooltip or the evidence.
+export function briefCutoffMs(briefDate: string): number {
+  return Date.parse(`${briefDate}T00:00:00+07:00`);
+}
+
 export interface BriefResolution {
   briefDate: string;
   marketClosedToday: boolean;

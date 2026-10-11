@@ -24,7 +24,9 @@ export type ClaimValueSlot =
   | { kind: 'portfolio_quantity'; fact: FactKey }
   | { kind: 'portfolio_sessions'; fact: FactKey }
   | { kind: 'portfolio_contribution'; fact: FactKey }
-  | { kind: 'portfolio_weight'; fact: FactKey };
+  | { kind: 'portfolio_weight'; fact: FactKey }
+  | { kind: 'portfolio_holdings_count'; fact: FactKey }
+  | { kind: 'portfolio_weight_dates'; fact: FactKey };
 
 export type TemplateNode = { kind: 'text'; text: BilingualText } | { kind: 'slot'; slot: ClaimValueSlot };
 
@@ -538,9 +540,13 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       slot({ kind: 'portfolio_price', fact: 'P02', which: 'end' }),
       text(' on ', ' pada ', '，按 '),
       slot({ kind: 'portfolio_quantity', fact: 'P02' }),
-      text(' shares, about ', ' lembar saham, sekitar ', ' 股计算，约占 '),
+      text(' shares, or ', ' lembar saham, atau ', ' 股计算，即占总变动的 '),
       slot({ kind: 'portfolio_contribution', fact: 'P02' }),
-      text(' of the starting value.', ' dari nilai awal.', ' 期初价值。'),
+      text(
+        ' percentage points of the total change.',
+        ' poin persentase dari total perubahan.',
+        ' 个百分点。',
+      ),
     ],
   },
   'CL-PORT-ALLOC': {
@@ -559,6 +565,44 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
       text(' shares at ', ' lembar saham pada ', ' 股，价格 '),
       slot({ kind: 'portfolio_price', fact: 'P03', which: 'end' }),
       text('.', '.', '。'),
+    ],
+  },
+  'CL-PORT-BREAKDOWN': {
+    short: [
+      text('All holdings with their own numbers.', 'Semua holding dengan angkanya sendiri.', '全部持仓及各自数字。'),
+    ],
+    explained: [
+      text(
+        'Lists all ',
+        'Mencantumkan seluruh ',
+        '列出全部 ',
+      ),
+      slot({ kind: 'portfolio_holdings_count', fact: 'P05' }),
+      text(
+        ' owned holdings with the quantity, both closing prices, values, weight and contribution of each, against the portfolio totals those shares divide by.',
+        ' holding yang dimiliki dengan kuantitas, kedua harga penutupan, nilai, bobot, dan kontribusi masing-masing, terhadap total portofolio yang menjadi pembaginya.',
+        ' 只自有持仓各自的数量、两个收盘价、市值、权重与贡献，以及作为分母的组合总值。',
+      ),
+    ],
+  },
+  'CL-PORT-WEIGHTS': {
+    short: [text('Dated weight history.', 'Riwayat bobot bertanggal.', '按日期的权重历史。')],
+    explained: [
+      text(
+        'Gives the weight of every holding on all ',
+        'Menyajikan bobot setiap holding pada seluruh ',
+        '给出每只持仓在全部 ',
+      ),
+      slot({ kind: 'portfolio_weight_dates', fact: 'P06' }),
+      text(' consumed dates, from ', ' tanggal yang dipakai, dari ', ' 个所用日期上的权重，自 '),
+      slot({ kind: 'fact_date', fact: 'P06', which: 'start' }),
+      text(' to ', ' sampai ', ' 至 '),
+      slot({ kind: 'fact_date', fact: 'P06', which: 'end' }),
+      text(
+        '. Weights on one date sum to the whole portfolio.',
+        '. Bobot pada satu tanggal berjumlah seluruh portofolio.',
+        '。同一日期的权重合计为整个组合。',
+      ),
     ],
   },
 };

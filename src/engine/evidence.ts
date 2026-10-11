@@ -66,6 +66,37 @@ export interface EvidenceView {
   // Present only on portfolio facts, which are built from price bars instead
   // of broker rows.
   prices?: EvidencePriceSeries[];
+  // The complete per-symbol arithmetic behind a portfolio number: each holding's
+  // own quantity, closes and values, the totals they divide by, and the dated
+  // weights. A row on screen always opens a view that contains its own symbol.
+  portfolio?: EvidencePortfolioView;
+}
+
+export interface EvidencePortfolioHolding {
+  symbol: string;
+  quantityShares: number;
+  startClose: number;
+  endClose: number;
+  startValue: number;
+  endValue: number;
+  priceChangeIdr: number;
+  startWeightFraction: number;
+  weightFraction: number;
+  contributionFraction: number;
+}
+
+export interface EvidencePortfolioView {
+  currency: string;
+  startDate: string;
+  endDate: string;
+  totalStartValue: number;
+  totalEndValue: number;
+  holdings: EvidencePortfolioHolding[];
+  weights: {
+    date: string;
+    total: number;
+    entries: { symbol: string; close: number; value: number; weightFraction: number }[];
+  }[];
 }
 
 const STRENGTH_RANK: Record<EvidenceStrength, number> = {
@@ -191,6 +222,39 @@ export function buildPortfolioEvidenceView(
     claims,
     exclusions: [],
     prices,
+    portfolio: toPortfolioEvidence(input.analytics),
+  };
+}
+
+function toPortfolioEvidence(analytics: PortfolioAnalytics): EvidencePortfolioView {
+  return {
+    currency: analytics.currency,
+    startDate: analytics.startDate,
+    endDate: analytics.endDate,
+    totalStartValue: analytics.startValue,
+    totalEndValue: analytics.endValue,
+    holdings: analytics.holdings.map((holding) => ({
+      symbol: holding.symbol,
+      quantityShares: holding.quantityShares,
+      startClose: holding.startClose,
+      endClose: holding.endClose,
+      startValue: holding.startValue,
+      endValue: holding.endValue,
+      priceChangeIdr: holding.priceChangeIdr,
+      startWeightFraction: holding.startWeightFraction,
+      weightFraction: holding.weightFraction,
+      contributionFraction: holding.contributionFraction,
+    })),
+    weights: analytics.weightSeries.map((point) => ({
+      date: point.date,
+      total: point.total,
+      entries: point.entries.map((entry) => ({
+        symbol: entry.symbol,
+        close: entry.close,
+        value: entry.value,
+        weightFraction: entry.weightFraction,
+      })),
+    })),
   };
 }
 

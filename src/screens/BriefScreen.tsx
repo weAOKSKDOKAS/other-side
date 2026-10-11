@@ -304,7 +304,7 @@ export function BriefScreen() {
               ))}
             </ul>
             <div className="mt-4 border-t border-line pt-3">
-              <BriefPortfolioValue />
+              <BriefPortfolioValue morning={selectedMorning} />
             </div>
           </div>
         )}

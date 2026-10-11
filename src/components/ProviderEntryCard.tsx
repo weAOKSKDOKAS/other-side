@@ -11,6 +11,16 @@ function parseAmount(raw: string): number | null {
   return value;
 }
 
+// Shares are whole shares, so the field rejects zero and fractional input rather
+// than passing a value the analytics engine would have to refuse.
+function parseShareQuantity(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === '') return null;
+  const value = Number(trimmed);
+  if (!Number.isSafeInteger(value) || value <= 0) return null;
+  return value;
+}
+
 // Provider-only holdings have no broker dataset at all. The card says that
 // plainly instead of guessing, and never links to a replay that does not exist.
 // Quantity and average price are editable here exactly like registry holdings,
@@ -94,13 +104,13 @@ export function ProviderEntryCard({
               <span className="eyebrow">{t('portfolio.quantityLabel')}</span>
               <input
                 type="number"
-                min={0}
-                step={100}
+                min={1}
+                step={1}
                 inputMode="numeric"
                 className="field mt-1 tabular-nums"
                 value={entry.quantityShares === null ? '' : String(entry.quantityShares)}
                 placeholder={t('card.notProvided')}
-                onChange={(event) => onQuantity(parseAmount(event.target.value))}
+                onChange={(event) => onQuantity(parseShareQuantity(event.target.value))}
               />
             </label>
             <label className="block">

@@ -13,6 +13,8 @@
 // No credential is read from a request. The base URL and the enable flag come
 // from process.env like every other server setting.
 
+import { isCalendarDate, isIanaTimeZone, isOrderedUniqueDates, isTimestamp } from '../src/data/historyValidation';
+
 export type QuoteErrorCode =
   | 'DISABLED'
   | 'BAD_SYMBOL'
@@ -56,7 +58,9 @@ export interface HistoryBar {
 export interface PriceHistory {
   symbol: string;
   currency: string | null;
-  exchangeTimezone: string | null;
+  // Always a resolvable IANA zone. Bars are dated in the exchange's own
+  // timezone, so an answer without one is refused rather than dated by guess.
+  exchangeTimezone: string;
   exchangeName: string | null;
   source: string;
   fetchedAt: string;
@@ -238,6 +242,11 @@ function parseChartHistory(symbol: string, payload: unknown, source: string): Pr
   if (timezone === null) {
     throw new QuoteError('UNAVAILABLE', 'provider answer had no exchange timezone, so bars cannot be dated');
   }
+  // The zone must actually resolve. An unresolvable zone would make the
+  // formatter below throw, and a thrown formatter is not an honest error code.
+  if (!isIanaTimeZone(timezone)) {
+    throw new QuoteError('UNAVAILABLE', 'provider answer had an unresolvable exchange timezone');
+  }
   const timestamps = first?.timestamp;
   if (!Array.isArray(timestamps) || timestamps.length === 0) {
     throw new QuoteError('UNAVAILABLE', 'provider returned no daily bars');
@@ -274,6 +283,9 @@ function parseChartHistory(symbol: string, payload: unknown, source: string): Pr
       throw new QuoteError('UNAVAILABLE', `bar ${index} had an invalid timestamp`);
     }
     const date = dateFmt.format(instant);
+    if (!isCalendarDate(date)) {
+      throw new QuoteError('UNAVAILABLE', `bar ${index} did not resolve to a real calendar date`);
+    }
     if (previousDate !== null && date <= previousDate) {
       throw new QuoteError('UNAVAILABLE', 'daily bars repeated or reversed a date');
     }
@@ -287,7 +299,7 @@ function parseChartHistory(symbol: string, payload: unknown, source: string): Pr
       volume: asCount(seriesValue('volume', index)),
     });
   }
-  return {
+  return assertHistorySendable({
     symbol,
     currency: asText(meta.currency),
     exchangeTimezone: timezone,
@@ -296,7 +308,29 @@ function parseChartHistory(symbol: string, payload: unknown, source: string): Pr
     fetchedAt: new Date().toISOString(),
     priceBasis: 'provider-daily-unadjusted',
     bars,
-  };
+  });
+}
+
+// The server applies the same checks the client applies, so the two boundaries
+// cannot disagree: anything the client would reject is refused here first, with
+// an honest error code rather than a payload that quietly fails downstream.
+function assertHistorySendable(history: PriceHistory): PriceHistory {
+  if (!isTimestamp(history.fetchedAt)) {
+    throw new QuoteError('UNAVAILABLE', 'history answer had no usable fetch time');
+  }
+  if (!isIanaTimeZone(history.exchangeTimezone)) {
+    throw new QuoteError('UNAVAILABLE', 'history answer had an unresolvable exchange timezone');
+  }
+  if (history.bars.length === 0) {
+    throw new QuoteError('UNAVAILABLE', 'provider returned no daily bars');
+  }
+  if (!history.bars.every((bar) => isCalendarDate(bar.date))) {
+    throw new QuoteError('UNAVAILABLE', 'a daily bar was not a real calendar date');
+  }
+  if (!isOrderedUniqueDates(history.bars.map((bar) => bar.date))) {
+    throw new QuoteError('UNAVAILABLE', 'daily bars were not strictly ordered and unique');
+  }
+  return history;
 }
 
 export interface YahooAdapterOptions {

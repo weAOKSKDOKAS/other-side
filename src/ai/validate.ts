@@ -85,6 +85,16 @@ export function validateModelResponse(input: ValidateModelResponseInput): Valida
     if (!claim.available) {
       return { ok: false, reason: `claim not available at this cutoff: ${ref.claim_id}` };
     }
+    // A requested wording variant must actually be renderable in the locale this
+    // context was built for. A variant whose value slots resolved to nothing has
+    // null parts, and falling back to template prose would print a sentence with
+    // no numbers where the model asked for numbers.
+    if (claim.parts[ref.wording_variant][input.approved.context.locale] === null) {
+      return {
+        ok: false,
+        reason: `wording variant ${ref.wording_variant} is not renderable in ${input.approved.context.locale}: ${ref.claim_id}`,
+      };
+    }
     const future = claim.facts.find((key: FactKey) => factAvailableAfter(key, input.approved, input.cutoffAt));
     if (future) {
       return { ok: false, reason: `claim references a fact not yet available at cutoff: ${ref.claim_id}` };

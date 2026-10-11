@@ -24,6 +24,10 @@ export type ClaimPredicate =
   | { type: 'fact_gt' | 'fact_lt' | 'fact_gte' | 'fact_lte'; fact: FactKey; value: number; focus?: BrokerGroup | 'residual' }
   | { type: 'fact_dates_nonempty'; fact: FactKey; which: 'excluded' | 'missing' }
   | { type: 'fact_ranking_has'; fact: FactKey; broker: string }
+  // A benchmark comparison needs usable benchmark inputs, not merely an
+  // available performance fact. Without them the claim's own value slots cannot
+  // resolve, so the claim must not be offered at all.
+  | { type: 'fact_benchmark_present'; fact: FactKey }
   | { type: 'all' | 'any'; of: readonly ClaimPredicate[] }
   | { type: 'not'; of: ClaimPredicate };
 
@@ -181,7 +185,16 @@ export const CLAIMS: readonly Claim[] = [
     claim_id: 'CL-PORT-BENCH',
     section: 'observed',
     facts: ['P01', 'P04'],
-    predicate: { type: 'fact_available', fact: 'P01' },
+    // Available only with usable benchmark inputs. A portfolio with no benchmark
+    // has no comparison to state, so the claim is withheld rather than offered
+    // with wording its own value slots cannot fill.
+    predicate: {
+      type: 'all',
+      of: [
+        { type: 'fact_available', fact: 'P01' },
+        { type: 'fact_benchmark_present', fact: 'P01' },
+      ],
+    },
     required_caveats: PORT,
     cardExcerpt: false,
   },
@@ -198,6 +211,26 @@ export const CLAIMS: readonly Claim[] = [
     section: 'observed',
     facts: ['P03', 'P04'],
     predicate: { type: 'fact_available', fact: 'P03' },
+    required_caveats: PORT,
+    cardExcerpt: false,
+  },
+  {
+    // The complete per-symbol breakdown. Every allocation and contribution row
+    // cites this, so a printed number opens a claim about all holdings rather
+    // than about whichever one happens to be largest.
+    claim_id: 'CL-PORT-BREAKDOWN',
+    section: 'observed',
+    facts: ['P05', 'P04'],
+    predicate: { type: 'fact_available', fact: 'P05' },
+    required_caveats: PORT,
+    cardExcerpt: false,
+  },
+  {
+    // The dated weight history the allocation lines plot.
+    claim_id: 'CL-PORT-WEIGHTS',
+    section: 'observed',
+    facts: ['P06', 'P04'],
+    predicate: { type: 'fact_available', fact: 'P06' },
     required_caveats: PORT,
     cardExcerpt: false,
   },
@@ -266,6 +299,14 @@ function formatSignedPercent(fraction: number, locale: Locale): string {
   const rounded = Math.round(fraction * 1000) / 10;
   const digits = Math.abs(rounded).toFixed(1);
   return `${rounded < 0 ? '\u2212' : '+'}${locale === 'id' ? digits.replace('.', ',') : digits}%`;
+}
+
+// A signed percentage-point amount with no unit suffix, because the template
+// carries the localized unit words after the value.
+function formatSignedPoints(fraction: number, locale: Locale): string {
+  const rounded = Math.round(fraction * 1000) / 10;
+  const digits = Math.abs(rounded).toFixed(1);
+  return `${rounded < 0 ? '\u2212' : '+'}${locale === 'id' ? digits.replace('.', ',') : digits}`;
 }
 
 function formatPercent(fraction: number, locale: Locale): string {
@@ -563,12 +604,23 @@ function resolveSlot(
     case 'portfolio_contribution': {
       if (value.kind !== 'portfolio-contribution') return null;
       if (!Number.isFinite(value.contributionFraction)) return null;
-      return { text: formatSignedPercent(value.contributionFraction, locale), tone: toneOf(value.contributionFraction) };
+      // A contribution is one holding's share of the whole portfolio change, so
+      // it is printed in percentage points. Printing it with a % sign would read
+      // as that holding's own return, which is a different number.
+      return { text: formatSignedPoints(value.contributionFraction, locale), tone: toneOf(value.contributionFraction) };
     }
     case 'portfolio_weight': {
       if (value.kind !== 'portfolio-allocation') return null;
       if (!Number.isFinite(value.weightFraction)) return null;
       return { text: formatPercent(value.weightFraction, locale), tone: 'neutral' };
+    }
+    case 'portfolio_holdings_count': {
+      if (value.kind !== 'portfolio-breakdown') return null;
+      return { text: new Intl.NumberFormat(intlLocale(locale)).format(value.holdings.length), tone: 'neutral' };
+    }
+    case 'portfolio_weight_dates': {
+      if (value.kind !== 'portfolio-weight-history') return null;
+      return { text: new Intl.NumberFormat(intlLocale(locale)).format(value.points.length), tone: 'neutral' };
     }
   }
 }
@@ -665,6 +717,18 @@ export function evaluateClaimPredicate(
       const fact = factsByKey.get(predicate.fact);
       if (!fact?.available || fact.value?.kind !== 'ranking') return false;
       return fact.value.entries.some((entry) => entry.brokerCode === predicate.broker);
+    }
+    case 'fact_benchmark_present': {
+      const fact = factsByKey.get(predicate.fact);
+      if (!fact?.available || fact.value?.kind !== 'portfolio-performance') return false;
+      const benchmark = fact.value.benchmark;
+      return (
+        benchmark !== null &&
+        Number.isFinite(benchmark.startClose) &&
+        Number.isFinite(benchmark.endClose) &&
+        Number.isFinite(benchmark.returnFraction) &&
+        benchmark.startClose !== 0
+      );
     }
     case 'all':
       return predicate.of.every((entry) => evaluateClaimPredicate(entry, factsByKey));

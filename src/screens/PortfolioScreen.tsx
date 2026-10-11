@@ -17,6 +17,16 @@ function parseAmount(raw: string): number | null {
   return value;
 }
 
+// Shares are whole shares, so the field rejects zero and fractional input rather
+// than passing a value the analytics engine would have to refuse.
+function parseShareQuantity(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (trimmed === '') return null;
+  const value = Number(trimmed);
+  if (!Number.isSafeInteger(value) || value <= 0) return null;
+  return value;
+}
+
 export function PortfolioScreen() {
   const { t, locale } = useTranslation();
   const portfolio = useContextStore((state) => state.portfolio);
@@ -343,13 +353,13 @@ function HoldingSection({
                       <span className="eyebrow">{t('portfolio.quantityLabel')}</span>
                       <input
                         type="number"
-                        min={0}
-                        step={100}
+                        min={1}
+                        step={1}
                         inputMode="numeric"
                         className="field mt-1 tabular-nums"
                         value={entry.quantityShares === null ? '' : String(entry.quantityShares)}
                         placeholder={t('card.notProvided')}
-                        onChange={(event) => onQuantity(entry.ticker, parseAmount(event.target.value))}
+                        onChange={(event) => onQuantity(entry.ticker, parseShareQuantity(event.target.value))}
                       />
                     </label>
                     <label className="block">

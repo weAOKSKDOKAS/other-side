@@ -25,10 +25,14 @@ export function AppShell() {
   const viewSnapshot = useContextStore((state) => state.viewSnapshot);
 
   // On the brief the snapshot on screen is the one the selected morning resolves
-  // to, which can differ from the last session visited on the stock screen.
-  const onBrief = location.pathname === '/';
-  const briefSnapshot = onBrief && viewSnapshot?.route === '/' ? viewSnapshot.date : undefined;
-  const pinnedDate = briefSnapshot !== undefined ? briefSnapshot : selectedSessionDate;
+  // to, and on research it is the worked-example session; either can differ from
+  // the last session visited on the stock screen.
+  const pathname = location.pathname;
+  const pinnedSnapshot =
+    (pathname === '/' || pathname === '/research') && viewSnapshot?.route === pathname
+      ? viewSnapshot.date
+      : undefined;
+  const pinnedDate = pinnedSnapshot !== undefined ? pinnedSnapshot : selectedSessionDate;
 
   const primaryRoutes: { to: string; end: boolean; label: string; icon: IconName }[] = [
     { to: '/', end: true, label: t('nav.brief'), icon: 'brief' },
@@ -40,6 +44,7 @@ export function AppShell() {
   // Full stock analysis is reached through contextual links instead of a
   // per-ticker nav entry.
   const secondaryRoutes: { to: string; end: boolean; label: string; icon: IconName }[] = [
+    { to: '/research', end: false, label: t('nav.research'), icon: 'thesis' },
     { to: '/method', end: false, label: t('nav.howItWorks'), icon: 'how' },
     { to: '/tour', end: false, label: t('nav.tour'), icon: 'tour' },
     { to: '/import', end: false, label: t('nav.advanced'), icon: 'advanced' },

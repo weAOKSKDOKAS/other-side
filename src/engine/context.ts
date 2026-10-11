@@ -40,9 +40,10 @@ export function computeContextKey(context: AnalyticalContext): string {
 }
 
 // Stable identity for the priced portfolio model: which symbols at which
-// quantities, over which dates, in which currency, from which data version.
-// It enters the context key so a stale explanation can never attach itself to
-// a changed portfolio.
+// quantities, over which dates, under which cutoff, in which currency, from
+// which validated prices. It enters the context key so a stale explanation can
+// never attach itself to a changed portfolio, a different morning or a corrected
+// price.
 export function computePortfolioKey(input: {
   symbols: readonly string[];
   quantityBySymbol: ReadonlyMap<string, number>;
@@ -51,6 +52,7 @@ export function computePortfolioKey(input: {
   endDate: string;
   dataVersion: string;
   benchmarkSymbol: string | null;
+  cutoffAt: string | null;
 }): string {
   const holdings = input.symbols
     .slice()
@@ -63,6 +65,7 @@ export function computePortfolioKey(input: {
     input.currency,
     `${input.startDate}..${input.endDate}`,
     input.benchmarkSymbol ?? NONE,
+    input.cutoffAt ?? NONE,
     input.dataVersion,
   ].join(SEP);
 }

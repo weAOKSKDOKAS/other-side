@@ -8,6 +8,7 @@ import { StockScreen } from './screens/StockScreen';
 import { StocksScreen } from './screens/StocksScreen';
 import { PortfolioScreen } from './screens/PortfolioScreen';
 import { MethodScreen } from './screens/MethodScreen';
+import { ResearchScreen } from './screens/ResearchScreen';
 import { ImportScreen } from './screens/ImportScreen';
 import { GuidedTourScreen } from './screens/GuidedTourScreen';
 
@@ -42,6 +43,7 @@ export default function App() {
           <Route path="portfolio" element={<PortfolioScreen />} />
           <Route path="stock/:ticker" element={<StockScreen />} />
           <Route path="method" element={<MethodScreen />} />
+          <Route path="research" element={<ResearchScreen />} />
           <Route path="tour" element={<GuidedTourScreen />} />
           <Route path="import" element={<ImportScreen />} />
           <Route path="*" element={<Navigate to="/" replace />} />

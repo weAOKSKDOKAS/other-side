@@ -73,7 +73,12 @@ export type FactKey =
   | 'P01'
   | 'P02'
   | 'P03'
-  | 'P04';
+  | 'P04'
+  // P05 and P06 carry the complete per-symbol numbers, so a printed allocation
+  // or contribution row opens a fact that contains its own symbol rather than
+  // the single largest holding's.
+  | 'P05'
+  | 'P06';
 
 export type FactType =
   | 'session-list'
@@ -94,7 +99,9 @@ export type FactType =
   | 'portfolio-performance'
   | 'portfolio-contribution'
   | 'portfolio-allocation'
-  | 'portfolio-coverage';
+  | 'portfolio-coverage'
+  | 'portfolio-breakdown'
+  | 'portfolio-weight-history';
 
 export type FactUnit = 'sessions' | 'lots' | 'rows' | 'IDR-per-share-implied' | 'IDR' | 'fraction' | 'none';
 
@@ -209,6 +216,51 @@ export type FactValue =
       basis: 'real' | 'sample';
       benchmarkSymbol: string | null;
       dataVersion: string;
+      // The cutoff the completion rule was evaluated at, and the newest session
+      // that passed it. Both describe price-session availability, which is a
+      // different thing from any series' provider fetch time.
+      cutoffAt: string | null;
+      completedThrough: string;
+    }
+  | {
+      // P05: every owned holding's own numbers at both window endpoints, with
+      // the totals each weight and contribution divides by. One entry per
+      // printed row, so no row ever cites a fact about a different symbol.
+      kind: 'portfolio-breakdown';
+      currency: string;
+      startDate: string;
+      endDate: string;
+      totalStartValue: number;
+      totalEndValue: number;
+      holdings: {
+        symbol: string;
+        quantityShares: number;
+        startClose: number;
+        endClose: number;
+        startValue: number;
+        endValue: number;
+        priceChangeIdr: number;
+        startWeightFraction: number;
+        weightFraction: number;
+        contributionFraction: number;
+      }[];
+    }
+  | {
+      // P06: each holding's weight on every consumed date, which is exactly the
+      // series the allocation lines plot. Weights on one date sum to 1.
+      kind: 'portfolio-weight-history';
+      currency: string;
+      points: {
+        date: string;
+        total: number;
+        entries: {
+          symbol: string;
+          quantityShares: number;
+          close: number;
+          value: number;
+          weightFraction: number;
+        }[];
+      }[];
     };
 
 export interface Fact {

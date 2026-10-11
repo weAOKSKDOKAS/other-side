@@ -7,9 +7,10 @@
 // BriefPortfolioValue is the compact summary the Brief screen embeds under the
 // holding rows: the same model, session controls and evidence, one value chart.
 
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { buildApprovedClaims, type ApprovedClaim } from '../ai/claims';
 import { usePortfolioAnalytics } from '../data/portfolioPrices';
+import { briefCutoffMs } from '../engine/brief';
 import { buildPortfolioEvidenceView, type EvidenceView } from '../engine/evidence';
 import { pickText, type FactsContext, type FactKey, type Fact } from '../engine/facts';
 import { portfolioAnalyticsContext, buildPortfolioFacts } from '../engine/portfolioFacts';
@@ -20,6 +21,7 @@ import { EvidenceButton } from './EvidenceButton';
 import { EvidenceDrawer } from './EvidenceDrawer';
 import { AllocationBars, ContributionBars, idrCompact, signedPercent } from './PortfolioCharts';
 import {
+  PortfolioAllocationChart as PortfolioAllocationChartSync,
   PortfolioPerformanceChart as PortfolioPerformanceChartSync,
   PortfolioValueChart as PortfolioValueChartSync,
 } from './charts/PortfolioLineCharts';
@@ -33,16 +35,23 @@ const PortfolioValueChart = import.meta.env.SSR
 const PortfolioPerformanceChart = import.meta.env.SSR
   ? PortfolioPerformanceChartSync
   : lazy(() => import('./charts/PortfolioLineCharts').then((m) => ({ default: m.PortfolioPerformanceChart })));
+const PortfolioAllocationChart = import.meta.env.SSR
+  ? PortfolioAllocationChartSync
+  : lazy(() => import('./charts/PortfolioLineCharts').then((m) => ({ default: m.PortfolioAllocationChart })));
 
 type Translate = (key: MessageKey, vars?: Record<string, string>) => string;
 
 const UNAVAILABLE_KEYS: Record<PortfolioUnavailableCode, MessageKey> = {
   'no-owned': 'analytics.unavailable.no-owned',
   'missing-quantity': 'analytics.unavailable.missing-quantity',
+  'invalid-quantity': 'analytics.unavailable.invalid-quantity',
+  'invalid-sessions': 'analytics.unavailable.invalid-sessions',
   'missing-prices': 'analytics.unavailable.missing-prices',
   'currency-mismatch': 'analytics.unavailable.currency-mismatch',
   'mixed-sources': 'analytics.unavailable.mixed-sources',
+  'unknown-session-completion': 'analytics.unavailable.unknown-session-completion',
   'insufficient-common-closes': 'analytics.unavailable.insufficient-common-closes',
+  'unsafe-arithmetic': 'analytics.unavailable.unsafe-arithmetic',
   'zero-denominator': 'analytics.unavailable.zero-denominator',
 };
 
@@ -64,6 +73,10 @@ export function PortfolioAnalyticsCard() {
   const [sessions, setSessions] = useState(5);
   const [evidenceRequest, setEvidenceRequest] = useState<{ factId: string; trigger: HTMLButtonElement } | null>(null);
   const { prices, result } = usePortfolioAnalytics(sessions);
+
+  // A changed window or language is a different context, so an open drawer
+  // closes rather than showing numbers the card no longer states.
+  useEffect(() => setEvidenceRequest(null), [sessions, locale]);
 
   const analytics = result !== null && result.kind === 'ok' ? result.analytics : null;
 
@@ -151,9 +164,11 @@ export function PortfolioAnalyticsCard() {
   const model = analytics as PortfolioAnalytics;
   const windowLabel = `${formatSessionDate(model.startDate, locale)} – ${formatSessionDate(model.endDate, locale)}`;
   const p01 = factId('P01');
-  const p02 = factId('P02');
-  const p03 = factId('P03');
   const p04 = factId('P04');
+  // P05 is the complete per-symbol breakdown, so a row's number opens a fact
+  // that carries its own symbol rather than the largest holding's. P02 and P03
+  // stay as the summary facts behind the explain sentences.
+  const p05 = factId('P05');
 
   const tabs: readonly TabSpec[] = [
     {
@@ -226,7 +241,7 @@ export function PortfolioAnalyticsCard() {
       label: t('analytics.tabAllocation'),
       content: (
         <div>
-          <AllocationBars analytics={model} locale={locale} factId={p03} onOpenEvidence={openEvidence} />
+          <AllocationBars analytics={model} locale={locale} factId={p05} onOpenEvidence={openEvidence} />
           <p className="note mt-3">{t('analytics.allocation.note', { date: formatSessionDate(model.endDate, locale) })}</p>
         </div>
       ),
@@ -236,7 +251,7 @@ export function PortfolioAnalyticsCard() {
       label: t('analytics.tabContribution'),
       content: (
         <div>
-          <ContributionBars analytics={model} locale={locale} factId={p02} onOpenEvidence={openEvidence} />
+          <ContributionBars analytics={model} locale={locale} factId={p05} onOpenEvidence={openEvidence} />
           <p className="note mt-3">
             {t('analytics.contribution.note', {
               start: formatSessionDate(model.startDate, locale),
@@ -341,13 +356,21 @@ export function PortfolioAnalyticsCard() {
   );
 }
 
-export function BriefPortfolioValue() {
+export function BriefPortfolioValue({ morning }: { morning: string | null }) {
   const { t, locale } = useTranslation();
   const taxonomyVersion = useContextStore((state) => state.taxonomyVersion);
   const claimVersion = useContextStore((state) => state.claimVersion);
   const [sessions, setSessions] = useState(5);
   const [evidenceRequest, setEvidenceRequest] = useState<{ factId: string; trigger: HTMLButtonElement } | null>(null);
-  const { prices, result } = usePortfolioAnalytics(sessions);
+  // The selected morning decides which sessions a price may come from, so an
+  // August Brief can never expose a September value in the visible UI, the DOM, a
+  // tooltip, the evidence or the explanation.
+  const cutoffMs = useMemo(() => (morning !== null ? briefCutoffMs(morning) : null), [morning]);
+  const { prices, result } = usePortfolioAnalytics(sessions, cutoffMs);
+
+  // An open drawer describes one context. A changed morning, window or language
+  // closes it instead of leaving the previous context's numbers on screen.
+  useEffect(() => setEvidenceRequest(null), [morning, sessions, locale]);
 
   const analytics = result !== null && result.kind === 'ok' ? result.analytics : null;
 
@@ -373,6 +396,9 @@ export function BriefPortfolioValue() {
     [approved],
   );
   const p01 = factsByKey?.get('P01')?.fact_id ?? '';
+  // The dated weight history: every weight the allocation lines print, including
+  // the legend's start, end and change, opens this fact.
+  const p06 = factsByKey?.get('P06')?.fact_id ?? '';
 
   const openEvidence = (factId: string, trigger: HTMLButtonElement) => setEvidenceRequest({ factId, trigger });
 
@@ -412,6 +438,39 @@ export function BriefPortfolioValue() {
   const model = analytics as PortfolioAnalytics;
   const windowLabel = `${formatSessionDate(model.startDate, locale)} – ${formatSessionDate(model.endDate, locale)}`;
 
+  // Allocation opens first: the weight lines are what the selected 3/5/7 window
+  // actually changed. Both tabs read the same window, so the session controls
+  // above move them together.
+  const chartTabs: readonly TabSpec[] = [
+    {
+      id: 'performance',
+      label: t('analytics.tabPerformance'),
+      content: (
+        <Suspense fallback={<div className="h-40 w-full" aria-hidden="true" />}>
+          <PortfolioValueChart analytics={model} locale={locale} compact />
+        </Suspense>
+      ),
+    },
+    {
+      id: 'allocation',
+      label: t('analytics.tabAllocation'),
+      content: (
+        <div>
+          <Suspense fallback={<div className="h-40 w-full" aria-hidden="true" />}>
+            <PortfolioAllocationChart
+              analytics={model}
+              locale={locale}
+              factId={p06}
+              onOpenEvidence={openEvidence}
+              compact
+            />
+          </Suspense>
+          <p className="note mt-2">{t('analytics.allocationDrift')}</p>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -449,9 +508,12 @@ export function BriefPortfolioValue() {
         </span>
       </div>
       <div className="mt-3">
-        <Suspense fallback={<div className="h-40 w-full" aria-hidden="true" />}>
-          <PortfolioValueChart analytics={model} locale={locale} compact />
-        </Suspense>
+        <Tabs
+          tabs={chartTabs}
+          ariaLabel={t('analytics.chartTabsLabel')}
+          idPrefix="brief-portfolio"
+          initialTab="allocation"
+        />
       </div>
       <p className="note mt-2">{t('brief.valueNote')}</p>
       {prices.failures.length > 0 ? <PriceFailureNotes failures={prices.failures} /> : null}
