@@ -281,6 +281,7 @@
       "close": "收盘价（印尼盾）",
       "unknownClose": "未知",
       "note": "缺失的收盘价是未知而非零；模型只使用每个持仓都有收盘价的日期。",
+      "consumed": "表中仅列出本次计算使用的{count}个收盘价。源历史共{total}个日线，{first}至{last}。",
       "basis": {
         "provider-daily-unadjusted": "供应商日度数据，未调整",
         "sample-fixture-daily": "虚构样本数据"

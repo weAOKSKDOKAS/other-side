@@ -26,9 +26,12 @@ export function idrCompact(value: number, locale: Locale): string {
   return `Rp${new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(abs)}`;
 }
 
+// The magnitude is formatted and the sign is added once, so a negative fraction
+// prints one minus sign rather than the sign character followed by the digit
+// string's own hyphen. A value that rounds to zero prints no sign at all.
 export function signedPercent(fraction: number, locale: Locale): string {
   const pct = Math.round(fraction * 1000) / 10;
-  const digits = pct.toFixed(1);
+  const digits = Math.abs(pct).toFixed(1);
   const body = locale === 'id' ? digits.replace('.', ',') : digits;
   const sign = pct > 0 ? '+' : pct < 0 ? '\u2212' : '';
   return `${sign}${body}%`;
@@ -46,10 +49,13 @@ export function signedPoints(fraction: number, locale: Locale): string {
   return `${sign}${body}`;
 }
 
+// An unsigned percentage magnitude. Weights are never negative, but the sign is
+// still handled here so a negative input cannot print a bare ASCII hyphen.
 export function plainPercent(fraction: number, locale: Locale): string {
   const pct = Math.round(fraction * 1000) / 10;
-  const digits = pct.toFixed(1);
-  return locale === 'id' ? digits.replace('.', ',') : digits;
+  const digits = Math.abs(pct).toFixed(1);
+  const body = locale === 'id' ? digits.replace('.', ',') : digits;
+  return pct < 0 ? `\u2212${body}` : body;
 }
 
 // Neutral horizontal bars: each owned holding's share of the modelled end

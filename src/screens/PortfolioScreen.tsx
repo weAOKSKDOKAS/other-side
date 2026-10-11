@@ -8,6 +8,7 @@ import { useDialogTrap } from '../components/useDialogTrap';
 import { INSTRUMENTS, instrumentExchange, instrumentNameText, type Instrument } from '../data/instruments';
 import { formatSessionDate, useTranslation } from '../i18n';
 import { useContextStore, type PortfolioEntry, type PortfolioList } from '../store/contextStore';
+import '../layout.css';
 
 function parseAmount(raw: string): number | null {
   const trimmed = raw.trim();
@@ -58,8 +59,8 @@ export function PortfolioScreen() {
   const watchlist = portfolio.filter((entry) => entry.list === 'watchlist');
 
   return (
-    <section aria-labelledby="portfolio-title" className="space-y-4">
-      <header id="portfolio-header" className="card card-pad">
+    <section aria-labelledby="portfolio-title" className="page-stack">
+      <header id="portfolio-header" className="page-hero">
         <div className="flex items-center gap-2.5">
           <span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-brand" />
           <h1 id="portfolio-title" className="text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">
@@ -67,8 +68,10 @@ export function PortfolioScreen() {
           </h1>
         </div>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{t('portfolio.intro')}</p>
+      </header>
 
-        <div className="mt-5 border-t border-line pt-4">
+      <div className="card card-pad">
+        <div>
           <label htmlFor="portfolio-search" className="eyebrow">
             {t('portfolio.search')}
           </label>
@@ -140,7 +143,7 @@ export function PortfolioScreen() {
         </div>
         <p className="note mt-3">{t('portfolio.sampleHint')}</p>
         <p className="note mt-1.5">{t('portfolio.storageNote')}</p>
-      </header>
+      </div>
 
       <HoldingSection
         id="portfolio-owned"
@@ -265,7 +268,7 @@ function HoldingSection({
   return (
     <section aria-labelledby={id} className="card card-pad">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={id} className="text-base font-semibold tracking-tight">
+        <h2 id={id} className="text-xl font-semibold tracking-tight">
           {heading}
         </h2>
         <span className="chip chip-line tabular-nums">{t('portfolio.entriesCount', { count: String(entries.length) })}</span>

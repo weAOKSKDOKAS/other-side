@@ -5,7 +5,18 @@ export function tickLabel(value: number): string {
   return `${text}k`;
 }
 
-export function yAxisTicks(min: number, max: number, targetCount = 5): number[] {
+// Ticks are deduplicated by the label the axis actually prints, so two values
+// that would render identically cannot both draw a gridline. The default is the
+// broker thousands formatter every existing lot and value axis uses; a chart
+// whose axis prints something else passes its own formatter, because deduplicating
+// percentage ticks through a thousands formatter collapses distinct values
+// (20, 40, 60 and 80 all become "0k" or "0.1k") and silently drops half of them.
+export function yAxisTicks(
+  min: number,
+  max: number,
+  targetCount = 5,
+  labelFor: (value: number) => string = tickLabel,
+): number[] {
   if (!Number.isFinite(min) || !Number.isFinite(max) || max < min) return [];
   if (max === min) return [min];
   const rawStep = (max - min) / targetCount;
@@ -18,7 +29,7 @@ export function yAxisTicks(min: number, max: number, targetCount = 5): number[] 
   const count = Math.floor((max - first) / step + 1e-9);
   for (let index = 0; index <= count; index += 1) {
     const value = first + index * step;
-    const label = tickLabel(value);
+    const label = labelFor(value);
     if (seen.has(label)) continue;
     seen.add(label);
     ticks.push(value);

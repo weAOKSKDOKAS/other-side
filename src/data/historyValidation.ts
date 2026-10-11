@@ -66,3 +66,41 @@ export function isOrderedUniqueDates(dates: readonly string[]): boolean {
   }
   return true;
 }
+
+// A supplied OHLCV field is either absent, an explicit null, or a number that
+// satisfies its own rule. Absent and null are unknown, which is a legitimate
+// answer. A wrong type or an out-of-range number is malformed, and the whole
+// answer is refused rather than repaired: turning a supplied "-5" or "12.5" into
+// null would present a broken provider answer as a series with a missing close,
+// which reads as an unknown session instead of as a fault.
+export type SuppliedField = { ok: true; value: number | null } | { ok: false; reason: string };
+
+// Names the supplied type, never its content, so a provider's own payload is not
+// echoed back into a message that is rendered on screen.
+function describeType(value: unknown): string {
+  if (value === null) return 'null';
+  if (Array.isArray(value)) return 'an array';
+  return typeof value === 'number' ? 'a non-finite number' : `a ${typeof value}`;
+}
+
+export function suppliedPrice(value: unknown, where: string): SuppliedField {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return { ok: false, reason: `${where} was ${describeType(value)}, not a finite number` };
+  }
+  if (value <= 0) {
+    return { ok: false, reason: `${where} was not a positive price` };
+  }
+  return { ok: true, value };
+}
+
+export function suppliedCount(value: unknown, where: string): SuppliedField {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return { ok: false, reason: `${where} was ${describeType(value)}, not a finite number` };
+  }
+  if (!Number.isSafeInteger(value) || value < 0) {
+    return { ok: false, reason: `${where} was not a non-negative integer count` };
+  }
+  return { ok: true, value };
+}

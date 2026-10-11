@@ -281,6 +281,7 @@
       "close": "Close (IDR)",
       "unknownClose": "Unknown",
       "note": "A missing close is unknown, not zero; the model uses only dates where every holding has a close.",
+      "consumed": "Only the {count} closes this calculation consumed are listed. The source history holds {total} daily bars, {first} to {last}.",
       "basis": {
         "provider-daily-unadjusted": "Provider daily bars, unadjusted",
         "sample-fixture-daily": "Fictional sample fixture"

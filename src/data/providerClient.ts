@@ -5,7 +5,14 @@
 // Every field is validated here because it crosses a trust boundary. Anything
 // unrecognised becomes an honest unavailable state rather than a partial guess.
 
-import { isCalendarDate, isIanaTimeZone, isOrderedUniqueDates, isTimestamp } from './historyValidation';
+import {
+  isCalendarDate,
+  isIanaTimeZone,
+  isOrderedUniqueDates,
+  isTimestamp,
+  suppliedCount,
+  suppliedPrice,
+} from './historyValidation';
 
 export interface ProviderStatus {
   adapter: string | null;
@@ -227,57 +234,69 @@ function parseMatches(value: unknown): ProviderMatch[] | null {
   return matches;
 }
 
-// Prices must be positive to count as prices; counts may legitimately be zero.
-function positivePrice(value: unknown): number | null {
-  const num = number(value);
-  return num !== null && num > 0 ? num : null;
-}
+// A supplied field that is malformed is a refusal with its own reason, never a
+// silent null. Absent and explicit null stay unknown.
+type HistoryParse = { ok: true; history: ProviderPriceHistory } | { ok: false; reason: string };
 
-function count(value: unknown): number | null {
-  const num = number(value);
-  return num !== null && num >= 0 ? num : null;
-}
-
-function parseHistory(value: unknown): ProviderPriceHistory | null {
-  if (typeof value !== 'object' || value === null) return null;
+function parseHistory(value: unknown): HistoryParse {
+  const unreadable = (reason: string): HistoryParse => ({ ok: false, reason });
+  if (typeof value !== 'object' || value === null) return unreadable('history answer was not an object');
   const record = value as Record<string, unknown>;
   const symbol = text(record.symbol);
-  if (symbol === null) return null;
+  if (symbol === null) return unreadable('history answer had no symbol');
   // A malformed provenance value is a refusal, not a usable price: the fetch
   // time must be a real instant and the timezone must resolve, or the bars
   // cannot be dated honestly.
-  if (!isTimestamp(record.fetchedAt)) return null;
+  if (!isTimestamp(record.fetchedAt)) return unreadable('history answer had no usable fetch time');
   const fetchedAt = record.fetchedAt;
-  if (record.priceBasis !== 'provider-daily-unadjusted') return null;
-  if (!isIanaTimeZone(record.exchangeTimezone)) return null;
+  if (record.priceBasis !== 'provider-daily-unadjusted') {
+    return unreadable('history answer had an unrecognized price basis');
+  }
+  if (!isIanaTimeZone(record.exchangeTimezone)) {
+    return unreadable('history answer had an unresolvable exchange timezone');
+  }
   const exchangeTimezone = record.exchangeTimezone;
-  if (!Array.isArray(record.bars) || record.bars.length === 0) return null;
+  if (!Array.isArray(record.bars) || record.bars.length === 0) return unreadable('history answer had no daily bars');
   const bars: ProviderHistoryBar[] = [];
   for (const entry of record.bars) {
-    if (typeof entry !== 'object' || entry === null) return null;
+    if (typeof entry !== 'object' || entry === null) return unreadable('a daily bar was not an object');
     const barRecord = entry as Record<string, unknown>;
     // A real calendar date: "2026-02-31" is rejected rather than normalized
     // into March by the platform's date parser.
-    if (!isCalendarDate(barRecord.date)) return null;
+    if (!isCalendarDate(barRecord.date)) return unreadable('a daily bar was not a real calendar date');
+    const where = `bar ${barRecord.date}`;
+    const open = suppliedPrice(barRecord.open, `${where} open`);
+    const high = suppliedPrice(barRecord.high, `${where} high`);
+    const low = suppliedPrice(barRecord.low, `${where} low`);
+    const close = suppliedPrice(barRecord.close, `${where} close`);
+    const volume = suppliedCount(barRecord.volume, `${where} volume`);
+    for (const field of [open, high, low, close, volume]) {
+      if (!field.ok) return unreadable(field.reason);
+    }
     bars.push({
       date: barRecord.date,
-      open: positivePrice(barRecord.open),
-      high: positivePrice(barRecord.high),
-      low: positivePrice(barRecord.low),
-      close: positivePrice(barRecord.close),
-      volume: count(barRecord.volume),
+      open: open.ok ? open.value : null,
+      high: high.ok ? high.value : null,
+      low: low.ok ? low.value : null,
+      close: close.ok ? close.value : null,
+      volume: volume.ok ? volume.value : null,
     });
   }
-  if (!isOrderedUniqueDates(bars.map((bar) => bar.date))) return null;
+  if (!isOrderedUniqueDates(bars.map((bar) => bar.date))) {
+    return unreadable('daily bars were not strictly ordered and unique');
+  }
   return {
-    symbol,
-    currency: text(record.currency),
-    exchangeTimezone,
-    exchangeName: text(record.exchangeName),
-    source: text(record.source) ?? 'unknown',
-    fetchedAt,
-    priceBasis: 'provider-daily-unadjusted',
-    bars,
+    ok: true,
+    history: {
+      symbol,
+      currency: text(record.currency),
+      exchangeTimezone,
+      exchangeName: text(record.exchangeName),
+      source: text(record.source) ?? 'unknown',
+      fetchedAt,
+      priceBasis: 'provider-daily-unadjusted',
+      bars,
+    },
   };
 }
 
@@ -360,13 +379,19 @@ export async function fetchProviderHistory(
       },
     };
   }
-  const history = parseHistory(payload?.history);
-  if (history === null || status === null) {
+  const parsed = parseHistory(payload?.history);
+  if (!parsed.ok || status === null) {
     return {
       ok: false,
-      failure: { kind: 'error', code: 'BAD_RESPONSE', message: 'history answer could not be read', status },
+      failure: {
+        kind: 'error',
+        code: parsed.ok ? 'BAD_RESPONSE' : 'MALFORMED_HISTORY',
+        message: parsed.ok ? 'history answer could not be read' : parsed.reason,
+        status,
+      },
     };
   }
+  const history = parsed.history;
   if (history.symbol.trim().toUpperCase() !== symbol.trim().toUpperCase()) {
     return {
       ok: false,

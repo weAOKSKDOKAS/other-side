@@ -47,7 +47,13 @@ export interface EvidencePriceSeries {
   priceBasis: 'provider-daily-unadjusted' | 'sample-fixture-daily';
   source: string;
   dataVersion: string;
+  // The consumed window only, in date order. A three-session calculation lists
+  // four closes, not the whole fixture: unconsumed dates are not evidence for a
+  // number that was never computed from them.
   bars: { date: string; close: number | null }[];
+  // The full source history those bars came from, kept separate so the drawer can
+  // still state what was available without presenting it as calculation evidence.
+  sourceHistory: { firstDate: string; lastDate: string; barCount: number } | null;
 }
 
 export interface EvidenceView {
@@ -189,23 +195,32 @@ export function buildPortfolioEvidenceView(
     .filter((claim) => claim.available && claim.facts.includes(fact.key))
     .map((claim) => toClaimView(claim, factsByKey, locale));
 
-  const prices: EvidencePriceSeries[] = input.series.map((series) => ({
+  // The exact date set the arithmetic consumed, taken from the value series so a
+  // chart, a fact's source sessions and this table can never disagree.
+  const consumed = new Set(input.analytics.valueSeries.map((point) => point.date));
+
+  const toPriceSeries = (series: PriceSeries): EvidencePriceSeries => ({
     symbol: series.symbol,
     currency: series.currency,
     priceBasis: series.priceBasis,
     source: series.source,
     dataVersion: series.dataVersion,
-    bars: series.bars.map((bar) => ({ date: bar.date, close: bar.close })),
-  }));
+    bars: series.bars
+      .filter((bar) => consumed.has(bar.date))
+      .map((bar) => ({ date: bar.date, close: bar.close })),
+    sourceHistory:
+      series.bars.length === 0
+        ? null
+        : {
+            firstDate: series.bars[0]!.date,
+            lastDate: series.bars[series.bars.length - 1]!.date,
+            barCount: series.bars.length,
+          },
+  });
+
+  const prices: EvidencePriceSeries[] = input.series.map(toPriceSeries);
   if (input.benchmarkSeries !== null) {
-    prices.push({
-      symbol: input.benchmarkSeries.symbol,
-      currency: input.benchmarkSeries.currency,
-      priceBasis: input.benchmarkSeries.priceBasis,
-      source: input.benchmarkSeries.source,
-      dataVersion: input.benchmarkSeries.dataVersion,
-      bars: input.benchmarkSeries.bars.map((bar) => ({ date: bar.date, close: bar.close })),
-    });
+    prices.push(toPriceSeries(input.benchmarkSeries));
   }
 
   return {

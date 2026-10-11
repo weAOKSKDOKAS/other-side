@@ -41,6 +41,12 @@ export interface PriceSeries {
   // When this answer was fetched. Provenance only: it never decides whether a
   // price session is available, which the completion rule below does.
   fetchedAt: string;
+  // The instant these bars were observed, or null when the series carries no
+  // live observation at all. A fixture is historical by construction, so its
+  // bars are complete on their own dates; a provider answer is an observation,
+  // and one taken before a session closed captured values that were still
+  // moving. Nothing but a fresh observation can make such a bar final.
+  observedAtMs: number | null;
   priceBasis: PriceBasis;
   // The stable part of the version, before the consumed-bars identity. Kept so
   // restricting a series to a window can rebuild the version without guessing.
@@ -102,6 +108,13 @@ function composeSeries(input: Omit<PriceSeries, 'dataVersion'>): PriceSeries {
   return { ...input, dataVersion: `${input.versionRoot}:${end}:${input.bars.length}:${identity}` };
 }
 
+// An observation instant that cannot be read stays null rather than becoming
+// "now", because a guessed observation time would let a stale answer look final.
+function observationMs(fetchedAt: string): number | null {
+  const parsed = Date.parse(fetchedAt);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 export function providerSeries(history: ProviderPriceHistory): PriceSeries {
   return composeSeries({
     symbol: history.symbol,
@@ -110,6 +123,7 @@ export function providerSeries(history: ProviderPriceHistory): PriceSeries {
     exchangeName: history.exchangeName,
     source: history.source,
     fetchedAt: history.fetchedAt,
+    observedAtMs: observationMs(history.fetchedAt),
     priceBasis: 'provider-daily-unadjusted',
     versionRoot: 'provider-history-v2',
     bars: history.bars,
@@ -124,6 +138,9 @@ export function sampleSeries(document: PricesDocument): PriceSeries {
     exchangeName: document.exchangeName,
     source: document.source,
     fetchedAt: `${document.version}`,
+    // A fixture has no observation instant: its bars are reviewed historical
+    // data, so the cutoff rule alone decides which of them a view may consume.
+    observedAtMs: null,
     priceBasis: 'sample-fixture-daily',
     versionRoot: document.version,
     bars: document.bars,
@@ -189,12 +206,21 @@ export type EligibleBarsResult = { ok: true; bars: PriceBar[] } | { ok: false; r
 // or before the cutoff instant, so an unfinished current day and any future date
 // are excluded. Bars whose session end cannot be established fail closed,
 // because an unknown completion state is not an available price.
+//
+// Session time alone cannot establish that an observation is final. An answer
+// fetched at 15:58 carries today's bar with values that were still moving, and
+// reading that same answer at 16:02 would find its session end in the past and
+// promote a pre-close price into a closing price. The second condition ties
+// eligibility to when the bars were observed, not to when they are read, so a
+// cached or replayed answer stays ineligible until a fresh observation taken
+// after the close replaces it.
 export function eligibleBars(series: PriceSeries, cutoffMs: number): EligibleBarsResult {
   const bars: PriceBar[] = [];
   for (const bar of series.bars) {
     const end = sessionEndUtcMs(bar.date, series.exchangeTimezone);
     if (end === null) return { ok: false, reason: 'unknown-session-completion' };
     if (end > cutoffMs) continue;
+    if (series.observedAtMs !== null && end > series.observedAtMs) continue;
     bars.push(bar);
   }
   return { ok: true, bars };

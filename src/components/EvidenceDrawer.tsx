@@ -242,6 +242,16 @@ export function EvidenceDrawer({
                           </tbody>
                         </table>
                       </div>
+                      {series.sourceHistory !== null ? (
+                        <p className="note mt-1.5">
+                          {t('evidence.prices.consumed', {
+                            count: String(series.bars.length),
+                            total: String(series.sourceHistory.barCount),
+                            first: formatSessionDate(series.sourceHistory.firstDate, locale),
+                            last: formatSessionDate(series.sourceHistory.lastDate, locale),
+                          })}
+                        </p>
+                      ) : null}
                     </section>
                   ))}
                   <p className="note">{t('evidence.prices.note')}</p>

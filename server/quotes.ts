@@ -13,7 +13,16 @@
 // No credential is read from a request. The base URL and the enable flag come
 // from process.env like every other server setting.
 
-import { isCalendarDate, isIanaTimeZone, isOrderedUniqueDates, isTimestamp } from '../src/data/historyValidation';
+import {
+  isCalendarDate,
+  isIanaTimeZone,
+  isOrderedUniqueDates,
+  isTimestamp,
+  suppliedCount,
+  suppliedPrice,
+  type SuppliedField,
+} from '../src/data/historyValidation';
+import { sessionEndUtcMs } from '../src/engine/portfolio';
 
 export type QuoteErrorCode =
   | 'DISABLED'
@@ -203,15 +212,13 @@ function parseSearchMatches(payload: unknown): ProviderMatch[] {
   return matches;
 }
 
-// Prices must be positive to count as prices; counts may legitimately be zero.
-function asPositive(value: unknown): number | null {
-  const num = asNumber(value);
-  return num !== null && num > 0 ? num : null;
-}
-
-function asCount(value: unknown): number | null {
-  const num = asNumber(value);
-  return num !== null && num >= 0 ? num : null;
+// A supplied field is either absent (unknown), an explicit null (unknown) or a
+// number that satisfies its own rule. Anything else is refused with an honest
+// error rather than being rewritten into null, which would report a broken
+// provider answer as a day with a missing close.
+function barField(read: SuppliedField): number | null {
+  if (read.ok) return read.value;
+  throw new QuoteError('UNAVAILABLE', read.reason);
 }
 
 // The chart envelope also answers a daily-history request. Bars are dated in
@@ -290,13 +297,14 @@ function parseChartHistory(symbol: string, payload: unknown, source: string): Pr
       throw new QuoteError('UNAVAILABLE', 'daily bars repeated or reversed a date');
     }
     previousDate = date;
+    const where = `bar ${index} (${date})`;
     bars.push({
       date,
-      open: asPositive(seriesValue('open', index)),
-      high: asPositive(seriesValue('high', index)),
-      low: asPositive(seriesValue('low', index)),
-      close: asPositive(seriesValue('close', index)),
-      volume: asCount(seriesValue('volume', index)),
+      open: barField(suppliedPrice(seriesValue('open', index), `${where} open`)),
+      high: barField(suppliedPrice(seriesValue('high', index), `${where} high`)),
+      low: barField(suppliedPrice(seriesValue('low', index), `${where} low`)),
+      close: barField(suppliedPrice(seriesValue('close', index), `${where} close`)),
+      volume: barField(suppliedCount(seriesValue('volume', index), `${where} volume`)),
     });
   }
   return assertHistorySendable({
@@ -331,6 +339,32 @@ function assertHistorySendable(history: PriceHistory): PriceHistory {
     throw new QuoteError('UNAVAILABLE', 'daily bars were not strictly ordered and unique');
   }
   return history;
+}
+
+// A daily bar is a closing price only once its regular session has ended. An
+// answer fetched mid-session carries a bar for the current day whose values are
+// still moving, and once that answer is cached the clock keeps advancing while
+// the observation does not: ten minutes later the session end is in the past and
+// a reader would take the pre-close bar for a completed close. Excluding it here,
+// before caching, means no cached answer can ever be promoted into a closing
+// price. The first fresh fetch after the close supplies the real one.
+//
+// Current-session prices stay a separate surface: the quote endpoint still
+// reports them, and this only governs the completed daily closes used to value a
+// portfolio.
+function completedSessionsOnly(history: PriceHistory): PriceHistory {
+  const observedAtMs = Date.parse(history.fetchedAt);
+  if (!Number.isFinite(observedAtMs)) return history;
+  const bars = history.bars.filter((bar) => {
+    const end = sessionEndUtcMs(bar.date, history.exchangeTimezone);
+    // A session end that cannot be established is left in place so the client
+    // refuses it as unknown completion instead of the server guessing a date.
+    return end === null || end <= observedAtMs;
+  });
+  if (bars.length === 0) {
+    throw new QuoteError('UNAVAILABLE', 'provider returned no completed daily sessions');
+  }
+  return bars.length === history.bars.length ? history : { ...history, bars };
 }
 
 export interface YahooAdapterOptions {
@@ -429,7 +463,7 @@ export function createProviderTracker(adapter: QuoteAdapter | null) {
         return cached.history;
       }
       try {
-        const history = await adapter.history(symbol, range, timeoutMs);
+        const history = completedSessionsOnly(await adapter.history(symbol, range, timeoutMs));
         checkedAt = history.fetchedAt;
         lastError = null;
         if (historyCache.size >= HISTORY_CACHE_MAX_ENTRIES) {

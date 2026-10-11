@@ -179,7 +179,9 @@ export function PortfolioPerformanceChart({ analytics, benchmarkSeries, locale }
     seriesValues.length > 1 ? Math.max((Math.max(...seriesValues) - Math.min(...seriesValues)) * 0.1, 0.005) : 0.005;
   const yMin = (seriesValues.length > 0 ? Math.min(...seriesValues) : -0.01) - pad;
   const yMax = (seriesValues.length > 0 ? Math.max(...seriesValues) : 0.01) + pad;
-  const yTicks = yAxisTicks(yMin, yMax);
+  // Deduplicated through the formatter this axis actually prints, so distinct
+  // percentages keep their own gridline.
+  const yTicks = yAxisTicks(yMin, yMax, 5, (value) => signedPercent(value, locale));
   const xTicks = xTickLabels(data.map((point) => point.label));
 
   return (
@@ -287,10 +289,12 @@ export function PortfolioAllocationChart({
   const pad = weights.length > 1 ? Math.max((Math.max(...weights) - Math.min(...weights)) * 0.1, 0.5) : 0.5;
   const yMin = Math.max((weights.length > 0 ? Math.min(...weights) : 0) - pad, 0);
   const yMax = (weights.length > 0 ? Math.max(...weights) : 100) + pad;
-  const yTicks = yAxisTicks(yMin, yMax);
-  const xTicks = xTickLabels(data.map((point) => point.label));
-
+  // The plotted values are already percentages, so the label divides by 100 once
+  // to reuse the fraction formatter. Deduplicating through it is what keeps 20,
+  // 40, 60 and 80 as four readable ticks rather than two.
   const percentTick = (value: number): string => `${plainPercent(value / 100, locale)}%`;
+  const yTicks = yAxisTicks(yMin, yMax, 5, percentTick);
+  const xTicks = xTickLabels(data.map((point) => point.label));
 
   return (
     <div>

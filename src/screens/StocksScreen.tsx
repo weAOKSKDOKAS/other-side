@@ -25,6 +25,7 @@ import { sessionAvailableAt } from '../engine/predicates';
 import { compareKind, type ComparisonKind } from '../engine/transactionLens';
 import { formatSessionDate, intlLocale, useTranslation } from '../i18n';
 import { useContextStore } from '../store/contextStore';
+import '../layout.css';
 
 type FilterId = 'verified' | 'sample' | 'broker' | 'actions' | 'financials' | 'liquidity';
 
@@ -222,8 +223,8 @@ export function StocksScreen() {
   ];
 
   return (
-    <section aria-labelledby="stocks-title" className="space-y-4">
-      <header id="stocks-header" className="card card-pad">
+    <section aria-labelledby="stocks-title" className="page-stack">
+      <header id="stocks-header" className="page-hero">
         <div className="flex items-center gap-2.5">
           <span aria-hidden="true" className="h-6 w-1 shrink-0 rounded-full bg-brand" />
           <h1 id="stocks-title" className="text-2xl font-semibold tracking-tight lg:text-[2rem] lg:leading-tight">

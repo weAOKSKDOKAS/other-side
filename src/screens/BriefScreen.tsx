@@ -20,6 +20,7 @@ import { buildStockView } from '../engine/stockView';
 import { WHAT_IF_PREFIX, whatIfBrokerCode } from '../engine/whatIf';
 import { formatSessionDate, useTranslation } from '../i18n';
 import { useContextStore, type PortfolioEntry } from '../store/contextStore';
+import '../layout.css';
 
 // The briefing calendar (mornings, holidays, gaps) is market level and shared by
 // every dataset in this prototype, so it is anchored to the verified case instead
@@ -164,93 +165,85 @@ export function BriefScreen() {
 
   if (calendar.status === 'error') {
     return (
-      <section aria-labelledby="brief-title">
-        <p className="eyebrow">{t('brief.morningLabel')}</p>
-        <h1 id="brief-title" className="mt-1 text-2xl font-semibold tracking-tight">
-          {t('brief.title')}
-        </h1>
-        <div className="mt-6">
-          <StateBlock title={t('states.error')} body={calendar.message} />
-        </div>
+      <section aria-labelledby="brief-title" className="page-stack">
+        <header className="page-hero">
+          <div className="page-hero-toolbar">
+            <p className="eyebrow">{t('brief.morningLabel')}</p>
+          </div>
+          <h1 id="brief-title">{t('brief.title')}</h1>
+        </header>
+        <StateBlock title={t('states.error')} body={calendar.message} />
       </section>
     );
   }
 
   if (calendar.status === 'loading' || resolution === null) {
     return (
-      <section aria-labelledby="brief-title">
-        <p className="eyebrow">{t('brief.morningLabel')}</p>
-        <h1 id="brief-title" className="mt-1 text-2xl font-semibold tracking-tight">
-          {t('brief.title')}
-        </h1>
-        <div className="mt-6">
-          <StateBlock title={t('states.loading')} />
-        </div>
+      <section aria-labelledby="brief-title" className="page-stack">
+        <header className="page-hero">
+          <div className="page-hero-toolbar">
+            <p className="eyebrow">{t('brief.morningLabel')}</p>
+          </div>
+          <h1 id="brief-title">{t('brief.title')}</h1>
+        </header>
+        <StateBlock title={t('states.loading')} />
       </section>
     );
   }
 
   return (
-    <section aria-labelledby="brief-title" className="space-y-4">
-      <header id="brief-header" className="card card-pad">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 max-w-3xl">
-            <p className="eyebrow">{t('brief.morningLabel')}</p>
-            <h1
-              id="brief-title"
-              className="mt-1 text-xl font-semibold leading-snug tracking-tight lg:text-2xl"
-            >
-              {headlineParts !== null && headlineTicker !== null && headlineSnapshot !== null ? (
-                <>
-                  <span className="tabular-nums">{headlineTicker}</span>
-                  <span aria-hidden="true" className="mx-2 text-mutedSoft">
-                    ·
-                  </span>
-                  <ClaimText
-                    parts={headlineParts}
-                    onOpenEvidence={(factId, trigger) =>
-                      openEvidence(headlineTicker, headlineSnapshot, factId, trigger)
-                    }
-                  />
-                </>
-              ) : headlineHasDataset && headline.status === 'loading' ? (
-                t('states.loading')
-              ) : (
-                t('brief.headlineFallback')
-              )}
-            </h1>
-            <p className="mt-2 text-sm text-muted">
-              {resolution.snapshot !== null && selectedMorning !== null
-                ? `${t('brief.briefingDate', { date: formatSessionDate(selectedMorning, locale) })} · ${t('scrubber.replayRule', { date: formatSessionDate(resolution.snapshot, locale) })}`
-                : t('brief.noSnapshot')}
-            </p>
-          </div>
-          <div className="flex shrink-0 items-start gap-2">
-            <details className="relative">
-              <summary className="btn btn-quiet cursor-pointer gap-1.5 px-3 py-2 text-sm">
-                <Icon name="expand" className="h-3.5 w-3.5" />
-                {t('brief.historyLabel')}
-              </summary>
-              <div className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-line bg-surface p-3 shadow-lift">
-                <label htmlFor="brief-date" className="eyebrow">
-                  {t('brief.dateLabel')}
-                </label>
-                <select
-                  id="brief-date"
-                  value={selectedMorning ?? ''}
-                  onChange={(event) => setBriefDate(event.target.value)}
-                  className="field mt-1.5"
-                >
-                  {mornings.map((morning) => (
-                    <option key={morning} value={morning}>
-                      {formatSessionDate(morning, locale)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </details>
-          </div>
+    <section aria-labelledby="brief-title" className="page-stack">
+      <header id="brief-header" className="page-hero">
+        <div className="page-hero-toolbar">
+          <p className="eyebrow">{t('brief.morningLabel')}</p>
+          <details className="page-history">
+            <summary className="btn btn-quiet cursor-pointer gap-1.5 px-3 py-2 text-sm">
+              <Icon name="expand" className="h-3.5 w-3.5" />
+              {t('brief.historyLabel')}
+            </summary>
+            <div>
+              <label htmlFor="brief-date" className="eyebrow">
+                {t('brief.dateLabel')}
+              </label>
+              <select
+                id="brief-date"
+                value={selectedMorning ?? ''}
+                onChange={(event) => setBriefDate(event.target.value)}
+                className="field mt-1.5"
+              >
+                {mornings.map((morning) => (
+                  <option key={morning} value={morning}>
+                    {formatSessionDate(morning, locale)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </details>
         </div>
+
+        <h1 id="brief-title">
+          {headlineParts !== null && headlineTicker !== null && headlineSnapshot !== null ? (
+            <>
+              <span className="page-headline-ticker tabular-nums">{headlineTicker}</span>
+              <ClaimText
+                parts={headlineParts}
+                onOpenEvidence={(factId, trigger) =>
+                  openEvidence(headlineTicker, headlineSnapshot, factId, trigger)
+                }
+              />
+            </>
+          ) : headlineHasDataset && headline.status === 'loading' ? (
+            t('states.loading')
+          ) : (
+            t('brief.headlineFallback')
+          )}
+        </h1>
+
+        <p className="page-date">
+          {resolution.snapshot !== null && selectedMorning !== null
+            ? `${t('brief.briefingDate', { date: formatSessionDate(selectedMorning, locale) })} · ${t('scrubber.replayRule', { date: formatSessionDate(resolution.snapshot, locale) })}`
+            : t('brief.noSnapshot')}
+        </p>
 
         {resolution.marketClosedToday ? (
           <p className="mt-4 rounded-lg border border-brand/35 bg-brand/10 px-3 py-2 text-sm font-medium text-brandDeep">
@@ -268,18 +261,16 @@ export function BriefScreen() {
         ) : null}
       </header>
 
-      <section aria-labelledby="brief-owned">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-          <h2 id="brief-owned" className="text-lg font-semibold tracking-tight lg:text-xl">
-            {t('brief.yourPortfolio')}
-          </h2>
+      <section aria-labelledby="brief-owned" className="page-section">
+        <div className="page-section-heading">
+          <h2 id="brief-owned">{t('brief.yourPortfolio')}</h2>
           <span className="chip chip-line tabular-nums">
             {t('portfolio.entriesCount', { count: String(owned.length) })}
           </span>
         </div>
 
         {owned.length === 0 ? (
-          <div className="card-inset mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3">
+          <div className="card-inset flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3">
             <p className="min-w-0 text-sm text-muted">{t('brief.emptyPortfolio')}</p>
             <div className="flex shrink-0 flex-wrap gap-2">
               <Link to="/portfolio" className="btn btn-primary px-3 py-1.5 text-xs">
@@ -292,7 +283,7 @@ export function BriefScreen() {
             </div>
           </div>
         ) : (
-          <div className="card card-pad mt-2">
+          <div className="card page-summary-card">
             <ul className="divide-y divide-line">
               {owned.map((entry) => (
                 <BriefCompactRow
@@ -311,45 +302,64 @@ export function BriefScreen() {
       </section>
 
       {owned.length > 0 ? (
-        <section aria-labelledby="brief-holding">
-          <h2 id="brief-holding" className="px-1 text-lg font-semibold tracking-tight lg:text-xl">
-            {t('brief.selectHolding')}
-          </h2>
-          <div className="mt-2 space-y-3">
+        <section aria-labelledby="brief-holding" className="page-section">
+          <div className="page-section-heading">
+            <h2 id="brief-holding">{t('brief.selectHolding')}</h2>
             {owned.length > 1 && selectedOwned !== null ? (
-              <select
-                id="brief-owned-select"
-                aria-label={t('brief.selectHolding')}
-                value={selectedOwned}
-                onChange={(event) => setOwnedChoice(event.target.value)}
-                className="field max-w-xs"
-              >
-                {owned.map((entry) => (
-                  <option key={entry.ticker} value={entry.ticker}>
-                    {entry.ticker}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-            {ownedEntry !== null ? (
-              <AnalysisPanel entry={ownedEntry} morning={selectedMorning} onOpenEvidence={openEvidence} />
+              <div className="page-select">
+                <select
+                  id="brief-owned-select"
+                  aria-label={t('brief.selectHolding')}
+                  value={selectedOwned}
+                  onChange={(event) => setOwnedChoice(event.target.value)}
+                  className="field"
+                >
+                  {owned.map((entry) => (
+                    <option key={entry.ticker} value={entry.ticker}>
+                      {entry.ticker}
+                    </option>
+                  ))}
+                </select>
+              </div>
             ) : null}
           </div>
+          {ownedEntry !== null ? (
+            <AnalysisPanel entry={ownedEntry} morning={selectedMorning} onOpenEvidence={openEvidence} />
+          ) : null}
         </section>
       ) : null}
 
-      <section aria-labelledby="brief-watchlist">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 px-1">
-          <h2 id="brief-watchlist" className="text-lg font-semibold tracking-tight lg:text-xl">
-            {t('brief.watchlist')}
-          </h2>
-          <span className="chip chip-line tabular-nums">
-            {t('portfolio.entriesCount', { count: String(watchlist.length) })}
-          </span>
+      <section aria-labelledby="brief-watchlist" className="page-section">
+        <div className="page-section-heading">
+          <h2 id="brief-watchlist">{t('brief.watchlist')}</h2>
+          <div className="flex items-center gap-2">
+            <span className="chip chip-line tabular-nums">
+              {t('portfolio.entriesCount', { count: String(watchlist.length) })}
+            </span>
+            {watchlist.length > 1 && selectedWatch !== null ? (
+              <div className="page-select">
+                <label htmlFor="brief-watch-select" className="sr-only">
+                  {t('brief.selectWatch')}
+                </label>
+                <select
+                  id="brief-watch-select"
+                  value={selectedWatch}
+                  onChange={(event) => setWatchChoice(event.target.value)}
+                  className="field"
+                >
+                  {watchlist.map((entry) => (
+                    <option key={entry.ticker} value={entry.ticker}>
+                      {entry.ticker}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+          </div>
         </div>
 
         {watchlist.length === 0 ? (
-          <div className="card-inset mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3">
+          <div className="card-inset flex flex-wrap items-center justify-between gap-x-3 gap-y-2 p-3">
             <p className="min-w-0 text-sm text-muted">{t('brief.emptyWatchlist')}</p>
             <div className="flex shrink-0 flex-wrap gap-2">
               <Link to="/portfolio" className="btn btn-primary px-3 py-1.5 text-xs">
@@ -361,32 +371,9 @@ export function BriefScreen() {
               </Link>
             </div>
           </div>
-        ) : (
-          <div className="mt-2 space-y-3">
-            {watchlist.length > 1 && selectedWatch !== null ? (
-              <div className="max-w-xs">
-                <label htmlFor="brief-watch-select" className="eyebrow">
-                  {t('brief.selectWatch')}
-                </label>
-                <select
-                  id="brief-watch-select"
-                  value={selectedWatch}
-                  onChange={(event) => setWatchChoice(event.target.value)}
-                  className="field mt-1.5"
-                >
-                  {watchlist.map((entry) => (
-                    <option key={entry.ticker} value={entry.ticker}>
-                      {entry.ticker}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : null}
-            {watchEntry !== null ? (
-              <AnalysisPanel entry={watchEntry} morning={selectedMorning} onOpenEvidence={openEvidence} />
-            ) : null}
-          </div>
-        )}
+        ) : watchEntry !== null ? (
+          <AnalysisPanel entry={watchEntry} morning={selectedMorning} onOpenEvidence={openEvidence} />
+        ) : null}
       </section>
 
       {evidenceLayer !== null && evidenceView !== null && evidenceContext !== null ? (

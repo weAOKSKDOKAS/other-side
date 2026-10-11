@@ -281,6 +281,7 @@
       "close": "Penutupan (IDR)",
       "unknownClose": "Tidak diketahui",
       "note": "Penutupan yang hilang tidak diketahui, bukan nol; model hanya memakai tanggal ketika setiap kepemilikan memiliki penutupan.",
+      "consumed": "Hanya {count} harga penutupan yang dipakai perhitungan ini yang tercantum. Riwayat sumber berisi {total} bar harian, {first} sampai {last}.",
       "basis": {
         "provider-daily-unadjusted": "Bar harian penyedia, tanpa penyesuaian",
         "sample-fixture-daily": "Fixture sampel fiksi"
