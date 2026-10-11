@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DataModeChip } from '../components/DataModeChip';
 import { Icon } from '../components/Icon';
+import { PortfolioAnalyticsCard } from '../components/PortfolioAnalyticsCard';
 import { ProviderEntryCard } from '../components/ProviderEntryCard';
 import { useDialogTrap } from '../components/useDialogTrap';
 import { INSTRUMENTS, instrumentExchange, instrumentNameText, type Instrument } from '../data/instruments';
@@ -25,10 +26,12 @@ export function PortfolioScreen() {
   const setHoldingQuantity = useContextStore((state) => state.setHoldingQuantity);
   const setHoldingAveragePrice = useContextStore((state) => state.setHoldingAveragePrice);
   const loadSamplePortfolio = useContextStore((state) => state.loadSamplePortfolio);
+  const loadSampleAnalyticsPortfolio = useContextStore((state) => state.loadSampleAnalyticsPortfolio);
   const clearPortfolio = useContextStore((state) => state.clearPortfolio);
 
   const [query, setQuery] = useState('');
   const [confirmTrigger, setConfirmTrigger] = useState<HTMLButtonElement | null>(null);
+  const [analyticsConfirmTrigger, setAnalyticsConfirmTrigger] = useState<HTMLButtonElement | null>(null);
 
   const tracked = new Set(portfolio.map((entry) => entry.ticker));
   const normalizedQuery = query.trim().toLowerCase();
@@ -105,6 +108,20 @@ export function PortfolioScreen() {
             <Icon name="plus" className="h-3.5 w-3.5" />
             {t('portfolio.sample')}
           </button>
+          <button
+            type="button"
+            className="btn btn-quiet"
+            onClick={(event) => {
+              if (portfolio.length === 0) {
+                loadSampleAnalyticsPortfolio();
+                return;
+              }
+              setAnalyticsConfirmTrigger(event.currentTarget);
+            }}
+          >
+            <Icon name="stock" className="h-3.5 w-3.5" />
+            {t('portfolio.analyticsPreset')}
+          </button>
           <button type="button" className="btn btn-ghost" onClick={clearPortfolio} disabled={portfolio.length === 0}>
             <Icon name="trash" className="h-3.5 w-3.5" />
             {t('portfolio.clear')}
@@ -126,6 +143,8 @@ export function PortfolioScreen() {
         onAveragePrice={setHoldingAveragePrice}
       />
 
+      <PortfolioAnalyticsCard />
+
       <HoldingSection
         id="portfolio-watchlist"
         heading={t('portfolio.watchlist')}
@@ -145,6 +164,22 @@ export function PortfolioScreen() {
           onConfirm={() => {
             loadSamplePortfolio();
             setConfirmTrigger(null);
+          }}
+        />
+      ) : null}
+
+      {analyticsConfirmTrigger ? (
+        <SampleConfirmDialog
+          count={portfolio.length}
+          trigger={analyticsConfirmTrigger}
+          title={t('portfolio.analyticsConfirmTitle')}
+          body={t('portfolio.analyticsConfirmBody')}
+          confirmLabel={t('portfolio.analyticsConfirm')}
+          cancelLabel={t('portfolio.analyticsCancel')}
+          onCancel={() => setAnalyticsConfirmTrigger(null)}
+          onConfirm={() => {
+            loadSampleAnalyticsPortfolio();
+            setAnalyticsConfirmTrigger(null);
           }}
         />
       ) : null}
@@ -246,6 +281,8 @@ function HoldingSection({
                     inset
                     onList={(list) => onList(entry.ticker, list)}
                     onRemove={() => onRemove(entry.ticker)}
+                    onQuantity={(quantityShares) => onQuantity(entry.ticker, quantityShares)}
+                    onAveragePrice={(averagePrice) => onAveragePrice(entry.ticker, averagePrice)}
                   />
                 </li>
               );
@@ -342,16 +379,24 @@ function HoldingSection({
   );
 }
 
-// Loading the sample portfolio replaces the evaluator's own entries, so it asks
-// first instead of doing it silently.
+// Loading a sample portfolio or the sample analytics preset replaces the
+// evaluator's own entries, so both ask first instead of doing it silently.
 function SampleConfirmDialog({
   count,
   trigger,
+  title,
+  body,
+  confirmLabel,
+  cancelLabel,
   onCancel,
   onConfirm,
 }: {
   count: number;
   trigger: HTMLElement | null;
+  title?: string;
+  body?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
   onCancel: () => void;
   onConfirm: () => void;
 }) {
@@ -370,17 +415,17 @@ function SampleConfirmDialog({
         className="w-full max-w-md animate-sheet-in rounded-2xl border border-line bg-surface p-5 shadow-lift"
       >
         <h2 id="sample-confirm-title" className="text-base font-semibold tracking-tight">
-          {t('portfolio.sampleConfirmTitle')}
+          {title ?? t('portfolio.sampleConfirmTitle')}
         </h2>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          {t('portfolio.sampleConfirmBody', { count: String(count) })}
+          {body ?? t('portfolio.sampleConfirmBody', { count: String(count) })}
         </p>
         <div className="mt-4 flex flex-wrap justify-end gap-2">
           <button ref={closeRef} type="button" className="btn btn-quiet" onClick={onCancel}>
-            {t('portfolio.sampleCancel')}
+            {cancelLabel ?? t('portfolio.sampleCancel')}
           </button>
           <button type="button" className="btn btn-primary" onClick={onConfirm}>
-            {t('portfolio.sampleConfirm')}
+            {confirmLabel ?? t('portfolio.sampleConfirm')}
           </button>
         </div>
       </div>

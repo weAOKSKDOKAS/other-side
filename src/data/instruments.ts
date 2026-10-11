@@ -98,3 +98,19 @@ export const SAMPLE_PORTFOLIO: readonly { ticker: string; list: 'owned' | 'watch
   { ticker: 'SMPB', list: 'watchlist' },
   { ticker: 'SMPC', list: 'watchlist' },
 ];
+
+// The sample analytics preset is the offline analytics path: every owned
+// holding is a fictional fixture with a deterministic prices.json, so the
+// analytics card works without a provider. The verified SINI case stays on the
+// watchlist precisely because mixing a provider price with fixture prices is
+// refused by the analytics engine.
+export const SAMPLE_ANALYTICS_PORTFOLIO: readonly {
+  ticker: string;
+  list: 'owned' | 'watchlist';
+  quantityShares: number | null;
+}[] = [
+  { ticker: 'SMPA', list: 'owned', quantityShares: 1200 },
+  { ticker: 'SMPB', list: 'owned', quantityShares: 800 },
+  { ticker: 'SINI', list: 'watchlist', quantityShares: null },
+  { ticker: 'SMPC', list: 'watchlist', quantityShares: null },
+];

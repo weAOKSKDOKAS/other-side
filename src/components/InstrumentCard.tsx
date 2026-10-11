@@ -7,7 +7,7 @@ import { buildBrokerSeries, MAX_VISIBLE_BROKER_LINES } from '../engine/brokerSer
 import type { Locale } from '../engine/context';
 import { pickText, type FactsContext, type FactsData } from '../engine/facts';
 import type { PredicateStatus } from '../engine/predicates';
-import type { CardClaimView, EventView, StockView } from '../engine/stockView';
+import type { EventView, StockView } from '../engine/stockView';
 import type { LensRow, StreakCheckView } from '../engine/transactionLens';
 import { formatSessionDate, intlLocale, useTranslation, type MessageKey } from '../i18n';
 import { useContextStore, type PortfolioEntry } from '../store/contextStore';
@@ -68,16 +68,13 @@ export function InstrumentCard({
   const selectSession = useContextStore((state) => state.selectSession);
   const idPrefix = `card-${instrument.ticker.toLowerCase()}`;
 
-  const headline: CardClaimView | null = view?.card.observed[0] ?? null;
-  const interpretation: CardClaimView | null = view?.card.interpretation[0] ?? null;
-  // The reviewed excerpt leads with a cumulative-period total, so the session
-  // headline is rerouted through the C25 comparison claim when it is available.
+  // The C25 move claim is the comparison sentence the Overview tab renders, so
+  // its fact IDs are what the collapsible evidence list cites.
   const moveClaim =
     view?.approved.claims.find((claim) => claim.claim_id === 'CL-OBS-C25-MOVE' && claim.available) ?? null;
-  const compareClaim =
-    view?.approved.claims.find((claim) => claim.claim_id === 'CL-OBS-C25' && claim.available) ?? null;
-  const headlineParts = moveClaim?.parts.explained[locale] ?? headline?.parts ?? null;
-  const interpretationParts = compareClaim?.parts.explained[locale] ?? interpretation?.parts ?? null;
+  const moveFactIds = [
+    ...new Set((moveClaim?.parts.short[locale] ?? []).flatMap((part) => (part.factId ? [part.factId] : []))),
+  ];
 
   const tabs: TabSpec[] =
     view === null || context === null || data === null
@@ -87,26 +84,37 @@ export function InstrumentCard({
             id: 'overview',
             label: t('card.tabOverview'),
             content: (
-              <OverviewTab view={view} locale={locale} onOpenEvidence={onOpenEvidence} />
+              <>
+                <OverviewTab view={view} locale={locale} onOpenEvidence={onOpenEvidence} />
+                <ExplainNote text={t('card.explainOverview')} />
+              </>
             ),
           },
           {
             id: 'broker-flow',
             label: t('card.tabBrokerFlow'),
             content: (
-              <BrokerFlowTab
-                context={context}
-                data={data}
-                checks={view.lens.checks}
-                locale={locale}
-                onOpenEvidence={onOpenEvidence}
-              />
+              <>
+                <BrokerFlowTab
+                  context={context}
+                  data={data}
+                  checks={view.lens.checks}
+                  locale={locale}
+                  onOpenEvidence={onOpenEvidence}
+                />
+                <ExplainNote text={t('card.explainBrokerFlow', { count: String(MAX_VISIBLE_BROKER_LINES) })} />
+              </>
             ),
           },
           {
             id: 'events',
             label: t('card.tabEvents'),
-            content: <EventsTab events={view.story} />,
+            content: (
+              <>
+                <EventsTab events={view.story} />
+                <ExplainNote text={t('card.explainEvents')} />
+              </>
+            ),
           },
           {
             id: 'financials',
@@ -124,15 +132,28 @@ export function InstrumentCard({
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 id={`${idPrefix}-title`} className="text-base font-semibold tracking-tight tabular-nums">
+            <h3 id={`${idPrefix}-title`} className="text-2xl font-semibold tracking-tight tabular-nums">
               {instrument.ticker}
             </h3>
-            <DataModeChip mode={instrument.dataMode} />
             <span className="chip chip-line">{entry.list === 'owned' ? t('portfolio.owned') : t('portfolio.watchlist')}</span>
           </div>
           <p className="mt-1 text-sm text-muted">{instrumentNameText(instrument.name, locale)}</p>
+          {(entry.quantityShares !== null || entry.averagePrice !== null) && view !== null ? (
+            <p className="note mt-2">
+              {entry.quantityShares !== null
+                ? `${t('card.quantityLabel')}: ${formatInt(entry.quantityShares, locale)}`
+                : `${t('card.quantityLabel')}: ${t('card.notProvided')}`}
+              {' · '}
+              {entry.averagePrice !== null
+                ? `${t('card.averagePriceLabel')}: Rp${formatInt(entry.averagePrice, locale)}`
+                : `${t('card.averagePriceLabel')}: ${t('card.notProvided')}`}
+              {' · '}
+              {t('card.optional')}
+            </p>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          <DataModeChip mode={instrument.dataMode} />
           <span className="tabular-nums">
             {t('brief.analysisDate', {
               date: analysisDate === null ? t('stocks.fieldUnavailable') : formatSessionDate(analysisDate, locale),
@@ -153,20 +174,6 @@ export function InstrumentCard({
         </div>
       </div>
 
-      {(entry.quantityShares !== null || entry.averagePrice !== null) && view !== null ? (
-        <p className="note mt-2">
-          {entry.quantityShares !== null
-            ? `${t('card.quantityLabel')}: ${formatInt(entry.quantityShares, locale)}`
-            : `${t('card.quantityLabel')}: ${t('card.notProvided')}`}
-          {' · '}
-          {entry.averagePrice !== null
-            ? `${t('card.averagePriceLabel')}: Rp${formatInt(entry.averagePrice, locale)}`
-            : `${t('card.averagePriceLabel')}: ${t('card.notProvided')}`}
-          {' · '}
-          {t('card.optional')}
-        </p>
-      ) : null}
-
       {view === null ? (
         <p className="mt-4 rounded-lg border border-dashed border-unknown/50 px-3 py-3 text-sm leading-relaxed text-muted">
           {instrument.dataMode === 'sample' && instrument.hasBrokerDataset
@@ -176,22 +183,6 @@ export function InstrumentCard({
         </p>
       ) : (
         <>
-          <div className="mt-4 border-l-2 border-brand/60 pl-3">
-            {headlineParts === null ? (
-              <p className="text-sm text-muted">{t('card.noHeadline')}</p>
-            ) : (
-              <p className="text-base font-semibold leading-snug tracking-tight text-ink lg:text-lg">
-                <ClaimParts parts={headlineParts} onOpenEvidence={onOpenEvidence} />
-              </p>
-            )}
-            {interpretationParts !== null ? (
-              <p className="mt-2 text-sm leading-relaxed text-muted">
-                <span className="eyebrow mr-1.5">{t('card.interpretation')}</span>
-                <ClaimParts parts={interpretationParts} onOpenEvidence={onOpenEvidence} />
-              </p>
-            ) : null}
-          </div>
-
           <div className="mt-4">
             <Tabs tabs={tabs} ariaLabel={t('card.tabsAria', { ticker: instrument.ticker })} idPrefix={idPrefix} />
           </div>
@@ -204,7 +195,7 @@ export function InstrumentCard({
             <div className="mt-3 space-y-3">
               <FactIdList
                 label={t('preview.evidenceLabel')}
-                factIds={[...new Set([...(headlineParts ?? []), ...(interpretationParts ?? [])].flatMap((part) => (part.factId ? [part.factId] : [])))]}
+                factIds={moveFactIds}
                 onOpenEvidence={onOpenEvidence}
               />
               <RawFlowRows view={view} locale={locale} onOpenEvidence={onOpenEvidence} />
@@ -217,6 +208,12 @@ export function InstrumentCard({
       )}
     </article>
   );
+}
+
+// One concise paragraph under the active panel of each analytical tab,
+// carrying the approved caveats for that tab's numbers.
+function ExplainNote({ text }: { text: string }) {
+  return <p className="mt-3 border-t border-line pt-3 text-sm leading-relaxed text-muted">{text}</p>;
 }
 
 function OverviewTab({
@@ -310,7 +307,6 @@ function OverviewTab({
               <LensRowCell key={row.group} row={row} factId={lensFactId} onOpenEvidence={onOpenEvidence} />
             ))}
           </ul>
-          <p className="note mt-2">{t('card.compareNote')}</p>
         </div>
       ) : null}
     </div>
@@ -470,14 +466,6 @@ function BrokerFlowTab({
               </Suspense>
             )}
           </div>
-
-          <div className="mt-3 space-y-1.5">
-            <p className="note">{t('card.brokerNote')}</p>
-            <p className="note">{t('card.brokerGap')}</p>
-            <p className="note">{t('card.brokerScenario')}</p>
-          </div>
-
-          <p className="note mt-3">{t('card.brokerDefaultRule', { count: String(MAX_VISIBLE_BROKER_LINES) })}</p>
         </div>
       ) : (
         <ChecksPanel checks={checks} onOpenEvidence={onOpenEvidence} />
@@ -600,7 +588,6 @@ function EventsTab({ events }: { events: readonly EventView[] }) {
           </li>
         ))}
       </ol>
-      <p className="note mt-3">{t('card.eventsNote')}</p>
     </div>
   );
 }

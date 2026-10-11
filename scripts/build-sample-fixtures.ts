@@ -3,13 +3,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   validateEventsDocument,
+  validatePricesDocument,
   validateRowsDocument,
   validateSessionManifest,
   type BrokerSide,
   type EventsDocument,
   type NormalizedBrokerRow,
+  type PricesDocument,
   type RowSource,
   type RowsDocument,
+  type SamplePriceBar,
   type SessionManifest,
   type SiniEvent,
 } from '../src/data/schemas';
@@ -195,11 +198,74 @@ async function main() {
       throw new Error(`${spec.ticker}: expected ${spec.expected.capturedSessions} captured sessions, calendar gives ${capturedDates.length}`);
     }
     spec.dayPlans = spec.ticker === 'SMPA' ? smpaDayPlans(capturedDates) : smpbDayPlans(capturedDates);
-    await buildFixture(spec);
+    await buildFixture(spec, marketDates);
   }
+  await buildBenchmark(marketDates);
 }
 
-async function buildFixture(spec: FixtureSpec) {
+// Fictional daily price fixtures for the sample instruments. Pure arithmetic of
+// the session index, covering every market date in the window (a broker capture
+// gap is not a market closure), so the sample analytics preset has complete
+// closes to model.
+function samplePriceBars(
+  marketDates: readonly string[],
+  closeAt: (index: number) => number,
+  deltas: { open: number; high: number; low: number },
+  volumeAt: (index: number) => number | null,
+): SamplePriceBar[] {
+  return marketDates.map((date, index) => {
+    const close = closeAt(index);
+    return {
+      date,
+      open: close - deltas.open,
+      high: close + deltas.high,
+      low: close - deltas.low,
+      close,
+      volume: volumeAt(index),
+    };
+  });
+}
+
+function pricesVersion(kind: 'prices' | 'benchmark', symbol: string): string {
+  return `sample-${kind}-${symbol.toLowerCase()}-${START.replaceAll('-', '_')}_${END.replaceAll('-', '_')}-v1`;
+}
+
+function buildPricesDocument(
+  symbol: string,
+  version: string,
+  sourceRef: string,
+  bars: SamplePriceBar[],
+): PricesDocument {
+  return {
+    symbol,
+    version,
+    currency: 'IDR',
+    exchangeTimezone: 'Asia/Jakarta',
+    exchangeName: 'Not listed (sample fixture)',
+    source: sourceRef,
+    priceBasis: 'sample-fixture-daily',
+    bars,
+  };
+}
+
+// The fictional sample benchmark. It is deliberately NOT named or labelled
+// IHSG: it is a versioned fictional index that never mixes with real provider
+// prices and never stands in for ^JKSE.
+async function buildBenchmark(marketDates: readonly string[]) {
+  const symbol = 'SMPLIDX';
+  const bars = samplePriceBars(
+    marketDates,
+    (index) => 7150 + 9 * index + ((index * index) % 4) * 6,
+    { open: 10, high: 14, low: 14 },
+    () => null,
+  );
+  const document = buildPricesDocument(symbol, pricesVersion('benchmark', symbol), 'sample://fixture/smplidx/prices', bars);
+  assertAjv(validatePricesDocument, document, `${symbol} prices.json`);
+  await writeJson('public/data/smplidx/prices.json', document);
+  console.log(`${symbol}: ${bars.length} fictional benchmark bars`);
+}
+
+async function buildFixture(spec: FixtureSpec, marketDates: readonly string[]) {
   const rawRecords = spec.dayPlans.flatMap(({ date, buy, sell }) => [
     ...buy.map((broker, idx) => toRawRecord(spec.ticker, date, 'buy', idx + 1, broker)),
     ...sell.map((broker, idx) => toRawRecord(spec.ticker, date, 'sell', idx + 1, broker)),
@@ -227,6 +293,29 @@ async function buildFixture(spec: FixtureSpec) {
   await writeJson(`${base}/sessions.json`, sessionsDocument);
   await writeJson(`${base}/events.json`, eventsDocument);
   await writeJson(`${base}/validation.json`, validationDocument);
+
+  const bars =
+    spec.ticker === 'SMPA'
+      ? samplePriceBars(
+          marketDates,
+          (index) => 5200 + 18 * index + ((index * index) % 7) * 10,
+          { open: 15, high: 25, low: 25 },
+          (index) => 1_200_000 + 80_000 * index,
+        )
+      : samplePriceBars(
+          marketDates,
+          (index) => 2000 + 12 * index + ((index * index) % 5) * 8,
+          { open: 8, high: 12, low: 12 },
+          (index) => 900_000 + 60_000 * index,
+        );
+  const pricesDocument = buildPricesDocument(
+    spec.ticker,
+    pricesVersion('prices', spec.ticker),
+    `sample://fixture/${spec.ticker.toLowerCase()}/prices`,
+    bars,
+  );
+  assertAjv(validatePricesDocument, pricesDocument, `${spec.ticker} prices.json`);
+  await writeJson(`${base}/prices.json`, pricesDocument);
 
   console.log(
     `${spec.ticker}: ${rows.length} rows, ${validationDocument.counts.accepted.capturedSessions} captured sessions, verified=${validationDocument.verified}`,

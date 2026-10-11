@@ -6,7 +6,7 @@ import {
   type Locale,
 } from '../engine/context';
 import type { Manifest } from '../engine/manifest';
-import { findInstrument, SAMPLE_PORTFOLIO } from '../data/instruments';
+import { findInstrument, SAMPLE_PORTFOLIO, SAMPLE_ANALYTICS_PORTFOLIO } from '../data/instruments';
 
 export interface ViewSnapshot {
   route: string;
@@ -207,6 +207,7 @@ export interface ContextStore extends AnalyticalContext {
   setHoldingQuantity: (ticker: string, quantityShares: number | null) => void;
   setHoldingAveragePrice: (ticker: string, averagePrice: number | null) => void;
   loadSamplePortfolio: () => void;
+  loadSampleAnalyticsPortfolio: () => void;
   clearPortfolio: () => void;
 }
 
@@ -360,6 +361,18 @@ export const useContextStore = create<ContextStore>()((set, get) => {
           ticker: entry.ticker,
           list: entry.list,
           quantityShares: null,
+          averagePrice: null,
+        })),
+      ),
+    // The analytics preset carries the fictional quantities the fixtures were
+    // designed for, so the analytics card works offline. Same confirmation rule
+    // as the plain sample portfolio: the caller confirms before replacing.
+    loadSampleAnalyticsPortfolio: () =>
+      patchPortfolio(() =>
+        SAMPLE_ANALYTICS_PORTFOLIO.map((entry) => ({
+          ticker: entry.ticker,
+          list: entry.list,
+          quantityShares: entry.quantityShares,
           averagePrice: null,
         })),
       ),

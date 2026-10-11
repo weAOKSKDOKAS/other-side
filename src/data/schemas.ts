@@ -41,6 +41,31 @@ export interface RowsDocument {
   rows: NormalizedBrokerRow[];
 }
 
+// One trading day of the fictional sample price fixture. Null fields are
+// unknown, never zero, exactly like provider bars.
+export interface SamplePriceBar {
+  date: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number | null;
+  volume: number | null;
+}
+
+// Fictional, versioned daily prices for a sample instrument or the fictional
+// sample benchmark. They are fixture inputs, never market data, and never mix
+// with provider prices inside one valuation.
+export interface PricesDocument {
+  symbol: string;
+  version: string;
+  currency: 'IDR';
+  exchangeTimezone: string;
+  exchangeName: string;
+  source: string;
+  priceBasis: 'sample-fixture-daily';
+  bars: SamplePriceBar[];
+}
+
 export interface SessionSummary {
   date: string;
   ticker: string;
@@ -322,3 +347,45 @@ export const validateRowsDocument = ajv.compile<RowsDocument>(rowsDocumentSchema
 export const validateSessionManifest = ajv.compile<SessionManifest>(sessionManifestSchema);
 export const validateBrokersDocument = ajv.compile<BrokersDocument>(brokersDocumentSchema);
 export const validateEventsDocument = ajv.compile<EventsDocument>(eventsDocumentSchema);
+
+const positiveOrNull = {
+  anyOf: [{ type: 'number', exclusiveMinimum: 0 }, { type: 'null' }],
+} as const;
+
+const countOrNull = {
+  anyOf: [{ type: 'number', minimum: 0 }, { type: 'null' }],
+} as const;
+
+export const pricesDocumentSchema = {
+  type: 'object',
+  properties: {
+    symbol: { type: 'string', pattern: '^[A-Z0-9.\\-^]{1,24}$' },
+    version: { type: 'string', minLength: 1 },
+    currency: { type: 'string', enum: ['IDR'] },
+    exchangeTimezone: { type: 'string', minLength: 1 },
+    exchangeName: { type: 'string', minLength: 1 },
+    source: { type: 'string', minLength: 1 },
+    priceBasis: { type: 'string', enum: ['sample-fixture-daily'] },
+    bars: {
+      type: 'array',
+      minItems: 1,
+      items: {
+        type: 'object',
+        properties: {
+          date,
+          open: positiveOrNull,
+          high: positiveOrNull,
+          low: positiveOrNull,
+          close: positiveOrNull,
+          volume: countOrNull,
+        },
+        required: ['date', 'open', 'high', 'low', 'close', 'volume'],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['symbol', 'version', 'currency', 'exchangeTimezone', 'exchangeName', 'source', 'priceBasis', 'bars'],
+  additionalProperties: false,
+} as const;
+
+export const validatePricesDocument = ajv.compile<PricesDocument>(pricesDocumentSchema);

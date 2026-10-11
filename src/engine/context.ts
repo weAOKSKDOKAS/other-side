@@ -11,6 +11,11 @@ export interface AnalyticalContext {
   dataVersion: string;
   taxonomyVersion: string;
   claimVersion: string;
+  // Identity of the priced portfolio inputs (symbols, quantities, currency,
+  // dates and the price-data version) that a portfolio explanation belongs to.
+  // Absent everywhere except portfolio surfaces, so every existing context key
+  // stays byte-identical.
+  portfolioKey?: string;
 }
 
 export const UNAVAILABLE = 'unavailable';
@@ -19,7 +24,7 @@ const NONE = 'none';
 const SEP = '|';
 
 export function computeContextKey(context: AnalyticalContext): string {
-  return [
+  const segments = [
     context.ticker,
     context.selectedSessionDate ?? NONE,
     context.cutoffAt ?? NONE,
@@ -29,6 +34,36 @@ export function computeContextKey(context: AnalyticalContext): string {
     context.dataVersion,
     context.taxonomyVersion,
     context.claimVersion,
+  ];
+  if (context.portfolioKey !== undefined) segments.push(context.portfolioKey);
+  return segments.join(SEP);
+}
+
+// Stable identity for the priced portfolio model: which symbols at which
+// quantities, over which dates, in which currency, from which data version.
+// It enters the context key so a stale explanation can never attach itself to
+// a changed portfolio.
+export function computePortfolioKey(input: {
+  symbols: readonly string[];
+  quantityBySymbol: ReadonlyMap<string, number>;
+  currency: string;
+  startDate: string;
+  endDate: string;
+  dataVersion: string;
+  benchmarkSymbol: string | null;
+}): string {
+  const holdings = input.symbols
+    .slice()
+    .sort()
+    .map((symbol) => `${symbol}=${input.quantityBySymbol.get(symbol) ?? NONE}`)
+    .join(',');
+  return [
+    'portfolio',
+    holdings,
+    input.currency,
+    `${input.startDate}..${input.endDate}`,
+    input.benchmarkSymbol ?? NONE,
+    input.dataVersion,
   ].join(SEP);
 }
 

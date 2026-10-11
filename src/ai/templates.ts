@@ -16,7 +16,15 @@ export type ClaimValueSlot =
   | { kind: 'ranking_lots'; fact: FactKey; broker: string; sign: 'abs' | 'explicit' }
   | { kind: 'move_group'; fact: FactKey }
   | { kind: 'move_direction'; fact: FactKey }
-  | { kind: 'move_lots'; fact: FactKey; which: 'from' | 'to'; sign: 'abs' | 'explicit' };
+  | { kind: 'move_lots'; fact: FactKey; which: 'from' | 'to'; sign: 'abs' | 'explicit' }
+  | { kind: 'portfolio_percent'; fact: FactKey; focus: 'portfolio' | 'benchmark' }
+  | { kind: 'portfolio_value'; fact: FactKey; which: 'start' | 'end' }
+  | { kind: 'portfolio_price'; fact: FactKey; which: 'start' | 'end' }
+  | { kind: 'portfolio_symbol'; fact: FactKey; focus?: 'holding' | 'benchmark' }
+  | { kind: 'portfolio_quantity'; fact: FactKey }
+  | { kind: 'portfolio_sessions'; fact: FactKey }
+  | { kind: 'portfolio_contribution'; fact: FactKey }
+  | { kind: 'portfolio_weight'; fact: FactKey };
 
 export type TemplateNode = { kind: 'text'; text: BilingualText } | { kind: 'slot'; slot: ClaimValueSlot };
 
@@ -53,6 +61,16 @@ export const CAVEATS = {
     en: 'Missing sessions and brokers outside the sample are unknown, not zero.',
     id: 'Sesi yang hilang dan broker di luar sampel tidak diketahui, bukan nol.',
     zh: '缺失时段与样本外的券商是未知而非零。',
+  },
+  portfolio_model: {
+    en: 'Current-holdings model: quantities are held fixed, excluding trades, cash, dividends, fees and rights subscriptions.',
+    id: 'Model kepemilikan saat ini: kuantitas tetap, tanpa transaksi, kas, dividen, biaya, atau hak memesan efek.',
+    zh: '当前持仓模型：数量固定，不含交易、现金、分红、费用与配股认购。',
+  },
+  price_source: {
+    en: 'Prices come from the stated source: provider daily bars are unadjusted closes, sample fixtures are fictional values; neither is a broker implied-price reference.',
+    id: 'Harga berasal dari sumber yang disebutkan: bar harian penyedia adalah penutupan tanpa penyesuaian, fixture sampel bernilai fiksi; keduanya bukan referensi harga tersirat broker.',
+    zh: '价格来自所述来源：供应商日度数据为未调整收盘价，样本数据为虚构值；两者都不是券商隐含价格参考。',
   },
 } as const;
 
@@ -265,24 +283,22 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
   },
   'CL-OBS-C25-MOVE': {
     short: [
-      text('Between ', 'Antara ', ''),
+      text('Between ', 'Antara ', '介于 '),
       slot({ kind: 'fact_date', fact: 'C25', which: 'start' }),
       text(' and ', ' dan ', ' 与 '),
       slot({ kind: 'fact_date', fact: 'C25', which: 'end' }),
       text(', ', ', ', ' 之间，'),
       slot({ kind: 'move_group', fact: 'C25' }),
-      text(' ', ' ', ''),
       slot({ kind: 'move_direction', fact: 'C25' }),
       text('.', '.', '。'),
     ],
     explained: [
-      text('Between ', 'Antara ', ''),
+      text('Between ', 'Antara ', '介于 '),
       slot({ kind: 'fact_date', fact: 'C25', which: 'start' }),
       text(' and ', ' dan ', ' 与 '),
       slot({ kind: 'fact_date', fact: 'C25', which: 'end' }),
       text(', ', ', ', ' 之间，'),
       slot({ kind: 'move_group', fact: 'C25' }),
-      text(' ', ' ', ''),
       slot({ kind: 'move_direction', fact: 'C25' }),
       text(' from ', ' dari ', '，从 '),
       slot({ kind: 'move_lots', fact: 'C25', which: 'from', sign: 'explicit' }),
@@ -477,6 +493,72 @@ export const CLAIM_TEMPLATES: Record<string, ClaimTemplate> = {
         'Apakah kenaikan harga mencerminkan perbaikan bisnis tidak dapat ditentukan dari data arus broker.',
         '无法从券商流向数据判断价格上涨是否反映了业务的改善。',
       ),
+    ],
+  },
+  'CL-PORT-PERF': {
+    short: [text('Modelled portfolio value change.', 'Perubahan nilai portofolio termodel.', '模拟组合价值变动。')],
+    explained: [
+      text('Between ', 'Antara ', '介于 '),
+      slot({ kind: 'fact_date', fact: 'P01', which: 'start' }),
+      text(' and ', ' dan ', ' 与 '),
+      slot({ kind: 'fact_date', fact: 'P01', which: 'end' }),
+      text(', the modelled portfolio value moved from ', ', nilai portofolio termodel bergerak dari ', '，模拟组合价值从 '),
+      slot({ kind: 'portfolio_value', fact: 'P01', which: 'start' }),
+      text(' to ', ' menjadi ', ' 变为 '),
+      slot({ kind: 'portfolio_value', fact: 'P01', which: 'end' }),
+      text(' across ', ' selama ', '，跨 '),
+      slot({ kind: 'portfolio_sessions', fact: 'P01' }),
+      text(' common trading sessions, a change of ', ' sesi perdagangan bersama, perubahan ', ' 个共同交易日，变动 '),
+      slot({ kind: 'portfolio_percent', fact: 'P01', focus: 'portfolio' }),
+      text('.', '.', '。'),
+    ],
+  },
+  'CL-PORT-BENCH': {
+    short: [
+      text('Benchmark change on the shared baseline.', 'Perubahan benchmark pada garis dasar bersama.', '共同基线上的基准变动。'),
+    ],
+    explained: [
+      text('Over the same dates, the ', 'Pada tanggal yang sama, benchmark harga ', '在相同日期，'),
+      slot({ kind: 'portfolio_symbol', fact: 'P01', focus: 'benchmark' }),
+      text(' price benchmark moved ', ' bergerak ', ' 价格基准变动 '),
+      slot({ kind: 'portfolio_percent', fact: 'P01', focus: 'benchmark' }),
+      text('.', '.', '。'),
+    ],
+  },
+  'CL-PORT-CONTRIB': {
+    short: [
+      text('Largest contribution to the modelled change.', 'Kontribusi terbesar terhadap perubahan termodel.', '对模拟变动贡献最大的持仓。'),
+    ],
+    explained: [
+      text('Contributed the largest share of the modelled change: ', 'Menyumbang bagian terbesar dari perubahan termodel: ', '对模拟变动的贡献最大：'),
+      slot({ kind: 'portfolio_symbol', fact: 'P02' }),
+      text(' moved from ', ' bergerak dari ', ' 从 '),
+      slot({ kind: 'portfolio_price', fact: 'P02', which: 'start' }),
+      text(' to ', ' menjadi ', ' 变为 '),
+      slot({ kind: 'portfolio_price', fact: 'P02', which: 'end' }),
+      text(' on ', ' pada ', '，按 '),
+      slot({ kind: 'portfolio_quantity', fact: 'P02' }),
+      text(' shares, about ', ' lembar saham, sekitar ', ' 股计算，约占 '),
+      slot({ kind: 'portfolio_contribution', fact: 'P02' }),
+      text(' of the starting value.', ' dari nilai awal.', ' 期初价值。'),
+    ],
+  },
+  'CL-PORT-ALLOC': {
+    short: [
+      text('Largest modelled allocation weight.', 'Bobot alokasi termodel terbesar.', '最大的模拟配置权重。'),
+    ],
+    explained: [
+      text('Carries the largest modelled weight: ', 'Membawa bobot termodel terbesar: ', '占模拟组合价值最大：'),
+      slot({ kind: 'portfolio_symbol', fact: 'P03' }),
+      text(' is about ', ' adalah sekitar ', ' 约为 '),
+      slot({ kind: 'portfolio_weight', fact: 'P03' }),
+      text(' of the modelled portfolio value on ', ' dari nilai portofolio termodel pada ', '，日期 '),
+      slot({ kind: 'fact_date', fact: 'P03', which: 'end' }),
+      text(', from ', ', dari ', '，持有 '),
+      slot({ kind: 'portfolio_quantity', fact: 'P03' }),
+      text(' shares at ', ' lembar saham pada ', ' 股，价格 '),
+      slot({ kind: 'portfolio_price', fact: 'P03', which: 'end' }),
+      text('.', '.', '。'),
     ],
   },
 };

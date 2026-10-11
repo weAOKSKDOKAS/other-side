@@ -84,7 +84,7 @@ export function EvidenceDrawer({
 
   const tabs: { key: TabKey; label: string }[] = [
     { key: 'summary', label: t('evidence.tabSummary') },
-    { key: 'rows', label: t('evidence.tabRows') },
+    { key: 'rows', label: view.prices !== undefined ? t('evidence.tabPrices') : t('evidence.tabRows') },
     { key: 'method', label: t('evidence.tabMethod') },
   ];
 
@@ -206,8 +206,46 @@ export function EvidenceDrawer({
           ) : null}
 
           {tab === 'rows' ? (
-            <div role="tabpanel" aria-label={t('evidence.tabRows')}>
-              {view.rows.length === 0 ? (
+            <div
+              role="tabpanel"
+              aria-label={view.prices !== undefined ? t('evidence.tabPrices') : t('evidence.tabRows')}
+            >
+              {view.prices !== undefined ? (
+                <div className="space-y-4">
+                  {view.prices.map((series) => (
+                    <section key={series.symbol}>
+                      <h3 className="text-sm font-semibold text-ink">
+                        {series.symbol}
+                        {series.currency !== null ? ` · ${series.currency}` : ''}
+                      </h3>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {t(`evidence.prices.basis.${series.priceBasis}`)} · {series.source} · {series.dataVersion}
+                      </p>
+                      <div className="mt-2 max-h-56 overflow-y-auto">
+                        <table className="w-full text-left text-xs">
+                          <thead className="sticky top-0 bg-surfaceAlt">
+                            <tr className="text-muted">
+                              <th className="py-1 pr-3 font-semibold">{t('evidence.prices.date')}</th>
+                              <th className="py-1 text-right font-semibold">{t('evidence.prices.close')}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {series.bars.map((bar) => (
+                              <tr key={bar.date} className="border-t border-line text-ink">
+                                <td className="py-1 pr-3 whitespace-nowrap">{formatSessionDate(bar.date, locale)}</td>
+                                <td className="py-1 text-right tabular-nums">
+                                  {bar.close !== null ? formatInt(bar.close) : t('evidence.prices.unknownClose')}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </section>
+                  ))}
+                  <p className="note">{t('evidence.prices.note')}</p>
+                </div>
+              ) : view.rows.length === 0 ? (
                 <p className="text-sm text-muted">{t('evidence.rows.noRows')}</p>
               ) : (
                 <div className="overflow-x-auto">
@@ -273,7 +311,7 @@ export function EvidenceDrawer({
                   </table>
                 </div>
               )}
-              <p className="note mt-3">{t('evidence.rows.unknownNote')}</p>
+              {view.prices === undefined ? <p className="note mt-3">{t('evidence.rows.unknownNote')}</p> : null}
             </div>
           ) : null}
 

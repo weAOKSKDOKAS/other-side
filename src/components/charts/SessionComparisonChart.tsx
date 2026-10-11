@@ -127,17 +127,27 @@ export function SessionComparisonChart({
       </ResponsiveContainer>
     </div>
     {evidenceTarget !== null ? (
-      <ul className="sr-only">
+      <ul aria-label={t('card.compareEvidenceList')} className="mt-1">
         {data.map((row) => (
           <li key={`${row.group}-from`}>
-            <EvidenceButton factId={evidenceTarget.factId} onActivate={evidenceTarget.onOpenEvidence}>
+            <EvidenceButton
+              factId={evidenceTarget.factId}
+              onActivate={evidenceTarget.onOpenEvidence}
+              ariaLabel={valueLabel(row.label, prevName, row.fromLots)}
+              className="sr-only focus:not-sr-only focus:bg-brand/10 focus:px-2 focus:py-0.5"
+            >
               {valueLabel(row.label, prevName, row.fromLots)}
             </EvidenceButton>
           </li>
         ))}
         {data.map((row) => (
           <li key={`${row.group}-to`}>
-            <EvidenceButton factId={evidenceTarget.factId} onActivate={evidenceTarget.onOpenEvidence}>
+            <EvidenceButton
+              factId={evidenceTarget.factId}
+              onActivate={evidenceTarget.onOpenEvidence}
+              ariaLabel={valueLabel(row.label, latestName, row.toLots)}
+              className="sr-only focus:not-sr-only focus:bg-brand/10 focus:px-2 focus:py-0.5"
+            >
               {valueLabel(row.label, latestName, row.toLots)}
             </EvidenceButton>
           </li>

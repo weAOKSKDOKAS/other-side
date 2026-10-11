@@ -38,8 +38,9 @@
   },
   "brief": {
     "title": "Brief pagi Anda",
-    "heading": "Apa yang berubah pada saham Anda?",
-    "subheading": "Satu snapshot yang ditinjau per instrumen yang Anda pantau, dengan bukti di balik setiap angka.",
+    "morningLabel": "Brief pagi",
+    "briefingDate": "Tanggal brief {date}",
+    "headlineFallback": "Tidak ada perbandingan perubahan yang disetujui untuk instrumen yang Anda pantau pada brief ini.",
     "dateLabel": "Pagi brief",
     "marketClosed": "Pasar libur hari ini (hari libur).",
     "gapNote": "Sesi {gap} tidak terekam; brief ini memakai sesi tersedia sebelumnya, {snapshot}.",
@@ -55,10 +56,11 @@
     "analysisDate": "Tanggal analisis {date}",
     "secondary": "Alat demo dan evaluator",
     "secondaryHint": "Tur terpandu, pemeriksaan klaim, pratinjau brief, dan kontrol replay untuk kasus SINI yang terverifikasi.",
-    "latestChanges": "Perubahan terbaru",
     "selectHolding": "Pilih kepemilikan",
     "selectWatch": "Pilih saham pantauan",
-    "historyLabel": "Riwayat briefing"
+    "historyLabel": "Riwayat briefing",
+    "valueTitle": "Nilai portofolio",
+    "valueNote": "Model kepemilikan saat ini pada penutupan terakhir yang tuntas; transaksi, kas, dividen, dan biaya tidak termasuk."
   },
   "stock": {
     "title": "Tampilan saham",
@@ -242,6 +244,7 @@
     "close": "Tutup bukti",
     "tabSummary": "Ringkasan",
     "tabRows": "Baris sumber",
+    "tabPrices": "Penutupan harian",
     "tabMethod": "Metode",
     "summary": {
       "claimsLabel": "Klaim tersetujui",
@@ -269,6 +272,16 @@
       "unknownNote": "Broker yang tidak ada di tabel ini tidak diketahui, bukan nol.",
       "noRows": "Fakta ini tidak dibangun dari baris sumber."
     },
+    "prices": {
+      "date": "Tanggal",
+      "close": "Penutupan (IDR)",
+      "unknownClose": "Tidak diketahui",
+      "note": "Penutupan yang hilang tidak diketahui, bukan nol; model hanya memakai tanggal ketika setiap kepemilikan memiliki penutupan.",
+      "basis": {
+        "provider-daily-unadjusted": "Bar harian penyedia, tanpa penyesuaian",
+        "sample-fixture-daily": "Fixture sampel fiksi"
+      }
+    },
     "method": {
       "formulaLabel": "Rumus",
       "periodLabel": "Periode",
@@ -293,7 +306,11 @@
         "reversal": "Kedua arah teramati melalui satu kode broker; putaran berpasangan tidak terbukti.",
         "sensitivity": "Lot bersih per kelompok dihitung ulang dengan satu broker dipindahkan ke kelompok tidak diketahui, dibandingkan dengan pemetaan baku.",
         "event": "Peristiwa perusahaan yang tanggal publikasinya terverifikasi pada atau sebelum titik potong.",
-        "label-evidence": "Label sumber mentah dan bukti profil di balik pemetaan kelompok broker; profil tidak menetapkan identitas nasabah."
+        "label-evidence": "Label sumber mentah dan bukti profil di balik pemetaan kelompok broker; profil tidak menetapkan identitas nasabah.",
+        "portfolio-performance": "V(t) = penjumlahan atas kepemilikan dimiliki dari kuantitas × penutupan pada setiap tanggal penutupan bersama; imbal hasil = V(akhir) / V(awal) − 1. Tolok ukur disejajarkan pada tanggal yang sama.",
+        "portfolio-contribution": "Kontribusi = kuantitas × (penutupan di akhir − penutupan di awal) / V(awal), untuk kepemilikan dengan porsi absolut terbesar.",
+        "portfolio-allocation": "Bobot = kuantitas × penutupan di akhir / V(akhir); kepemilikan dengan bobot terbesar yang ditampilkan.",
+        "portfolio-coverage": "Tanggal penutupan bersama ketika setiap kepemilikan dimiliki memiliki penutupan (dan tolok ukur bila ada); model, mata uang, dan versi data disebutkan."
       }
     }
   },
@@ -472,9 +489,10 @@
     "tabEvents": "Peristiwa",
     "tabFinancials": "Keuangan",
     "openFull": "Lihat analisis",
-    "interpretation": "Interpretasi",
-    "noHeadline": "Tidak ada pernyataan yang disetujui tersedia pada snapshot ini.",
     "moreEvidence": "Bukti, ID fakta, dan metode",
+    "explainOverview": "Grafik ini membandingkan lot bersih per grup broker antara sesi terpilih dan sesi terekam sebelumnya, atau kumulatif sepanjang jendela. Nilai adalah observasi dalam sampel yang terlihat; label grup adalah pemetaan tim, bukan identitas nasabah. Setiap angka membuka buktinya.",
+    "explainBrokerFlow": "Arus bersih terobservasi dalam sampel yang terlihat, bukan kepemilikan, posisi, atau niat. Jeda pada garis berarti tidak diketahui, bukan nol. Label grup mengikuti klasifikasi aktif; {count} garis default adalah arus bersih terobservasi terbesar di jendela ini.",
+    "explainEvents": "Kejadian perusahaan tampil pada tanggal publikasi terverifikasi, bukan tanggal efektif, dan tidak ada yang diumumkan sebelum waktunya. Setiap entri menautkan sumber publikasinya. Kejadian hanya menjelaskan konteks, bukan saran beli, jual, atau target harga.",
     "streakDifference": "Pembelian bersih positif dan menjadi grup pembeli bersih terbesar adalah dua pemeriksaan berbeda. Yang pertama menanyakan apakah grup itu membeli sama sekali di setiap sesi; yang kedua menanyakan apakah grup itu membeli lebih banyak daripada setiap grup terlihat lainnya.",
     "brokerPick": "Broker yang ditampilkan",
     "brokerChoose": "Pilih broker",
@@ -485,11 +503,7 @@
     "brokerReset": "Gunakan tiga bawaan",
     "brokerDone": "Selesai",
     "brokerClose": "Tutup",
-    "brokerDefaultRule": "Default: {count} arus bersih terobservasi terbesar di jendela ini. Ubah pilihan di bawah.",
     "brokerLimit": "Maksimal {count} garis pada satu waktu, agar setiap garis tetap terbaca dan berlabel.",
-    "brokerNote": "Arus bersih terobservasi dalam sampel sembilan teratas per sisi yang terlihat. Ini bukan kepemilikan, posisi, atau niat.",
-    "brokerGap": "Putusnya garis berarti broker tidak ada dalam sampel yang terlihat pada sesi itu, atau sesi itu sendiri hilang atau dikecualikan. Itu tidak diketahui, bukan nol.",
-    "brokerScenario": "Label grup mengikuti klasifikasi aktif. Baris terobservasi broker itu sendiri tidak berubah ketika diklasifikasi ulang.",
     "brokerNone": "Tidak ada broker yang muncul dalam sampel terlihat untuk jendela ini.",
     "brokerObserved": "{observed} dari {captured} sesi tertangkap",
     "compareTitle": "Perbandingan sesi",
@@ -499,8 +513,8 @@
     "comparePrevious": "Sebelumnya",
     "compareSelected": "Terpilih",
     "compareAria": "Perbandingan horizontal lot bersih grup broker antara {from} dan {to}; nilai negatif berarti menjual bersih.",
+    "compareEvidenceList": "Bukti untuk setiap nilai grup dan sesi",
     "compareGap": "Kedua sesi tidak berurutan: satu atau lebih sesi pasar di antaranya hilang atau dikecualikan, dan sesi itu tetap tidak diketahui.",
-    "compareNote": "Lot bersih terobservasi per grup broker dari baris terlihat dua sesi; bukan posisi, kepemilikan, atau niat.",
     "compareBuyingIncreased": "{group} membeli lebih banyak secara bersih daripada sesi sebelumnya.",
     "compareBuyingDecreased": "{group} membeli lebih sedikit secara bersih daripada sesi sebelumnya.",
     "compareSellingIncreased": "{group} menjual lebih banyak secara bersih daripada sesi sebelumnya.",
@@ -512,7 +526,6 @@
     "flowViewTrends": "Tren broker",
     "flowViewChecks": "Pemeriksaan lima sesi",
     "flowChecksDaily": "Setiap hari dalam rentang lima sesi:",
-    "eventsNote": "Peristiwa muncul berdasarkan tanggal publikasi terverifikasi, jadi snapshot sebelumnya tidak pernah menampilkan pengumuman berikutnya.",
     "financialsUnavailable": "Tidak ada laporan keuangan yang ditinjau dalam prototipe ini. Tidak ada yang diperkirakan.",
     "unavailableAnalysis": "Tidak ada dataset broker yang ditinjau untuk {ticker} dalam prototipe ini, jadi tidak ada analisis untuk ditampilkan. Tidak ada yang diperkirakan.",
     "sampleDatasetUnavailable": "Dataset sampel berlabel untuk {ticker} tidak dapat dimuat di peramban ini.",
@@ -552,7 +565,62 @@
     "storageNote": "Hanya tersimpan di peramban ini. Token dan kredensial API tidak pernah disimpan di sini.",
     "entriesCount": "{count} entri",
     "registryNote": "Instrumen dalam registri prototipe ini ditambah simbol yang Anda tambahkan dari pencarian penyedia dapat dipantau. Ini bukan daftar seluruh bursa.",
-    "providerNote": "Ditambahkan dari pencarian penyedia. Tidak ada dataset broker untuk simbol ini, jadi tidak ada analisis broker. Kutipan harga tetap terpisah dari pemutaran ulang."
+    "providerNote": "Ditambahkan dari pencarian penyedia. Tidak ada dataset broker untuk simbol ini, jadi tidak ada analisis broker. Kutipan harga tetap terpisah dari pemutaran ulang.",
+    "analyticsPreset": "Pakai preset analitik sampel",
+    "analyticsConfirmTitle": "Ganti kepemilikan Anda dengan preset analitik sampel?",
+    "analyticsConfirmBody": "Ini memuat preset analitik fiktif: SMPA dan SMPB dimiliki dengan jumlah tetap, dihargai oleh fixture sampel terhadap benchmark fiktif SMPLIDX. SINI dan SMPC dipindahkan ke daftar diikuti. Entri yang ada tidak dipulihkan.",
+    "analyticsConfirm": "Ganti dengan preset",
+    "analyticsCancel": "Biarkan milik saya"
+  },
+  "analytics": {
+    "title": "Analitik portofolio",
+    "loading": "Memuat harga untuk kepemilikan yang dimiliki…",
+    "tabPerformance": "Kinerja",
+    "tabAllocation": "Alokasi",
+    "tabContribution": "Kontribusi",
+    "tabsLabel": "Tampilan analitik portofolio",
+    "sessionsLabel": "Sesi perdagangan",
+    "sessionsOption": "{count} sesi",
+    "startValue": "Nilai awal",
+    "endValue": "Nilai akhir",
+    "change": "Perubahan",
+    "benchmarkChange": "Perubahan {symbol}",
+    "commonCloses": "Dimodelkan atas {count} penutupan bersama.",
+    "modelNote": "Model kepemilikan saat ini: kuantitas hari ini tetap, tanpa transaksi, kas, dividen, biaya, atau hak memesan efek.",
+    "sampleNote": "Fixture sampel fiktif; benchmark adalah indeks fiktif SMPLIDX, bukan IHSG.",
+    "noBenchmarkNote": "Tidak ada benchmark yang dimuat untuk basis ini, jadi hanya portofolio model yang ditampilkan.",
+    "basisReal": "Bar harian penyedia",
+    "basisSample": "Fixture sampel fiktif",
+    "failuresTitle": "Sumber harga yang tidak menjawab",
+    "failureRow": "{symbol}: {code}",
+    "explainTitle": "Jelaskan portofolio saya",
+    "explainIntro": "Pratinjau berbasis aturan dari fakta tersetujui yang sama. Setiap angka membuka buktinya.",
+    "allocation": {
+      "listLabel": "Bobot model setiap kepemilikan yang dimiliki",
+      "note": "Bobot adalah bagian nilai akhir model setiap kepemilikan pada {date}."
+    },
+    "contribution": {
+      "listLabel": "Kontribusi setiap kepemilikan yang dimiliki terhadap perubahan",
+      "note": "Bagian bertanda setiap kepemilikan atas perubahan nilai model dari {start} hingga {end}."
+    },
+    "unavailable": {
+      "no-owned": "Tidak ada yang dimiliki, jadi tidak ada portofolio untuk dinilai.",
+      "missing-quantity": "Jumlah lembar tidak diketahui untuk {symbols}. Tambahkan jumlah, atau biarkan analitik tidak tersedia.",
+      "missing-prices": "Riwayat harga hilang untuk {symbols}.",
+      "currency-mismatch": "Hanya portofolio IDR lengkap yang dinilai; {symbols} memakai mata uang lain dan tidak ada sumber FX.",
+      "mixed-sources": "Harga penyedia nyata dan harga sampel fiktif tidak pernah dijumlahkan bersama: {symbols}.",
+      "insufficient-common-closes": "Perubahan {sessions} sesi membutuhkan {needed} penutupan bersama lengkap pada tanggal yang sama untuk semua kepemilikan; tersedia {found}.",
+      "zero-denominator": "Nilai model nol atau tidak hingga, jadi tidak ada bagian yang terbentuk."
+    },
+    "evidenceWeightAria": "Bukti untuk bobot model {symbol}, {value}%",
+    "evidenceContributionAria": "Bukti untuk kontribusi {symbol}, {value}",
+    "chart": {
+      "valueAria": "Nilai portofolio model dalam IDR pada {count} penutupan bersama",
+      "valueName": "Nilai model",
+      "performanceAria": "Persentase perubahan portofolio dan benchmark dari baseline bersama",
+      "portfolioName": "Portofolio model",
+      "benchmarkName": "Benchmark {symbol}"
+    }
   },
   "stocks": {
     "title": "Saham",

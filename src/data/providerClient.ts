@@ -31,6 +31,32 @@ export interface ProviderMatch {
   quoteType: string | null;
 }
 
+// One trading day of provider history. Null fields are unknown, never zero.
+export interface ProviderHistoryBar {
+  date: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number | null;
+  volume: number | null;
+}
+
+// Mirror of the server token: daily bars exactly as the provider reports them,
+// no split or dividend adjustment. An answer with any other basis is refused
+// rather than rendered as if it were a usable price.
+export type ProviderPriceBasis = 'provider-daily-unadjusted';
+
+export interface ProviderPriceHistory {
+  symbol: string;
+  currency: string | null;
+  exchangeTimezone: string | null;
+  exchangeName: string | null;
+  source: string;
+  fetchedAt: string;
+  priceBasis: ProviderPriceBasis;
+  bars: ProviderHistoryBar[];
+}
+
 export type ProviderFailure =
   | { kind: 'no-endpoint' }
   | { kind: 'error'; code: string; message: string; status: ProviderStatus | null };
@@ -38,6 +64,14 @@ export type ProviderFailure =
 export type ProviderQuoteResult = { ok: true; quote: ProviderQuote; status: ProviderStatus } | { ok: false; failure: ProviderFailure };
 
 export type ProviderSearchResult = { ok: true; matches: ProviderMatch[] } | { ok: false; failure: ProviderFailure };
+
+export type ProviderHistoryResult =
+  | { ok: true; history: ProviderPriceHistory; status: ProviderStatus }
+  | { ok: false; failure: ProviderFailure };
+
+export const HISTORY_RANGES = ['1mo', '3mo', '6mo', '1y'] as const;
+
+export type HistoryRange = (typeof HISTORY_RANGES)[number];
 
 // The provider routes live on the same origin as the explain endpoint the
 // evaluator already typed, so no second URL is ever configured in the browser.
@@ -189,6 +223,56 @@ function parseMatches(value: unknown): ProviderMatch[] | null {
   return matches;
 }
 
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function positivePrice(value: unknown): number | null {
+  const num = number(value);
+  return num !== null && num > 0 ? num : null;
+}
+
+function count(value: unknown): number | null {
+  const num = number(value);
+  return num !== null && num >= 0 ? num : null;
+}
+
+function parseHistory(value: unknown): ProviderPriceHistory | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const record = value as Record<string, unknown>;
+  const symbol = text(record.symbol);
+  const fetchedAt = text(record.fetchedAt);
+  if (symbol === null || fetchedAt === null) return null;
+  if (record.priceBasis !== 'provider-daily-unadjusted') return null;
+  if (!Array.isArray(record.bars) || record.bars.length === 0) return null;
+  const bars: ProviderHistoryBar[] = [];
+  let previousDate: string | null = null;
+  for (const entry of record.bars) {
+    if (typeof entry !== 'object' || entry === null) return null;
+    const barRecord = entry as Record<string, unknown>;
+    const date = text(barRecord.date);
+    if (date === null || !DATE_RE.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) return null;
+    if (previousDate !== null && date <= previousDate) return null;
+    previousDate = date;
+    bars.push({
+      date,
+      open: positivePrice(barRecord.open),
+      high: positivePrice(barRecord.high),
+      low: positivePrice(barRecord.low),
+      close: positivePrice(barRecord.close),
+      volume: count(barRecord.volume),
+    });
+  }
+  return {
+    symbol,
+    currency: text(record.currency),
+    exchangeTimezone: text(record.exchangeTimezone),
+    exchangeName: text(record.exchangeName),
+    source: text(record.source) ?? 'unknown',
+    fetchedAt,
+    priceBasis: 'provider-daily-unadjusted',
+    bars,
+  };
+}
+
 export async function fetchProviderSearch(
   liveEndpoint: string,
   demoToken: string,
@@ -229,4 +313,62 @@ export async function fetchProviderSearch(
     };
   }
   return { ok: true, matches };
+}
+
+export async function fetchProviderHistory(
+  liveEndpoint: string,
+  demoToken: string,
+  symbol: string,
+  range: HistoryRange,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ProviderHistoryResult> {
+  const origin = apiOrigin(liveEndpoint);
+  if (origin === null) return { ok: false, failure: { kind: 'no-endpoint' } };
+  let response: Response;
+  try {
+    response = await fetchImpl(
+      `${origin}/api/provider/history?symbol=${encodeURIComponent(symbol.trim())}&range=${range}`,
+      {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${demoToken}` },
+      },
+    );
+  } catch {
+    return {
+      ok: false,
+      failure: { kind: 'error', code: 'UNREACHABLE', message: 'history endpoint did not answer', status: null },
+    };
+  }
+  const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+  const status = parseStatus(payload?.status);
+  if (!response.ok) {
+    return {
+      ok: false,
+      failure: {
+        kind: 'error',
+        code: text(payload?.error) ?? `HTTP_${response.status}`,
+        message: text(payload?.message) ?? 'history request failed',
+        status,
+      },
+    };
+  }
+  const history = parseHistory(payload?.history);
+  if (history === null || status === null) {
+    return {
+      ok: false,
+      failure: { kind: 'error', code: 'BAD_RESPONSE', message: 'history answer could not be read', status },
+    };
+  }
+  if (history.symbol.trim().toUpperCase() !== symbol.trim().toUpperCase()) {
+    return {
+      ok: false,
+      failure: {
+        kind: 'error',
+        code: 'BAD_RESPONSE',
+        message: 'history answer was for a different symbol',
+        status,
+      },
+    };
+  }
+  return { ok: true, history, status };
 }

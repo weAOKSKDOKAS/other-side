@@ -38,8 +38,9 @@
   },
   "brief": {
     "title": "您的晨报",
-    "heading": "您关注的股票发生了什么变化？",
-    "subheading": "每个标的一份经审核的快照，每个数字都有证据支撑。",
+    "morningLabel": "晨报",
+    "briefingDate": "简报日期 {date}",
+    "headlineFallback": "本次简报暂无适用于您所关注标的的已审核变化对比。",
     "dateLabel": "晨报日期",
     "marketClosed": "今日休市（节假日）。",
     "gapNote": "时段 {gap} 未被采集；本晨报使用此前可用的时段 {snapshot}。",
@@ -55,10 +56,11 @@
     "analysisDate": "分析日期 {date}",
     "secondary": "演示与评估工具",
     "secondaryHint": "针对已验证 SINI 案例的引导导览、论断检查、晨报预览与回放控制。",
-    "latestChanges": "最新变化",
     "selectHolding": "选择一只持仓",
     "selectWatch": "选择一只关注股票",
-    "historyLabel": "简报历史"
+    "historyLabel": "简报历史",
+    "valueTitle": "投资组合价值",
+    "valueNote": "基于最新已完成收盘价的当前持仓模型；不含交易、现金、股息与费用。"
   },
   "stock": {
     "title": "个股视图",
@@ -242,6 +244,7 @@
     "close": "关闭证据",
     "tabSummary": "摘要",
     "tabRows": "来源行",
+    "tabPrices": "每日收盘价",
     "tabMethod": "方法",
     "summary": {
       "claimsLabel": "已批准论断",
@@ -269,6 +272,16 @@
       "unknownNote": "表中缺失的券商为未知，而非零。",
       "noRows": "该事实并非由来源行构建。"
     },
+    "prices": {
+      "date": "日期",
+      "close": "收盘价（印尼盾）",
+      "unknownClose": "未知",
+      "note": "缺失的收盘价是未知而非零；模型只使用每个持仓都有收盘价的日期。",
+      "basis": {
+        "provider-daily-unadjusted": "供应商日度数据，未调整",
+        "sample-fixture-daily": "虚构样本数据"
+      }
+    },
     "method": {
       "formulaLabel": "公式",
       "periodLabel": "区间",
@@ -293,7 +306,11 @@
         "reversal": "通过同一券商代码观测到两个方向；不证明存在配对的往返交易。",
         "sensitivity": "将一只券商移入未知组后重算组别净手数，并与基线映射比较。",
         "event": "已核实发布日期不晚于截点的公司事件。",
-        "label-evidence": "券商组别映射背后的原始来源标签与画像证据；画像不能确立客户身份。"
+        "label-evidence": "券商组别映射背后的原始来源标签与画像证据；画像不能确立客户身份。",
+        "portfolio-performance": "V(t) = 各持有持仓的数量 × 收盘价在共同收盘日的加总；收益率 = V(期末) / V(期初) − 1。基准对齐到相同日期。",
+        "portfolio-contribution": "贡献度 = 数量 × (期末收盘价 − 期初收盘价) / V(期初)，取绝对占比最大的持仓。",
+        "portfolio-allocation": "权重 = 数量 × 期末收盘价 / V(期末)；显示权重最大的持仓。",
+        "portfolio-coverage": "每个持有持仓都有收盘价的共同收盘日（有基准时含基准）；模型、币种与数据版本一并注明。"
       }
     }
   },
@@ -472,9 +489,10 @@
     "tabEvents": "事件",
     "tabFinancials": "财务",
     "openFull": "查看分析",
-    "interpretation": "解读",
-    "noHeadline": "此快照没有可用的已批准陈述。",
     "moreEvidence": "证据、事实 ID 与方法",
+    "explainOverview": "此图对比所选时段与上一个已采集时段之间各券商分组的净手数，或整个窗口的累计值。数值均为可见样本内的观测；分组标签是团队映射，不代表客户身份。每个数字都可打开其证据。",
+    "explainBrokerFlow": "图中为可见样本内的观测净流向，绝非持股、头寸或意图。线条中断代表未知而非零。分组标签跟随当前生效的分类；默认 {count} 条为本窗口观测净流向最大的券商。",
+    "explainEvents": "公司事件按已验证的发布日期显示，而非生效日期，任何内容都不会提前出现。每条记录都链接到其发布来源。事件仅提供背景，不构成买入、卖出或目标价建议。",
     "streakDifference": "净买入为正与成为最大净买入组是两项不同的检查。前者问该组在每个时段是否确实净买入；后者问它是否比每个其他可见组买得更多。",
     "brokerPick": "显示的券商",
     "brokerChoose": "选择券商",
@@ -485,11 +503,7 @@
     "brokerReset": "恢复默认三只",
     "brokerDone": "完成",
     "brokerClose": "关闭",
-    "brokerDefaultRule": "默认：本窗口内观测净流量最大的 {count} 只。可在下方更改选择。",
     "brokerLimit": "一次最多 {count} 条线，保证每条线都清晰可读并有标注。",
-    "brokerNote": "每方向可见前九大样本内的观测净流量。这不是持股、持仓或意图。",
-    "brokerGap": "线上的断点表示该券商当时不在可见样本中，或该时段缺失或已被剔除。这是未知，而非零。",
-    "brokerScenario": "组别标签遵循当前生效的分类。券商自身的观测行在重新分类时不变。",
     "brokerNone": "该窗口的可见样本中没有出现任何券商。",
     "brokerObserved": "{captured} 个已采集时段中的 {observed} 个",
     "compareTitle": "时段对比",
@@ -499,8 +513,8 @@
     "comparePrevious": "前一时段",
     "compareSelected": "所选时段",
     "compareAria": "{from}至{to}各券商组净手数的横向对比；负值为净卖出。",
+    "compareEvidenceList": "各分组与时段数值的证据",
     "compareGap": "两个时段并不相邻：中间有一个或多个市场时段缺失或已剔除，这些时段保持未知。",
-    "compareNote": "两个时段可见数据行得到的各券商组观测净手数；不是持仓、头寸或意图。",
     "compareBuyingIncreased": "{group}的净买入多于上一时段。",
     "compareBuyingDecreased": "{group}的净买入少于上一时段。",
     "compareSellingIncreased": "{group}的净卖出多于上一时段。",
@@ -512,7 +526,6 @@
     "flowViewTrends": "券商趋势",
     "flowViewChecks": "五时段检查",
     "flowChecksDaily": "五时段窗口中的每一天：",
-    "eventsNote": "事件按已核实的发布日期出现，因此较早的快照绝不会显示较晚的公告。",
     "financialsUnavailable": "本原型不包含经审核的财务报表。不做任何估计。",
     "unavailableAnalysis": "本原型中没有 {ticker} 的经审核券商数据集，因此没有可展示的分析。不做任何估计。",
     "sampleDatasetUnavailable": "无法在此浏览器中加载 {ticker} 的标注示例数据集。",
@@ -552,7 +565,62 @@
     "storageNote": "仅存储在此浏览器中。令牌与 API 凭据绝不会存储在这里。",
     "entriesCount": "{count} 条条目",
     "registryNote": "可以跟踪本原型注册表中的标的，以及您从行情提供方搜索中添加的代码。这不是整个交易所的列表。",
-    "providerNote": "从行情提供方搜索中添加。该代码没有券商数据集，因此没有券商分析。行情报价与历史回放保持分离。"
+    "providerNote": "从行情提供方搜索中添加。该代码没有券商数据集，因此没有券商分析。行情报价与历史回放保持分离。",
+    "analyticsPreset": "使用示例分析预设",
+    "analyticsConfirmTitle": "用示例分析预设替换您的持仓？",
+    "analyticsConfirmBody": "这将加载虚构的分析预设：持有固定数量的 SMPA 与 SMPB，由示例数据定价，基准为虚构的 SMPLIDX 指数。SINI 与 SMPC 移入关注列表。现有条目无法恢复。",
+    "analyticsConfirm": "用预设替换",
+    "analyticsCancel": "保留我的"
+  },
+  "analytics": {
+    "title": "投资组合分析",
+    "loading": "正在为持有持仓加载价格…",
+    "tabPerformance": "表现",
+    "tabAllocation": "配置",
+    "tabContribution": "贡献",
+    "tabsLabel": "投资组合分析视图",
+    "sessionsLabel": "交易时段",
+    "sessionsOption": "{count} 个时段",
+    "startValue": "期初价值",
+    "endValue": "期末价值",
+    "change": "变化",
+    "benchmarkChange": "{symbol} 变化",
+    "commonCloses": "基于 {count} 个共同收盘日建模。",
+    "modelNote": "当前持仓模型：今日数量保持固定，不含交易、现金、分红、费用与配股认购。",
+    "sampleNote": "虚构示例数据；基准为虚构的 SMPLIDX 指数，绝非 IHSG。",
+    "noBenchmarkNote": "该价格来源没有加载基准，因此仅显示模型化组合。",
+    "basisReal": "供应商日度数据",
+    "basisSample": "虚构示例数据",
+    "failuresTitle": "未响应的价格来源",
+    "failureRow": "{symbol}：{code}",
+    "explainTitle": "解读我的投资组合",
+    "explainIntro": "基于同一批已审阅事实的规则化预览。每个数字都可打开其证据。",
+    "allocation": {
+      "listLabel": "各持有持仓的模型权重",
+      "note": "权重为各持仓在 {date} 模型期末价值中的占比。"
+    },
+    "contribution": {
+      "listLabel": "各持有持仓对变化的贡献",
+      "note": "各持仓对 {start} 至 {end} 模型价值变化的带符号占比。"
+    },
+    "unavailable": {
+      "no-owned": "没有持有任何标的，因此没有可估值的组合。",
+      "missing-quantity": "{symbols} 的股数未知。请补填数量，或让分析保持不可用。",
+      "missing-prices": "{symbols} 缺少价格历史。",
+      "currency-mismatch": "只对完整的印尼盾组合估值；{symbols} 使用其他币种且没有汇率来源。",
+      "mixed-sources": "真实的供应商价格与虚构示例价格绝不加总在一起：{symbols}。",
+      "insufficient-common-closes": "{sessions} 个时段的变化需要 {needed} 个所有持仓共享的完整共同收盘日；目前只有 {found} 个。",
+      "zero-denominator": "模型价值为零或非有限数，因此不存在占比。"
+    },
+    "evidenceWeightAria": "{symbol} 模型权重 {value}% 的证据",
+    "evidenceContributionAria": "{symbol} 贡献 {value} 的证据",
+    "chart": {
+      "valueAria": "{count} 个共同收盘日上的模型组合价值（印尼盾）",
+      "valueName": "模型价值",
+      "performanceAria": "组合与基准自共同基线起的百分比变化",
+      "portfolioName": "模型组合",
+      "benchmarkName": "{symbol} 基准"
+    }
   },
   "stocks": {
     "title": "股票",

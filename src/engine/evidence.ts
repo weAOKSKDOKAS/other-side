@@ -4,6 +4,8 @@ import { buildFacts, type Fact, type FactsContext, type FactsData, type FactKey,
 import { pickText } from './facts';
 import type { Locale } from './context';
 import { buildBrokerSeries } from './brokerSeries';
+import { buildPortfolioFacts } from './portfolioFacts';
+import type { PortfolioAnalytics, PriceSeries } from './portfolio';
 
 export interface EvidenceRowView {
   id: string;
@@ -37,6 +39,17 @@ export interface ParsedTotals {
   valueIdr: number;
 }
 
+// Price provenance for portfolio facts: the drawer shows the daily closes the
+// model consumed, per symbol, with the source and data version.
+export interface EvidencePriceSeries {
+  symbol: string;
+  currency: string | null;
+  priceBasis: 'provider-daily-unadjusted' | 'sample-fixture-daily';
+  source: string;
+  dataVersion: string;
+  bars: { date: string; close: number | null }[];
+}
+
 export interface EvidenceView {
   factId: string;
   factKey: FactKey;
@@ -50,6 +63,9 @@ export interface EvidenceView {
   parsedTotals: ParsedTotals | null;
   claims: EvidenceClaimView[];
   exclusions: EvidenceExclusionView[];
+  // Present only on portfolio facts, which are built from price bars instead
+  // of broker rows.
+  prices?: EvidencePriceSeries[];
 }
 
 const STRENGTH_RANK: Record<EvidenceStrength, number> = {
@@ -116,6 +132,65 @@ export function buildEvidenceView(
     parsedTotals,
     claims,
     exclusions,
+  };
+}
+
+// Portfolio facts are priced, not broker-row-based, so their evidence drawer
+// shows the daily closes each modelled holding consumed. The claims come from
+// the same reviewed registry via the same buildApprovedClaims path.
+export function buildPortfolioEvidenceView(
+  factId: string,
+  context: FactsContext,
+  input: {
+    analytics: PortfolioAnalytics;
+    series: readonly PriceSeries[];
+    benchmarkSeries: PriceSeries | null;
+  },
+  locale: Locale,
+): EvidenceView | null {
+  const document = buildPortfolioFacts(context, input.analytics);
+  const fact = document.facts.find((entry) => entry.fact_id === factId) ?? null;
+  if (!fact) return null;
+
+  const approved = buildApprovedClaims(context, document);
+  const factsByKey = new Map(document.facts.map((entry) => [entry.key, entry]));
+  const claims: EvidenceClaimView[] = approved.claims
+    .filter((claim) => claim.available && claim.facts.includes(fact.key))
+    .map((claim) => toClaimView(claim, factsByKey, locale));
+
+  const prices: EvidencePriceSeries[] = input.series.map((series) => ({
+    symbol: series.symbol,
+    currency: series.currency,
+    priceBasis: series.priceBasis,
+    source: series.source,
+    dataVersion: series.dataVersion,
+    bars: series.bars.map((bar) => ({ date: bar.date, close: bar.close })),
+  }));
+  if (input.benchmarkSeries !== null) {
+    prices.push({
+      symbol: input.benchmarkSeries.symbol,
+      currency: input.benchmarkSeries.currency,
+      priceBasis: input.benchmarkSeries.priceBasis,
+      source: input.benchmarkSeries.source,
+      dataVersion: input.benchmarkSeries.dataVersion,
+      bars: input.benchmarkSeries.bars.map((bar) => ({ date: bar.date, close: bar.close })),
+    });
+  }
+
+  return {
+    factId: fact.fact_id,
+    factKey: fact.key,
+    factType: fact.type,
+    period: fact.period,
+    approximate: pickText(fact.approximate, locale),
+    strength: fact.evidence.strength,
+    strengthReason: pickText(fact.evidence.reason, locale),
+    coverageNote: pickText(fact.coverage_note, locale),
+    rows: [],
+    parsedTotals: null,
+    claims,
+    exclusions: [],
+    prices,
   };
 }
 

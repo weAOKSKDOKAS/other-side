@@ -8,7 +8,13 @@
 // evaluator and sent in the Authorization header.
 import { hasValidDemoToken } from './explain';
 import type { PlatformHandler } from './nodeHttp';
-import { QuoteError, type ProviderStatus, type ProviderTracker, type QuoteErrorCode } from './quotes';
+import {
+  isHistoryRange,
+  QuoteError,
+  type ProviderStatus,
+  type ProviderTracker,
+  type QuoteErrorCode,
+} from './quotes';
 
 export interface ProviderApiDeps {
   tracker: ProviderTracker;
@@ -82,6 +88,15 @@ export function createProviderHandler(deps: ProviderApiDeps): PlatformHandler {
       if (url.pathname === '/api/provider/search') {
         const matches = await deps.tracker.search(url.searchParams.get('q') ?? '', timeoutMs);
         return json(200, { matches }, cors);
+      }
+      if (url.pathname === '/api/provider/history') {
+        const rangeParam = url.searchParams.get('range');
+        if (rangeParam !== null && !isHistoryRange(rangeParam)) {
+          return json(400, { error: 'BAD_REQUEST', message: 'range must be one of 1mo, 3mo, 6mo, 1y' }, cors);
+        }
+        const symbol = url.searchParams.get('symbol') ?? '';
+        const history = await deps.tracker.history(symbol, rangeParam ?? '3mo', timeoutMs);
+        return json(200, { status: deps.tracker.status(), history }, cors);
       }
       return json(404, { error: 'BAD_REQUEST', message: `unknown path ${url.pathname}` }, cors);
     } catch (error: unknown) {

@@ -66,7 +66,14 @@ export type FactKey =
   // Per-broker observed net-flow series built by engine/brokerSeries.ts. It is
   // deliberately not part of buildFacts, whose 28 reviewed facts stay fixed.
   | 'BRK-NET'
-  | 'REF-XL-SELL';
+  | 'REF-XL-SELL'
+  // Portfolio model facts built by engine/portfolioFacts.ts. They describe the
+  // priced current-holdings model, never broker rows, and live in their own
+  // document so buildFacts' 28 reviewed facts stay untouched.
+  | 'P01'
+  | 'P02'
+  | 'P03'
+  | 'P04';
 
 export type FactType =
   | 'session-list'
@@ -83,9 +90,13 @@ export type FactType =
   | 'reversal'
   | 'sensitivity'
   | 'event'
-  | 'label-evidence';
+  | 'label-evidence'
+  | 'portfolio-performance'
+  | 'portfolio-contribution'
+  | 'portfolio-allocation'
+  | 'portfolio-coverage';
 
-export type FactUnit = 'sessions' | 'lots' | 'rows' | 'IDR-per-share-implied' | 'none';
+export type FactUnit = 'sessions' | 'lots' | 'rows' | 'IDR-per-share-implied' | 'IDR' | 'fraction' | 'none';
 
 export interface FactPeriod {
   start: string;
@@ -154,7 +165,51 @@ export type FactValue =
     }
   | { kind: 'streak'; group: BrokerGroup; status: PredicateStatus; dates: string[]; comparison?: StreakComparison }
   | { kind: 'label-evidence'; labels: GroupLabelEvidence[] }
-  | { kind: 'event'; eventIds: string[] };
+  | { kind: 'event'; eventIds: string[] }
+  | {
+      // P01: modelled portfolio value and return over the shared baseline.
+      kind: 'portfolio-performance';
+      currency: string;
+      sessions: number;
+      startDate: string;
+      endDate: string;
+      startValue: number;
+      endValue: number;
+      returnFraction: number;
+      benchmark: { symbol: string; startClose: number; endClose: number; returnFraction: number } | null;
+    }
+  | {
+      // P02: the holding with the largest signed contribution to the change.
+      kind: 'portfolio-contribution';
+      symbol: string;
+      quantityShares: number;
+      startClose: number;
+      endClose: number;
+      priceChangeIdr: number;
+      contributionFraction: number;
+      holdingsCount: number;
+    }
+  | {
+      // P03: the holding with the largest end-of-window weight.
+      kind: 'portfolio-allocation';
+      symbol: string;
+      quantityShares: number;
+      endClose: number;
+      weightFraction: number;
+      endValue: number;
+      holdingsCount: number;
+    }
+  | {
+      // P04: what the model covers and deliberately excludes.
+      kind: 'portfolio-coverage';
+      currency: string;
+      symbols: string[];
+      sessions: number;
+      commonCloses: number;
+      basis: 'real' | 'sample';
+      benchmarkSymbol: string | null;
+      dataVersion: string;
+    };
 
 export interface Fact {
   fact_id: string;
@@ -192,6 +247,9 @@ export interface FactsContext {
   dataVersion: string;
   taxonomyVersion: string;
   claimVersion: string;
+  // Present only on portfolio facts documents; flows into the context key so
+  // a portfolio explanation is bound to its exact priced inputs.
+  portfolioKey?: string;
 }
 
 export interface FactsData {

@@ -47,6 +47,7 @@ const IMPL: CaveatKey[] = ['implied_reference'];
 const IMPL_VIS: CaveatKey[] = ['implied_reference', 'visible_sample'];
 const REV_VIS: CaveatKey[] = ['reversal', 'visible_sample'];
 const UNK: CaveatKey[] = ['unknown_not_zero'];
+const PORT: CaveatKey[] = ['portfolio_model', 'price_source'];
 
 export const CLAIMS: readonly Claim[] = [
   { claim_id: 'CL-OBS-C02', section: 'observed', facts: ['C02'], predicate: { type: 'fact_available', fact: 'C02' }, required_caveats: VIS },
@@ -168,6 +169,38 @@ export const CLAIMS: readonly Claim[] = [
     required_caveats: MAP_VIS,
     cardExcerpt: false,
   },
+  {
+    claim_id: 'CL-PORT-PERF',
+    section: 'observed',
+    facts: ['P01', 'P04'],
+    predicate: { type: 'fact_available', fact: 'P01' },
+    required_caveats: PORT,
+    cardExcerpt: false,
+  },
+  {
+    claim_id: 'CL-PORT-BENCH',
+    section: 'observed',
+    facts: ['P01', 'P04'],
+    predicate: { type: 'fact_available', fact: 'P01' },
+    required_caveats: PORT,
+    cardExcerpt: false,
+  },
+  {
+    claim_id: 'CL-PORT-CONTRIB',
+    section: 'observed',
+    facts: ['P02', 'P04'],
+    predicate: { type: 'fact_available', fact: 'P02' },
+    required_caveats: PORT,
+    cardExcerpt: false,
+  },
+  {
+    claim_id: 'CL-PORT-ALLOC',
+    section: 'observed',
+    facts: ['P03', 'P04'],
+    predicate: { type: 'fact_available', fact: 'P03' },
+    required_caveats: PORT,
+    cardExcerpt: false,
+  },
 ];
 
 export const CLAIMS_BY_ID: ReadonlyMap<string, Claim> = new Map(CLAIMS.map((claim) => [claim.claim_id, claim]));
@@ -226,6 +259,32 @@ function formatSignedLots(value: number, locale: Locale): string {
 
 function formatPrice(value: number, locale: Locale): string {
   const grouped = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(value);
+  return `Rp${grouped}`;
+}
+
+function formatSignedPercent(fraction: number, locale: Locale): string {
+  const rounded = Math.round(fraction * 1000) / 10;
+  const digits = Math.abs(rounded).toFixed(1);
+  return `${rounded < 0 ? '\u2212' : '+'}${locale === 'id' ? digits.replace('.', ',') : digits}%`;
+}
+
+function formatPercent(fraction: number, locale: Locale): string {
+  const digits = (Math.round(fraction * 1000) / 10).toFixed(1);
+  return `${locale === 'id' ? digits.replace('.', ',') : digits}%`;
+}
+
+function formatIdrCompact(value: number, locale: Locale): string {
+  const abs = Math.abs(value);
+  if (locale === 'zh-CN') {
+    if (abs >= 1e8) return `Rp${(Math.round((abs / 1e8) * 10) / 10).toFixed(1)}亿`;
+    if (abs >= 1e4) return `Rp${(Math.round((abs / 1e4) * 10) / 10).toFixed(1)}万`;
+    return `Rp${new Intl.NumberFormat('zh-CN').format(abs)}`;
+  }
+  if (abs >= 1e6) {
+    const digits = (Math.round((abs / 1e6) * 10) / 10).toFixed(1);
+    return locale === 'id' ? `Rp${digits.replace('.', ',')} jt` : `Rp${digits}m`;
+  }
+  const grouped = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 0 }).format(abs);
   return `Rp${grouped}`;
 }
 
@@ -307,24 +366,24 @@ function moveDirectionPhrase(kind: ComparisonKind, locale: Locale): { text: stri
   }
   if (locale === 'id') {
     const id: Record<ComparisonKind, string> = {
-      'buying-increased': 'meningkatkan pembelian bersih',
-      'buying-decreased': 'mengurangi pembelian bersih',
-      'selling-increased': 'meningkatkan penjualan bersih',
-      'selling-decreased': 'mengurangi penjualan bersih',
-      'reversal-to-buying': 'berpindah dari penjualan bersih ke pembelian bersih',
-      'reversal-to-selling': 'berpindah dari pembelian bersih ke penjualan bersih',
-      flat: 'tidak berubah secara bersih',
+      'buying-increased': ' meningkatkan pembelian bersih',
+      'buying-decreased': ' mengurangi pembelian bersih',
+      'selling-increased': ' meningkatkan penjualan bersih',
+      'selling-decreased': ' mengurangi penjualan bersih',
+      'reversal-to-buying': ' berpindah dari penjualan bersih ke pembelian bersih',
+      'reversal-to-selling': ' berpindah dari pembelian bersih ke penjualan bersih',
+      flat: ' tidak berubah secara bersih',
     };
     return { text: id[kind], tone };
   }
   const en: Record<ComparisonKind, string> = {
-    'buying-increased': 'increased net buying',
-    'buying-decreased': 'reduced net buying',
-    'selling-increased': 'increased net selling',
-    'selling-decreased': 'reduced net selling',
-    'reversal-to-buying': 'moved from net selling to net buying',
-    'reversal-to-selling': 'moved from net buying to net selling',
-    flat: 'were unchanged on net',
+    'buying-increased': ' increased net buying',
+    'buying-decreased': ' reduced net buying',
+    'selling-increased': ' increased net selling',
+    'selling-decreased': ' reduced net selling',
+    'reversal-to-buying': ' moved from net selling to net buying',
+    'reversal-to-selling': ' moved from net buying to net selling',
+    flat: ' were unchanged on net',
   };
   return { text: en[kind], tone };
 }
@@ -461,6 +520,55 @@ function resolveSlot(
       const amount = claimSlot.which === 'to' ? move.toLots : move.fromLots;
       const text = claimSlot.sign === 'explicit' ? formatSignedLots(amount, locale) : formatCompactLots(amount, locale);
       return { text, tone: toneOf(amount) };
+    }
+    case 'portfolio_percent': {
+      if (value.kind !== 'portfolio-performance') return null;
+      const fraction =
+        claimSlot.focus === 'benchmark' ? (value.benchmark?.returnFraction ?? null) : value.returnFraction;
+      if (fraction === null || !Number.isFinite(fraction)) return null;
+      return { text: formatSignedPercent(fraction, locale), tone: toneOf(fraction) };
+    }
+    case 'portfolio_value': {
+      if (value.kind !== 'portfolio-performance') return null;
+      const amount = claimSlot.which === 'end' ? value.endValue : value.startValue;
+      if (!Number.isFinite(amount)) return null;
+      return { text: formatIdrCompact(amount, locale), tone: 'neutral' };
+    }
+    case 'portfolio_price': {
+      if (claimSlot.which === 'end') {
+        if (value.kind !== 'portfolio-contribution' && value.kind !== 'portfolio-allocation') return null;
+        return { text: formatPrice(value.endClose, locale), tone: 'neutral' };
+      }
+      // Only the contribution fact carries a start close; an allocation slot
+      // asking for one resolves to nothing rather than a borrowed number.
+      if (value.kind !== 'portfolio-contribution') return null;
+      return { text: formatPrice(value.startClose, locale), tone: 'neutral' };
+    }
+    case 'portfolio_symbol': {
+      if (claimSlot.focus === 'benchmark') {
+        if (value.kind !== 'portfolio-performance' || value.benchmark === null) return null;
+        return { text: value.benchmark.symbol, tone: 'neutral' };
+      }
+      if (value.kind !== 'portfolio-contribution' && value.kind !== 'portfolio-allocation') return null;
+      return { text: value.symbol, tone: 'neutral' };
+    }
+    case 'portfolio_quantity': {
+      if (value.kind !== 'portfolio-contribution' && value.kind !== 'portfolio-allocation') return null;
+      return { text: new Intl.NumberFormat(intlLocale(locale)).format(value.quantityShares), tone: 'neutral' };
+    }
+    case 'portfolio_sessions': {
+      if (value.kind !== 'portfolio-performance') return null;
+      return { text: new Intl.NumberFormat(intlLocale(locale)).format(value.sessions), tone: 'neutral' };
+    }
+    case 'portfolio_contribution': {
+      if (value.kind !== 'portfolio-contribution') return null;
+      if (!Number.isFinite(value.contributionFraction)) return null;
+      return { text: formatSignedPercent(value.contributionFraction, locale), tone: toneOf(value.contributionFraction) };
+    }
+    case 'portfolio_weight': {
+      if (value.kind !== 'portfolio-allocation') return null;
+      if (!Number.isFinite(value.weightFraction)) return null;
+      return { text: formatPercent(value.weightFraction, locale), tone: 'neutral' };
     }
   }
 }

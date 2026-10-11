@@ -23,6 +23,8 @@ Copy `.env.example` to `.env` at the repo root and fill in the values you need:
 - `DEMO_TOKEN`: the token the evaluator types in the app UI; the app keeps it in memory and sends it in the Authorization header.
 - `LIVE_ENABLED`: `true` turns on the live Qwen path; anything else serves an honest LIVE_DISABLED response.
 - `ALLOWED_ORIGIN`: exact frontend origin for CORS headers, for example `http://localhost:5173`; empty sends no CORS headers.
+- `QUOTE_ENABLED`: `true` turns the market-data provider adapter on; anything else answers DISABLED and the UI reports an honest unavailable state.
+- `QUOTE_CHART_BASE_URL`, `QUOTE_SEARCH_BASE_URL`, `QUOTE_TIMEOUT_MS`: provider endpoints and timeout for the adapter; point them at a licensed vendor to replace Yahoo. The adapter runs only on the server; the browser never calls the provider directly.
 
 `.env` is git-ignored. Never commit it, and never paste its values into chat, tickets, or any other file. Secrets live only in the server process or your local generation environment, never in `VITE_*` variables, public JSON, or the frontend bundle.
 
@@ -40,6 +42,12 @@ Copy `.env.example` to `.env` at the repo root and fill in the values you need:
 - **Rule-based preview**: computed locally from the approved claims registry, with the same wording and caveats in English and Bahasa Indonesia. Badge: "Rule-based preview".
 - **Saved Qwen answer**: a curated answer authored by Qwen ahead of time and stored as a plan file. It loads only when the question and the full replay context match exactly, and it still passes the same response validator before rendering. Badge: "Saved Qwen answer · replay".
 - **Live Qwen**: answered at request time by Qwen through the local server, only when `LIVE_ENABLED=true` and the request carries a valid demo token. If live is disabled or the token is missing, the UI shows an honest unavailable message plus suggested questions. Badge: "Live Qwen · historical data".
+
+## Price history and portfolio analytics
+
+The optional provider adapter also serves `GET /api/provider/history` (same demo token, range one of `1mo`, `3mo`, `6mo`, `1y`). It returns dated daily OHLCV bars with the symbol, currency, exchange timezone, source, fetch time and a `provider-daily-unadjusted` price basis: bars are exactly as the provider reports them, with no split or dividend adjustment, dated in the exchange's own timezone, and null fields mean unknown, never zero. The server and the client both validate symbol match, date ordering and finiteness, and refuse any other price basis. Answers are cached in memory for at most 10 minutes with the original fetch time kept, so stale bars are never shown as fresh. Yahoo is an opt-in, server-side adapter behind explicit registry symbols, not a guaranteed public API; the fictional SMPA, SMPB and SMPC never route to it, and no broker implied-price proxy is ever used as a market close.
+
+Portfolio analytics value owned holdings only, as a current-holdings model: quantities are held fixed, so V(t) = sum(quantity x close) with no trades, cash, dividends, fees or rights subscriptions. The first version supports complete IDR portfolios and uses `^JKSE` as the price-return benchmark; mixed currencies need an FX source this prototype does not have, and real provider bars are never summed with the fictional sample fixtures. An N-session change needs N+1 completed common closes. When quantity, price coverage or currency support is incomplete, the card says what is missing instead of silently omitting holdings. The analytics card offers Performance, Allocation and Contribution tabs plus "Explain my portfolio", a rule-based preview over registered portfolio facts and claims; a separate sample analytics preset (SMPA and SMPB with fictional prices, benchmarked against the fictional SMPLIDX index, never labelled IHSG) demonstrates the layer offline and asks for confirmation before replacing saved holdings.
 
 ## Folder map
 

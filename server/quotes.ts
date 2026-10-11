@@ -42,10 +42,44 @@ export interface ProviderMatch {
   quoteType: string | null;
 }
 
+// One trading day of provider history. Null fields are unknown, never zero:
+// the provider omits a value exactly when it does not have one.
+export interface HistoryBar {
+  date: string;
+  open: number | null;
+  high: number | null;
+  low: number | null;
+  close: number | null;
+  volume: number | null;
+}
+
+export interface PriceHistory {
+  symbol: string;
+  currency: string | null;
+  exchangeTimezone: string | null;
+  exchangeName: string | null;
+  source: string;
+  fetchedAt: string;
+  // Stable token, not prose: daily OHLCV bars exactly as the provider reports
+  // them, with no split or dividend adjustment applied. The client validates
+  // this token so an unknown basis never renders as a price.
+  priceBasis: 'provider-daily-unadjusted';
+  bars: HistoryBar[];
+}
+
+export type HistoryRange = '1mo' | '3mo' | '6mo' | '1y';
+
+export const HISTORY_RANGES: readonly HistoryRange[] = ['1mo', '3mo', '6mo', '1y'];
+
+export function isHistoryRange(value: unknown): value is HistoryRange {
+  return typeof value === 'string' && (HISTORY_RANGES as readonly string[]).includes(value);
+}
+
 export interface QuoteAdapter {
   readonly id: string;
   quote(symbol: string, timeoutMs: number): Promise<Quote>;
   search(query: string, timeoutMs: number): Promise<ProviderMatch[]>;
+  history(symbol: string, range: HistoryRange, timeoutMs: number): Promise<PriceHistory>;
 }
 
 export class QuoteError extends Error {
@@ -165,6 +199,106 @@ function parseSearchMatches(payload: unknown): ProviderMatch[] {
   return matches;
 }
 
+// Prices must be positive to count as prices; counts may legitimately be zero.
+function asPositive(value: unknown): number | null {
+  const num = asNumber(value);
+  return num !== null && num > 0 ? num : null;
+}
+
+function asCount(value: unknown): number | null {
+  const num = asNumber(value);
+  return num !== null && num >= 0 ? num : null;
+}
+
+// The chart envelope also answers a daily-history request. Bars are dated in
+// the exchange's own timezone: without exchangeTimezoneName a UTC epoch cannot
+// be turned into a local trading date honestly, so the answer is refused.
+function parseChartHistory(symbol: string, payload: unknown, source: string): PriceHistory {
+  const chart = (payload as { chart?: { result?: unknown[]; error?: unknown } })?.chart;
+  if (chart?.error) {
+    throw new QuoteError('UNAVAILABLE', 'provider returned an error payload');
+  }
+  const result = Array.isArray(chart?.result) ? chart?.result : null;
+  const first = result?.[0] as
+    | {
+        meta?: Record<string, unknown>;
+        timestamp?: unknown;
+        indicators?: { quote?: unknown[] };
+      }
+    | undefined;
+  const meta = typeof first?.meta === 'object' && first?.meta !== null ? first?.meta : null;
+  if (meta === null) {
+    throw new QuoteError('UNAVAILABLE', 'provider answer had no meta block');
+  }
+  const providerSymbol = asText(meta.symbol);
+  if (providerSymbol !== null && providerSymbol.toUpperCase() !== symbol.toUpperCase()) {
+    throw new QuoteError('UNAVAILABLE', 'provider answered for a different symbol');
+  }
+  const timezone = asText(meta.exchangeTimezoneName);
+  if (timezone === null) {
+    throw new QuoteError('UNAVAILABLE', 'provider answer had no exchange timezone, so bars cannot be dated');
+  }
+  const timestamps = first?.timestamp;
+  if (!Array.isArray(timestamps) || timestamps.length === 0) {
+    throw new QuoteError('UNAVAILABLE', 'provider returned no daily bars');
+  }
+  const quoteSeries = (first?.indicators?.quote as Array<Record<string, unknown>> | undefined)?.[0];
+  if (typeof quoteSeries !== 'object' || quoteSeries === null) {
+    throw new QuoteError('UNAVAILABLE', 'provider answer had no daily quote series');
+  }
+  const seriesValue = (key: string, index: number): unknown => {
+    const series = quoteSeries[key];
+    return Array.isArray(series) ? series[index] : undefined;
+  };
+  // en-CA yields ISO-like YYYY-MM-DD without relying on locale data.
+  const dateFmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
+  const bars: HistoryBar[] = [];
+  let previousDate: string | null = null;
+  let previousSeconds: number | null = null;
+  for (let index = 0; index < timestamps.length; index += 1) {
+    const seconds = asNumber(timestamps[index]);
+    if (seconds === null) {
+      throw new QuoteError('UNAVAILABLE', `bar ${index} had no timestamp`);
+    }
+    if (previousSeconds !== null && seconds <= previousSeconds) {
+      throw new QuoteError('UNAVAILABLE', 'daily bars were not in chronological order');
+    }
+    previousSeconds = seconds;
+    const instant = new Date(seconds * 1000);
+    if (Number.isNaN(instant.getTime())) {
+      throw new QuoteError('UNAVAILABLE', `bar ${index} had an invalid timestamp`);
+    }
+    const date = dateFmt.format(instant);
+    if (previousDate !== null && date <= previousDate) {
+      throw new QuoteError('UNAVAILABLE', 'daily bars repeated or reversed a date');
+    }
+    previousDate = date;
+    bars.push({
+      date,
+      open: asPositive(seriesValue('open', index)),
+      high: asPositive(seriesValue('high', index)),
+      low: asPositive(seriesValue('low', index)),
+      close: asPositive(seriesValue('close', index)),
+      volume: asCount(seriesValue('volume', index)),
+    });
+  }
+  return {
+    symbol,
+    currency: asText(meta.currency),
+    exchangeTimezone: timezone,
+    exchangeName: asText(meta.exchangeName) ?? asText(meta.fullExchangeName),
+    source,
+    fetchedAt: new Date().toISOString(),
+    priceBasis: 'provider-daily-unadjusted',
+    bars,
+  };
+}
+
 export interface YahooAdapterOptions {
   chartBaseUrl: string;
   searchBaseUrl: string;
@@ -192,6 +326,15 @@ export function createYahooAdapter(options: YahooAdapterOptions): QuoteAdapter {
       const payload = await fetchJson(url, timeoutMs);
       return parseSearchMatches(payload);
     },
+    async history(symbol, range, timeoutMs) {
+      const normalized = symbol.trim().toUpperCase();
+      if (!isValidSymbol(normalized)) {
+        throw new QuoteError('BAD_SYMBOL', 'symbol must be at most 24 characters of A-Z, 0-9, ., - or ^');
+      }
+      const url = `${options.chartBaseUrl}/v8/finance/chart/${encodeURIComponent(normalized)}?interval=1d&range=${range}`;
+      const payload = await fetchJson(url, timeoutMs);
+      return parseChartHistory(normalized, payload, id);
+    },
   };
 }
 
@@ -208,6 +351,12 @@ export interface ProviderStatus {
 export function createProviderTracker(adapter: QuoteAdapter | null) {
   let checkedAt: string | null = null;
   let lastError: ProviderStatus['lastError'] = null;
+
+  // Bounded in-memory cache for daily history. A cached answer keeps its
+  // original fetchedAt, so the UI never presents stale bars as fresh.
+  const HISTORY_CACHE_TTL_MS = 10 * 60_000;
+  const HISTORY_CACHE_MAX_ENTRIES = 32;
+  const historyCache = new Map<string, { history: PriceHistory; expiresAt: number }>();
 
   return {
     status(): ProviderStatus {
@@ -237,6 +386,32 @@ export function createProviderTracker(adapter: QuoteAdapter | null) {
     async search(query: string, timeoutMs: number): Promise<ProviderMatch[]> {
       if (adapter === null) throw new QuoteError('DISABLED', 'no provider adapter is configured on this deployment');
       return adapter.search(query, timeoutMs);
+    },
+    async history(symbol: string, range: HistoryRange, timeoutMs: number): Promise<PriceHistory> {
+      if (adapter === null) throw new QuoteError('DISABLED', 'no provider adapter is configured on this deployment');
+      const key = `${symbol.trim().toUpperCase()}|${range}`;
+      const cached = historyCache.get(key);
+      if (cached !== undefined && cached.expiresAt > Date.now()) {
+        return cached.history;
+      }
+      try {
+        const history = await adapter.history(symbol, range, timeoutMs);
+        checkedAt = history.fetchedAt;
+        lastError = null;
+        if (historyCache.size >= HISTORY_CACHE_MAX_ENTRIES) {
+          // Map iterates in insertion order, so the first key is the oldest.
+          const oldest = historyCache.keys().next().value;
+          if (oldest !== undefined) historyCache.delete(oldest);
+        }
+        historyCache.set(key, { history, expiresAt: Date.now() + HISTORY_CACHE_TTL_MS });
+        return history;
+      } catch (error: unknown) {
+        if (error instanceof QuoteError) {
+          checkedAt = new Date().toISOString();
+          lastError = { code: error.code, message: error.message };
+        }
+        throw error;
+      }
     },
   };
 }
